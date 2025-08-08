@@ -19,7 +19,7 @@ import { useData } from "@/hooks/use-data";
 
 export default function Home() {
   const { user: loggedInUser, signOut, loading: authLoading } = useAuth();
-  const { tasks, users, groups, loading: dataLoading, addTask, editTask, deleteTask } = useData();
+  const { tasks, users, groups, loading: dataLoading, addTask, editTask, deleteTask, listenToTasks } = useData();
   const router = useRouter();
   
   const [activeGroupId, setActiveGroupId] = useState<string | null>(null);
@@ -65,12 +65,14 @@ export default function Home() {
     }
   }, [userGroups, activeGroupId, loggedInUser?.id]);
 
-  // Persist active group ID
+  // Persist active group ID and listen to tasks for that group
   useEffect(() => {
     if (activeGroupId && loggedInUser) {
       localStorage.setItem(`activeGroupId_${loggedInUser.id}`, activeGroupId);
+      const unsubscribe = listenToTasks(activeGroupId);
+      return () => unsubscribe();
     }
-  }, [activeGroupId, loggedInUser]);
+  }, [activeGroupId, loggedInUser, listenToTasks]);
 
   const handleLogout = async () => {
     await signOut();

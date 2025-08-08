@@ -47,6 +47,7 @@ interface DataContextType {
     editTask: (taskId: string, taskData: Partial<Omit<Task, 'id'| 'createdAt' | 'comments'>>) => Promise<void>;
     deleteTask: (taskId: string) => Promise<void>;
     addCommentToTask: (taskId: string, commentData: Omit<Comment, 'id' | 'createdAt'>) => Promise<void>;
+    listenToTasks: (groupId: string) => () => void;
 }
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
@@ -68,12 +69,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
         const usersQuery = collection(db, "users");
         const groupsQuery = collection(db, "groups");
-        const tasksQuery = collection(db, "tasks");
-
-        let userCount = -1, groupCount = -1, taskCount = -1;
+        
+        let userCount = -1, groupCount = -1;
 
         const checkLoadingDone = () => {
-            if (userCount !== -1 && groupCount !== -1 && taskCount !== -1) {
+            if (userCount !== -1 && groupCount !== -1) {
                 setLoading(false);
             }
         }
@@ -98,6 +98,15 @@ export function DataProvider({ children }: { children: ReactNode }) {
             setLoading(false);
         });
 
+        return () => {
+            unsubscribeUsers();
+            unsubscribeGroups();
+        };
+    }, []);
+
+    const listenToTasks = useCallback((groupId: string) => {
+        const tasksQuery = query(collection(db, "tasks"), where("groupId", "==", groupId));
+
         const unsubscribeTasks = onSnapshot(tasksQuery, (snapshot) => {
             const tasksData = snapshot.docs.map(doc => {
                 const data = doc.data();
@@ -113,18 +122,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
                 } as Task
             });
             setTasks(tasksData);
-            taskCount = snapshot.size;
-            checkLoadingDone();
         }, (error) => {
-            console.error("Error fetching tasks:", error);
-            setLoading(false);
+            console.error(`Error fetching tasks for group ${groupId}:`, error);
         });
-        
-        return () => {
-            unsubscribeUsers();
-            unsubscribeGroups();
-            unsubscribeTasks();
-        };
+
+        return unsubscribeTasks;
     }, []);
     
     const seedData = async () => {
@@ -323,7 +325,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
         addTask,
         editTask,
         deleteTask,
-        addCommentToTask
+        addCommentToTask,
+        listenToTasks
     };
 
     return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
