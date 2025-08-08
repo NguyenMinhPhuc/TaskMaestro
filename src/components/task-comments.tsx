@@ -10,7 +10,7 @@ import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
 import { Button } from './ui/button';
 import { Form, FormControl, FormField, FormItem, FormMessage } from './ui/form';
 import { Input } from './ui/input';
-import { Send, Heart } from 'lucide-react';
+import { Send, Heart, MessageCircleOff } from 'lucide-react';
 import { ScrollArea } from './ui/scroll-area';
 import { formatDistanceToNow } from 'date-fns';
 import { vi } from 'date-fns/locale';
@@ -23,6 +23,7 @@ interface TaskCommentsProps {
     loggedInUser: User;
     onCommentSubmit: (text: string) => void;
     onCommentLikeToggle: (commentId: string) => void;
+    isLocked?: boolean;
 }
 
 const formSchema = z.object({
@@ -31,7 +32,7 @@ const formSchema = z.object({
 
 type CommentFormValues = z.infer<typeof formSchema>;
 
-export function TaskComments({ taskId, comments, loggedInUser, onCommentSubmit, onCommentLikeToggle }: TaskCommentsProps) {
+export function TaskComments({ taskId, comments, loggedInUser, onCommentSubmit, onCommentLikeToggle, isLocked = false }: TaskCommentsProps) {
 
     const form = useForm<CommentFormValues>({
         resolver: zodResolver(formSchema),
@@ -85,8 +86,9 @@ export function TaskComments({ taskId, comments, loggedInUser, onCommentSubmit, 
                                                     size="icon"
                                                     className="h-6 w-6"
                                                     onClick={() => onCommentLikeToggle(comment.id)}
+                                                    disabled={isLocked}
                                                 >
-                                                    <Heart className={cn("h-4 w-4", userHasLiked && "fill-red-500 text-red-500")} />
+                                                    <Heart className={cn("h-4 w-4 text-muted-foreground", userHasLiked && "fill-red-500 text-red-500")} />
                                                 </Button>
                                                 <span className="text-xs text-muted-foreground">
                                                     {comment.likes?.length || 0}
@@ -111,42 +113,50 @@ export function TaskComments({ taskId, comments, loggedInUser, onCommentSubmit, 
                     )}
                  </div>
             </ScrollArea>
-             <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="flex items-start gap-2">
-                    <Avatar className="h-9 w-9 mt-1">
-                        <AvatarImage src={loggedInUser.avatar} />
-                        <AvatarFallback>{loggedInUser.name.charAt(0)}</AvatarFallback>
-                    </Avatar>
-                    <FormField
-                        control={form.control}
-                        name="text"
-                        render={({ field }) => (
-                            <FormItem className="flex-1">
-                                <FormControl>
-                                    <div className="relative">
-                                        <Input
-                                            {...field}
-                                            placeholder="Viết bình luận..."
-                                            autoComplete="off"
-                                            className="pr-12"
-                                        />
-                                        <Button
-                                            type="submit"
-                                            size="icon"
-                                            variant="ghost"
-                                            className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8"
-                                            disabled={form.formState.isSubmitting}
-                                        >
-                                            <Send className="h-4 w-4" />
-                                        </Button>
-                                    </div>
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-                </form>
-            </Form>
+             
+             {isLocked ? (
+                <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground p-4 rounded-md bg-muted">
+                    <MessageCircleOff className="h-4 w-4"/>
+                    <span>Thảo luận đã bị khóa.</span>
+                </div>
+             ) : (
+                <Form {...form}>
+                    <form onSubmit={form.handleSubmit(onSubmit)} className="flex items-start gap-2">
+                        <Avatar className="h-9 w-9 mt-1">
+                            <AvatarImage src={loggedInUser.avatar} />
+                            <AvatarFallback>{loggedInUser.name.charAt(0)}</AvatarFallback>
+                        </Avatar>
+                        <FormField
+                            control={form.control}
+                            name="text"
+                            render={({ field }) => (
+                                <FormItem className="flex-1">
+                                    <FormControl>
+                                        <div className="relative">
+                                            <Input
+                                                {...field}
+                                                placeholder="Viết bình luận..."
+                                                autoComplete="off"
+                                                className="pr-12"
+                                            />
+                                            <Button
+                                                type="submit"
+                                                size="icon"
+                                                variant="ghost"
+                                                className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8"
+                                                disabled={form.formState.isSubmitting}
+                                            >
+                                                <Send className="h-4 w-4" />
+                                            </Button>
+                                        </div>
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                    </form>
+                </Form>
+            )}
         </div>
     );
 }

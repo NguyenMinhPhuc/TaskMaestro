@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import type { Task, Priority, User, Status } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Trash2, Calendar, User as UserIcon, CheckCircle, CircleDashed, Loader, MessageSquare, Edit, PlayCircle } from "lucide-react";
+import { Trash2, Calendar, User as UserIcon, CheckCircle, CircleDashed, Loader, MessageSquare, Edit, PlayCircle, ShieldCheck, Mail } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -13,14 +13,16 @@ import { AccordionContent, AccordionItem, AccordionTrigger } from "@/components/
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
+import { generateAndSendReport } from '@/app/actions';
 
 interface TaskItemProps {
   task: Task;
   assignees: User[];
-  canModify: boolean;
+  loggedInUser: User;
   onStatusChange: (status: Status) => void;
   onDelete: () => void;
   onEdit: () => void;
+  onConfirm: () => void;
   children: React.ReactNode;
 }
 
@@ -36,11 +38,15 @@ const statusConfig: Record<Status, { label: string; icon: React.ElementType; col
   completed: { label: "Completed", icon: CheckCircle, color: "text-green-500" },
 };
 
-export function TaskItem({ task, assignees, canModify, onStatusChange, onDelete, onEdit, children }: TaskItemProps) {
+export function TaskItem({ task, assignees, loggedInUser, onStatusChange, onDelete, onEdit, onConfirm, children }: TaskItemProps) {
   const CurrentStatusIcon = statusConfig[task.status].icon;
   const comments = task.comments || [];
   
   const [progress, setProgress] = useState({ value: 0, tooltip: '' });
+  const [isSendingReport, setIsSendingReport] = useState(false);
+
+  const canModify = loggedInUser.role === 'admin' || loggedInUser.role === 'manager';
+  const isLockedForMember = task.isConfirmed && loggedInUser.role === 'member';
 
   useEffect(() => {
     if (task.dueDate && task.createdAt) {
@@ -82,6 +88,7 @@ export function TaskItem({ task, assignees, canModify, onStatusChange, onDelete,
 
 
   const handleUpdateStatus = (status: Status) => {
+    if (isLockedForMember) return;
     try {
       onStatusChange(status);
     } catch {
@@ -90,6 +97,7 @@ export function TaskItem({ task, assignees, canModify, onStatusChange, onDelete,
   };
 
   const handleDelete = () => {
+    if (isLockedForMember) return;
     try {
       onDelete();
       toast({ title: "Thành công", description: "Công việc đã được xóa." });
@@ -98,14 +106,33 @@ export function TaskItem({ task, assignees, canModify, onStatusChange, onDelete,
     }
   };
 
+  const handleConfirmAndReport = async () => {
+    if (!canModify) return;
+    setIsSendingReport(true);
+    try {
+        if (!task.isConfirmed) {
+             onConfirm(); // This just updates the state in Firestore
+        }
+        await generateAndSendReport(task, assignees, loggedInUser);
+        toast({ title: "Báo cáo được tạo", description: "Nội dung email báo cáo đã được tạo và ghi vào nhật ký server." });
+    } catch(e) {
+        toast({ title: "Lỗi", description: "Không thể tạo báo cáo.", variant: "destructive" });
+    } finally {
+        setIsSendingReport(false);
+    }
+  };
+
   return (
-    <AccordionItem value={task.id} className="border-b-0">
-       <div className="flex items-center gap-4 p-4 rounded-lg bg-card hover:bg-secondary/50 transition-colors duration-200 group">
+    <AccordionItem value={task.id} className="border-b-0" disabled={isLockedForMember}>
+       <div className={cn(
+           "flex items-center gap-4 p-4 rounded-lg bg-card hover:bg-secondary/50 transition-colors duration-200 group",
+           isLockedForMember && "bg-muted/50 hover:bg-muted/50 opacity-70"
+       )}>
         
         <div className="flex flex-col items-center gap-2">
             {/* Status Changer */}
             <DropdownMenu>
-            <DropdownMenuTrigger asChild>
+            <DropdownMenuTrigger asChild disabled={isLockedForMember}>
                 <Button variant="ghost" size="icon" className={cn("h-6 w-6", statusConfig[task.status].color)}>
                 <CurrentStatusIcon className={cn("h-5 w-5", task.status === "in-progress" && "animate-spin")} />
                 <span className="sr-only">Đổi trạng thái</span>
@@ -123,15 +150,28 @@ export function TaskItem({ task, assignees, canModify, onStatusChange, onDelete,
                 })}
             </DropdownMenuContent>
             </DropdownMenu>
+            {task.isConfirmed && (
+                <TooltipProvider>
+                    <Tooltip>
+                        <TooltipTrigger>
+                            <ShieldCheck className="h-5 w-5 text-green-600" />
+                        </TooltipTrigger>
+                        <TooltipContent>
+                            <p>Công việc đã được quản lý xác nhận.</p>
+                        </TooltipContent>
+                    </Tooltip>
+                </TooltipProvider>
+            )}
         </div>
         
         {/* Task Content as Accordion Trigger */}
-        <AccordionTrigger className="flex-grow p-0 text-left hover:no-underline">
+        <AccordionTrigger className="flex-grow p-0 text-left hover:no-underline" disabled={isLockedForMember}>
             <div className="flex-grow">
                 <p
                     className={cn(
                     "font-medium transition-colors",
-                    task.status === "completed" && "line-through text-muted-foreground"
+                    task.status === "completed" && "line-through text-muted-foreground",
+                    task.isConfirmed && "font-bold"
                     )}
                 >
                     {task.text}
@@ -232,9 +272,29 @@ export function TaskItem({ task, assignees, canModify, onStatusChange, onDelete,
             )}
            </div>
 
-          {canModify && (
             <div className="flex items-center opacity-0 group-hover:opacity-100 transition-opacity">
-                <TooltipProvider>
+                {canModify && (
+                    <TooltipProvider>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-8 text-muted-foreground hover:bg-green-500/10 hover:text-green-600"
+                                    onClick={handleConfirmAndReport}
+                                    disabled={isSendingReport}
+                                    aria-label="Chốt và gửi báo cáo"
+                                >
+                                    {isSendingReport ? <Loader className="h-4 w-4 animate-spin"/> : task.isConfirmed ? <Mail className="h-4 w-4" /> : <ShieldCheck className="h-4 w-4" />}
+                                </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                {task.isConfirmed ? <p>Gửi lại báo cáo</p> : <p>Chốt công việc và gửi báo cáo</p>}
+                            </TooltipContent>
+                        </Tooltip>
+                    </TooltipProvider>
+                )}
+                 <TooltipProvider>
                     <Tooltip>
                         <TooltipTrigger asChild>
                             <Button
@@ -242,6 +302,7 @@ export function TaskItem({ task, assignees, canModify, onStatusChange, onDelete,
                                 size="icon"
                                 className="h-8 w-8 text-muted-foreground hover:bg-blue-500/10 hover:text-blue-600"
                                 onClick={onEdit}
+                                disabled={isLockedForMember}
                                 aria-label={`Chỉnh sửa công việc "${task.text}"`}
                             >
                                 <Edit className="h-4 w-4" />
@@ -260,6 +321,7 @@ export function TaskItem({ task, assignees, canModify, onStatusChange, onDelete,
                                 size="icon"
                                 className="h-8 w-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                                 onClick={handleDelete}
+                                disabled={isLockedForMember}
                                 aria-label={`Xóa công việc "${task.text}"`}
                             >
                                 <Trash2 className="h-4 w-4" />
@@ -271,7 +333,6 @@ export function TaskItem({ task, assignees, canModify, onStatusChange, onDelete,
                     </Tooltip>
                 </TooltipProvider>
             </div>
-          )}
         </div>
       </div>
 

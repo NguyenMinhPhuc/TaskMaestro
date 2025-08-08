@@ -2,10 +2,11 @@
 "use server";
 
 import { suggestDueDate as suggestDueDateFlow } from "@/ai/flows/suggest-due-date";
+import { generateTaskReport as generateTaskReportFlow } from "@/ai/flows/generate-task-report";
 import { auth as adminAuth } from 'firebase-admin';
 import { getFirestore } from 'firebase-admin/firestore';
 import { initFirebaseAdmin } from "@/lib/firebase-admin";
-import type { User } from "@/lib/types";
+import type { User, Task } from "@/lib/types";
 
 // --- AI Flow Action ---
 export async function getSuggestedDueDate(taskDescription: string): Promise<{ suggestedDueDate?: string; error?: string }> {
@@ -21,6 +22,41 @@ export async function getSuggestedDueDate(taskDescription: string): Promise<{ su
     return { error: "Failed to suggest a due date. Please try again." };
   }
 }
+
+export async function generateAndSendReport(task: Task, assignees: User[], manager: User): Promise<{ success: boolean; error?: string }> {
+    if (!task || !manager) {
+        return { success: false, error: "Dữ liệu công việc hoặc người quản lý không hợp lệ."};
+    }
+
+    try {
+        const reportResult = await generateTaskReportFlow({
+            task,
+            assignees,
+        });
+
+        const emailSubject = `Báo cáo công việc hoàn thành: ${task.text}`;
+        const emailBody = reportResult.reportHtml;
+        const managerEmail = manager.email;
+        
+        // TODO: Integrate a real email sending service here (e.g., SendGrid, Nodemailer).
+        // For now, we will just log the email to the server console.
+        console.log("======================================================");
+        console.log("           DỊCH VỤ EMAIL MÔ PHỎNG                      ");
+        console.log("======================================================");
+        console.log(`Gửi tới: ${managerEmail}`);
+        console.log(`Chủ đề: ${emailSubject}`);
+        console.log("Nội dung (HTML):");
+        console.log(emailBody);
+        console.log("======================================================");
+
+        return { success: true };
+
+    } catch (error) {
+        console.error("Error generating or sending report:", error);
+        return { success: false, error: "Không thể tạo báo cáo." };
+    }
+}
+
 
 // --- User Creation Action ---
 export async function createUser(userData: Omit<User, 'id'> & { password?: string }): Promise<{ success: boolean; error?: string }> {

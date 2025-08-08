@@ -15,11 +15,12 @@ interface TaskListProps {
   onTaskStatusChange: (taskId: string, status: Status) => void;
   onTaskDelete: (taskId: string) => void;
   onTaskEdit: (task: Task) => void;
+  onTaskConfirm: (taskId: string) => void;
   onCommentSubmit: (taskId: string, commentData: Omit<Comment, 'id' | 'createdAt' | 'likes'>) => Promise<void>;
   onCommentLikeToggle: (taskId: string, commentId: string) => Promise<void>;
 }
 
-export function TaskList({ tasks, users, loggedInUser, onTaskStatusChange, onTaskDelete, onTaskEdit, onCommentSubmit, onCommentLikeToggle }: TaskListProps) {
+export function TaskList({ tasks, users, loggedInUser, onTaskStatusChange, onTaskDelete, onTaskEdit, onTaskConfirm, onCommentSubmit, onCommentLikeToggle }: TaskListProps) {
   if (!loggedInUser) return null;
 
   if (tasks.length === 0) {
@@ -32,7 +33,7 @@ export function TaskList({ tasks, users, loggedInUser, onTaskStatusChange, onTas
     );
   }
   
-  const canModify = loggedInUser.role === 'admin' || loggedInUser.role === 'manager';
+  const isLockedForMember = (task: Task) => task.isConfirmed && loggedInUser.role === 'member';
 
   return (
      <Accordion type="single" collapsible className="w-full space-y-3">
@@ -41,10 +42,11 @@ export function TaskList({ tasks, users, loggedInUser, onTaskStatusChange, onTas
                 key={task.id}
                 task={task}
                 assignees={(task.assigneeIds || []).map(id => users[id]).filter(Boolean)}
-                canModify={canModify}
+                loggedInUser={loggedInUser}
                 onStatusChange={(status) => onTaskStatusChange(task.id, status)}
                 onDelete={() => onTaskDelete(task.id)}
                 onEdit={() => onTaskEdit(task)}
+                onConfirm={() => onTaskConfirm(task.id)}
             >
                 <TaskComments
                     taskId={task.id}
@@ -59,6 +61,7 @@ export function TaskList({ tasks, users, loggedInUser, onTaskStatusChange, onTas
                         });
                     }}
                     onCommentLikeToggle={(commentId) => onCommentLikeToggle(task.id, commentId)}
+                    isLocked={isLockedForMember(task)}
                 />
             </TaskItem>
         ))}

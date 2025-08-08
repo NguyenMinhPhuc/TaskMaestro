@@ -27,8 +27,6 @@ export default function Home() {
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
-  const [newAvatarUrl, setNewAvatarUrl] = useState("");
-  const [isSavingAvatar, setIsSavingAvatar] = useState(false);
   const [isAvatarPopoverOpen, setIsAvatarPopoverOpen] = useState(false);
 
   const [filters, setFilters] = useState<FilterState>({
@@ -69,12 +67,6 @@ export default function Home() {
       return () => unsubscribe();
     }
   }, [activeProjectId, loggedInUser, listenToTasks]);
-  
-  useEffect(() => {
-    if (loggedInUser?.avatar) {
-      setNewAvatarUrl(loggedInUser.avatar);
-    }
-  }, [loggedInUser?.avatar]);
 
   const handleLogout = async () => {
     await signOut();
@@ -144,7 +136,6 @@ export default function Home() {
   const handleAvatarChange = async (avatarDataUrl: string) => {
     if (!loggedInUser) return;
     
-    setIsSavingAvatar(true);
     try {
       await editUser(loggedInUser.id, { avatar: avatarDataUrl });
       toast({ title: 'Thành công', description: 'Avatar đã được cập nhật.' });
@@ -152,8 +143,6 @@ export default function Home() {
     } catch (error) {
       console.error('Error updating avatar:', error);
       toast({ variant: 'destructive', title: 'Lỗi', description: 'Không thể cập nhật avatar.' });
-    } finally {
-      setIsSavingAvatar(false);
     }
   }
 
@@ -302,6 +291,7 @@ export default function Home() {
                   onTaskEdit={openEditTaskForm}
                   onCommentSubmit={addCommentToTask}
                   onCommentLikeToggle={toggleCommentLike}
+                  onTaskConfirm={(taskId) => editTask(taskId, { isConfirmed: true })}
                   loggedInUser={loggedInUser}
                 />
               </div>

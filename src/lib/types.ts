@@ -43,4 +43,5 @@ export interface Task {
   creatorId: string;
   createdAt: string; // ISO string
   comments: Comment[];
+  isConfirmed?: boolean; // New field for manager confirmation
 }
