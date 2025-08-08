@@ -50,7 +50,7 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
   const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);
 
   const canModify = loggedInUser.role === 'admin' || loggedInUser.role === 'manager';
-  const isAssignee = task.assigneeIds.includes(loggedInUser.id);
+  const isAssignee = (task.assigneeIds || []).includes(loggedInUser.id);
   const canGenerateReport = canModify || isAssignee;
   const isLockedForMember = task.isConfirmed && loggedInUser.role === 'member';
 
