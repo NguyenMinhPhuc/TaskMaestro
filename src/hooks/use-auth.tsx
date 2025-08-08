@@ -37,9 +37,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []); 
 
   const signIn = async (email: string, password: string) => {
+    setLoading(true);
     try {
         await signInWithEmailAndPassword(auth, email, password);
-        // Loading state will be set to false by onAuthStateChanged listener
+        // onAuthStateChanged will handle setting the user and setting loading to false.
     } catch(error: any) {
          setLoading(false);
          if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {

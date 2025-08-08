@@ -67,8 +67,9 @@ export default function LoginPage() {
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [isSeeding, setIsSeeding] = useState(false);
 
-  // This effect handles redirection if the user is already logged in when visiting the page
   useEffect(() => {
+    // This effect handles redirection if the user is already logged in when visiting the page
+    // or after a successful login.
     if (!authLoading && user) {
       router.replace('/');
     }
@@ -115,7 +116,7 @@ export default function LoginPage() {
         title: "Đăng nhập thành công!",
         description: `Chào mừng trở lại. Đang chuyển hướng...`,
       });
-      router.replace('/');
+      // Redirection is handled by the useEffect hook.
     } catch (error: any) {
       toast({
         title: "Đăng nhập thất bại",
@@ -127,7 +128,9 @@ export default function LoginPage() {
     }
   };
   
-  if (authLoading || user) {
+  // Show skeleton only while auth state is being determined ON INITIAL LOAD.
+  // After a login attempt, we let the useEffect handle redirection.
+  if (authLoading) {
     return (
         <div className="min-h-screen flex items-center justify-center bg-background">
             <div className="w-full max-w-sm space-y-6">
@@ -136,6 +139,12 @@ export default function LoginPage() {
             </div>
         </div>
     );
+  }
+  
+  // If user is already logged in, this page will redirect via useEffect.
+  // Rendering null prevents a brief flash of the login form.
+  if (user) {
+    return null;
   }
   
   return (
