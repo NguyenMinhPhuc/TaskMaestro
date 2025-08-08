@@ -17,7 +17,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useData } from "@/hooks/use-data";
 
 export default function Home() {
-  const { signOut } = useAuth();
+  const { signOut, authLoading } = useAuth();
   const { loggedInUser, tasks, users, projects, dataLoading, addTask, editTask, deleteTask, listenToTasks, addCommentToTask } = useData();
   const router = useRouter();
   
@@ -31,10 +31,10 @@ export default function Home() {
   // This is the single source of truth for redirecting to login.
   // It will only run after the data state has been determined.
   useEffect(() => {
-    if (!dataLoading && !loggedInUser) {
+    if (!dataLoading && !authLoading && !loggedInUser) {
       router.replace('/login');
     }
-  }, [loggedInUser, dataLoading, router]);
+  }, [loggedInUser, dataLoading, authLoading, router]);
 
 
   const userProjects = useMemo(() => {
@@ -45,6 +45,7 @@ export default function Home() {
         return projects.filter(p => visibleProjectIds.includes(p.id));
     }
     // member
+    if (!loggedInUser.projectIds) return [];
     return projects.filter(p => loggedInUser.projectIds.includes(p.id));
   }, [projects, loggedInUser]);
   
@@ -104,7 +105,7 @@ export default function Home() {
 
   
   // Show a skeleton while data is loading or we don't have a user yet.
-  if (dataLoading) {
+  if (dataLoading || authLoading) {
     return (
       <div className="min-h-screen bg-background p-4 sm:p-6 md:p-8 flex items-center justify-center">
          <div className="flex flex-col items-center gap-4">

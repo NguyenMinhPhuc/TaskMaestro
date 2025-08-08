@@ -76,7 +76,7 @@ export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
   const { authLoading, signIn } = useAuth();
-  const { loggedInUser, seedData, isSeeding } = useData();
+  const { loggedInUser, seedData, isSeeding, dataLoading } = useData();
   const [isSigningIn, setIsSigningIn] = useState(false);
   
   useEffect(() => {
@@ -136,7 +136,7 @@ export default function LoginPage() {
     }
   };
   
-  if (authLoading) {
+  if (authLoading || (!authLoading && loggedInUser)) {
     return (
         <div className="min-h-screen bg-background flex items-center justify-center p-4">
              <div className="flex flex-col items-center gap-4">
@@ -149,8 +149,6 @@ export default function LoginPage() {
         </div>
     );
   }
-  
-  if(loggedInUser) return null; // Should be redirected by useEffect, but as a safeguard.
 
   return (
     <main className="min-h-screen bg-background flex items-center justify-center p-4">
