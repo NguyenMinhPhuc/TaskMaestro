@@ -5,7 +5,7 @@ import { useState, useEffect, createContext, useContext, ReactNode } from 'react
 import type { User } from '@/lib/types';
 import { auth } from '@/lib/firebase';
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut as firebaseSignOut } from 'firebase/auth';
-import { useData, findUserById } from './use-data';
+import { findUserById } from './use-data';
 
 
 interface AuthContextType {
@@ -37,9 +37,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []); 
 
   const signIn = async (email: string, password: string) => {
-    setLoading(true);
     try {
         await signInWithEmailAndPassword(auth, email, password);
+        // Loading state will be set to false by onAuthStateChanged listener
     } catch(error: any) {
          setLoading(false);
          if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
