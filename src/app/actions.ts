@@ -2,7 +2,7 @@
 "use server";
 
 import { suggestDueDate as suggestDueDateFlow } from "@/ai/flows/suggest-due-date";
-import { generateTaskSummaryFlow } from "@/ai/flows/generate-task-report";
+import { generateTaskReport } from "@/ai/flows/generate-task-report";
 import { auth as adminAuth } from 'firebase-admin';
 import { getFirestore, Timestamp, arrayUnion, updateDoc } from 'firebase-admin/firestore';
 import { initFirebaseAdmin } from "@/lib/firebase-admin";
@@ -31,7 +31,7 @@ export async function generateTaskSummary(task: Task, assignees: User[]): Promis
     }
 
     try {
-        const summaryResult = await generateTaskSummaryFlow({
+        const summaryResult = await generateTaskReport({
             task: JSON.stringify(task),
             assignees: JSON.stringify(assignees),
         });
