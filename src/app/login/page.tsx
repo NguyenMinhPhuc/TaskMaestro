@@ -80,8 +80,9 @@ export default function LoginPage() {
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [isSeeding, setIsSeeding] = useState(false);
 
+  // If the user is already logged in, redirect them away from the login page.
+  // This is handled by the main page component which will redirect if !loggedInUser
   useEffect(() => {
-    // If the user is logged in (and data is not loading), redirect them away from the login page.
     if (!dataLoading && loggedInUser) {
       router.replace('/');
     }
@@ -128,7 +129,7 @@ export default function LoginPage() {
         title: "Đăng nhập thành công!",
         description: `Chào mừng trở lại.`,
       });
-      // The useEffect hook will handle redirection once loggedInUser is updated.
+      router.push('/');
     } catch (error: any) {
       toast({
         title: "Đăng nhập thất bại",

@@ -140,6 +140,14 @@ export default function Home() {
                             </Button>
                         </Link>
                     )}
+                     {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
+                       <Link href="/admin/projects" passHref>
+                            <Button variant="outline">
+                                <FolderKanban className="mr-2" />
+                                Quản lý dự án
+                            </Button>
+                        </Link>
+                    )}
                     {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
                        <Link href="/dashboard" passHref>
                             <Button variant="outline">
