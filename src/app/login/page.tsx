@@ -81,7 +81,10 @@ export default function LoginPage() {
   };
 
   const onSubmit = (data: LoginFormValues) => {
-    const user = users.find(u => u.username === data.username && u.password === data.password);
+    // Read the latest users from localStorage directly on submit
+    const storedUsers = localStorage.getItem("users");
+    const allUsers = storedUsers ? JSON.parse(storedUsers) : [];
+    const user = allUsers.find((u: User) => u.username === data.username && u.password === data.password);
     
     if (user) {
       localStorage.setItem('loggedInUserId', user.id);
