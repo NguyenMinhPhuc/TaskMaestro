@@ -112,27 +112,24 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
   const handleSendReport = async () => {
     setIsSendingReport(true);
     try {
-        // Find the project this task belongs to
         const project = allProjects.find(p => p.id === task.projectId);
         if (!project) {
             toast({ title: "Lỗi", description: "Không tìm thấy dự án của công việc này.", variant: "destructive" });
-            return;
+            setIsSendingReport(false);
+            return; // Fix: Added missing return statement
         }
 
-        // Find managers for this project
         const projectManagers = Object.values(allUsers).filter(user => user.role === 'manager' && user.managedProjectIds?.includes(project.id));
         
         let targetManager: User | undefined = projectManagers[0];
 
-        // If no specific manager, fall back to the current user if they are an admin/manager
-        if (!targetManager) {
-            if (loggedInUser.role === 'admin' || loggedInUser.role === 'manager') {
-                targetManager = loggedInUser;
-            }
+        if (!targetManager && (loggedInUser.role === 'admin' || loggedInUser.role === 'manager')) {
+            targetManager = loggedInUser;
         }
         
         if (!targetManager) {
             toast({ title: "Lỗi", description: "Không tìm thấy người quản lý nào để gửi báo cáo.", variant: "destructive" });
+            setIsSendingReport(false);
             return;
         }
 
