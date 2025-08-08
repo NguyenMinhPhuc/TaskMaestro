@@ -1,14 +1,16 @@
 
 "use client";
 
+import { useState, useEffect } from 'react';
 import type { Task, Priority, User, Status } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Trash2, Calendar, User as UserIcon, CheckCircle, CircleDashed, Loader, MessageSquare, Edit } from "lucide-react";
+import { Trash2, Calendar, User as UserIcon, CheckCircle, CircleDashed, Loader, MessageSquare, Edit, Info } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 
@@ -37,6 +39,42 @@ const statusConfig: Record<Status, { label: string; icon: React.ElementType; col
 export function TaskItem({ task, assignees, canModify, onStatusChange, onDelete, onEdit, children }: TaskItemProps) {
   const CurrentStatusIcon = statusConfig[task.status].icon;
   const comments = task.comments || [];
+  
+  const [progress, setProgress] = useState({ value: 0, tooltip: '' });
+
+  useEffect(() => {
+    if (task.dueDate && task.createdAt) {
+      const calculateProgress = () => {
+        const now = new Date();
+        const start = new Date(task.createdAt);
+        const end = new Date(task.dueDate);
+        end.setHours(23, 59, 59, 999); // Set due date to end of day
+
+        if (now >= end) {
+          const daysOver = Math.ceil((now.getTime() - end.getTime()) / (1000 * 3600 * 24));
+          setProgress({ value: 100, tooltip: `Quá hạn ${daysOver} ngày` });
+          return;
+        }
+
+        const totalDuration = end.getTime() - start.getTime();
+        const elapsedDuration = now.getTime() - start.getTime();
+        
+        if (totalDuration <= 0 || elapsedDuration < 0) {
+             setProgress({ value: 0, tooltip: 'Sắp bắt đầu' });
+             return;
+        }
+
+        const percentage = Math.min(100, (elapsedDuration / totalDuration) * 100);
+        const daysLeft = Math.ceil((end.getTime() - now.getTime()) / (1000 * 3600 * 24));
+        setProgress({ value: percentage, tooltip: `Còn lại ${daysLeft} ngày` });
+      };
+
+      calculateProgress();
+      const interval = setInterval(calculateProgress, 60000); // Update every minute
+      return () => clearInterval(interval);
+    }
+  }, [task.createdAt, task.dueDate]);
+
 
   const handleUpdateStatus = (status: Status) => {
     try {
@@ -59,78 +97,93 @@ export function TaskItem({ task, assignees, canModify, onStatusChange, onDelete,
     <AccordionItem value={task.id} className="border-b-0">
       <div className="flex items-center gap-4 p-4 rounded-lg bg-card hover:bg-secondary/50 transition-colors duration-200 group">
         
-        {/* Status Changer */}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className={cn("h-6 w-6", statusConfig[task.status].color)}>
-              <CurrentStatusIcon className={cn("h-5 w-5", task.status === "in-progress" && "animate-spin")} />
-              <span className="sr-only">Đổi trạng thái</span>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
-            {(Object.keys(statusConfig) as Status[]).map((status) => {
-              const StatusIcon = statusConfig[status].icon;
-              return (
-                <DropdownMenuItem key={status} onSelect={() => handleUpdateStatus(status)}>
-                  <StatusIcon className={cn("mr-2 h-4 w-4", statusConfig[status].color)} />
-                  <span>{statusConfig[status].label}</span>
-                </DropdownMenuItem>
-              );
-            })}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <div className="flex flex-col items-center gap-2">
+            {/* Status Changer */}
+            <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className={cn("h-6 w-6", statusConfig[task.status].color)}>
+                <CurrentStatusIcon className={cn("h-5 w-5", task.status === "in-progress" && "animate-spin")} />
+                <span className="sr-only">Đổi trạng thái</span>
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+                {(Object.keys(statusConfig) as Status[]).map((status) => {
+                const StatusIcon = statusConfig[status].icon;
+                return (
+                    <DropdownMenuItem key={status} onSelect={() => handleUpdateStatus(status)}>
+                    <StatusIcon className={cn("mr-2 h-4 w-4", statusConfig[status].color)} />
+                    <span>{statusConfig[status].label}</span>
+                    </DropdownMenuItem>
+                );
+                })}
+            </DropdownMenuContent>
+            </DropdownMenu>
+            <AccordionTrigger className="p-0 hover:no-underline [&[data-state=open]>svg]:hidden">
+                <Info className="h-4 w-4 text-muted-foreground hover:text-primary"/>
+                <span className="sr-only">Toggle Details</span>
+            </AccordionTrigger>
+        </div>
+        
 
         {/* Task Content */}
-        <AccordionTrigger className="flex-grow p-0 hover:no-underline">
-            <div className="text-left">
-                <p
-                    className={cn(
-                    "font-medium transition-colors",
-                    task.status === "completed" && "line-through text-muted-foreground"
-                    )}
-                >
-                    {task.text}
-                </p>
-                 {task.description && (
-                  <TooltipProvider delayDuration={100}>
+        <div className="flex-grow">
+            <p
+                className={cn(
+                "font-medium transition-colors",
+                task.status === "completed" && "line-through text-muted-foreground"
+                )}
+            >
+                {task.text}
+            </p>
+                {task.description && (
+                <TooltipProvider delayDuration={100}>
                     <Tooltip>
-                      <TooltipTrigger asChild>
-                         <p className="text-sm text-muted-foreground mt-1 truncate max-w-xs sm:max-w-sm md:max-w-md">
-                           {task.description}
-                         </p>
-                      </TooltipTrigger>
-                      <TooltipContent className="max-w-xs sm:max-w-sm md:max-w-md">
+                    <TooltipTrigger asChild>
+                        <p className="text-sm text-muted-foreground mt-1 truncate max-w-xs sm:max-w-sm md:max-w-md">
+                        {task.description}
+                        </p>
+                    </TooltipTrigger>
+                    <TooltipContent className="max-w-xs sm:max-w-sm md:max-w-md">
                         <p className="whitespace-pre-wrap">{task.description}</p>
-                      </TooltipContent>
+                    </TooltipContent>
                     </Tooltip>
-                  </TooltipProvider>
+                </TooltipProvider>
                 )}
-                {task.dueDate && (
-                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-1">
-                    <Calendar className="h-3.5 w-3.5" />
-                    <span>{new Date(task.dueDate).toLocaleDateString(undefined, { timeZone: "UTC" })}</span>
-                    </div>
-                )}
-            </div>
-        </AccordionTrigger>
+            {task.dueDate && (
+                <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-2">
+                <Calendar className="h-3.5 w-3.5" />
+                <span>{new Date(task.dueDate).toLocaleDateString(undefined, { timeZone: "UTC" })}</span>
+                </div>
+            )}
+             {task.dueDate && task.createdAt && task.status !== 'completed' && (
+                <TooltipProvider>
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <div className="mt-2">
+                                <Progress value={progress.value} className="h-2" />
+                            </div>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                           <p>{progress.tooltip}</p>
+                        </TooltipContent>
+                    </Tooltip>
+                </TooltipProvider>
+            )}
+        </div>
 
 
         {/* Right-side controls */}
         <div className="flex items-center gap-2">
-           <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8 text-muted-foreground hover:bg-accent/80 hover:text-accent-foreground rounded-full"
+           <div
+                className="relative flex items-center justify-center h-8 w-8 text-muted-foreground"
                 >
-                <div className="relative">
-                    <MessageSquare className="h-4 w-4" />
-                    {comments.length > 0 && (
-                        <span className="absolute -top-2 -right-2 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs">
-                        {comments.length}
-                        </span>
-                    )}
-                </div>
-            </Button>
+                <MessageSquare className="h-4 w-4" />
+                {comments.length > 0 && (
+                    <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs">
+                    {comments.length}
+                    </span>
+                )}
+            </div>
 
           <Badge variant="outline" className={cn("hidden sm:inline-flex capitalize", priorityStyles[task.priority])}>
             {task.priority}
