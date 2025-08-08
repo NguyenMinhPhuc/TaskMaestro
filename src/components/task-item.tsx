@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import type { Task, Priority, User, Status } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Trash2, Calendar, User as UserIcon, CheckCircle, CircleDashed, Loader, MessageSquare, Edit } from "lucide-react";
+import { Trash2, Calendar, User as UserIcon, CheckCircle, CircleDashed, Loader, MessageSquare, Edit, PlayCircle } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -50,6 +50,11 @@ export function TaskItem({ task, assignees, canModify, onStatusChange, onDelete,
         const end = new Date(task.dueDate);
         end.setHours(23, 59, 59, 999); // Set due date to end of day
 
+        if (task.status === 'completed') {
+            setProgress({ value: 100, tooltip: 'Đã hoàn thành!' });
+            return;
+        }
+
         if (now >= end) {
           const daysOver = Math.ceil((now.getTime() - end.getTime()) / (1000 * 3600 * 24));
           setProgress({ value: 100, tooltip: `Quá hạn ${daysOver} ngày` });
@@ -73,7 +78,7 @@ export function TaskItem({ task, assignees, canModify, onStatusChange, onDelete,
       const interval = setInterval(calculateProgress, 60000); // Update every minute
       return () => clearInterval(interval);
     }
-  }, [task.createdAt, task.dueDate]);
+  }, [task.createdAt, task.dueDate, task.status]);
 
 
   const handleUpdateStatus = (status: Status) => {
@@ -145,13 +150,19 @@ export function TaskItem({ task, assignees, canModify, onStatusChange, onDelete,
                         </Tooltip>
                     </TooltipProvider>
                     )}
-                {task.dueDate && (
-                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-2">
-                    <Calendar className="h-3.5 w-3.5" />
-                    <span>{new Date(task.dueDate).toLocaleDateString(undefined, { timeZone: "UTC" })}</span>
+                <div className="flex items-center gap-4 text-xs text-muted-foreground mt-2">
+                    <div className="flex items-center gap-1.5">
+                        <PlayCircle className="h-3.5 w-3.5 text-green-500" />
+                        <span>{new Date(task.createdAt).toLocaleDateString()}</span>
                     </div>
-                )}
-                {task.dueDate && task.createdAt && task.status !== 'completed' && (
+                    {task.dueDate && (
+                        <div className="flex items-center gap-1.5">
+                        <Calendar className="h-3.5 w-3.5 text-red-500" />
+                        <span>{new Date(task.dueDate).toLocaleDateString(undefined, { timeZone: "UTC" })}</span>
+                        </div>
+                    )}
+                </div>
+                {task.dueDate && task.createdAt && (
                     <TooltipProvider>
                         <Tooltip>
                             <TooltipTrigger asChild>
