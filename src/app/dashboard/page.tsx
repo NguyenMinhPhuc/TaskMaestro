@@ -13,6 +13,7 @@ import { TaskStats } from '@/components/task-stats';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/use-auth';
 import { useData } from '@/hooks/use-data';
+import { UserStatsTable } from '@/components/user-stats-table';
 
 export interface UserStats {
     name: string;
@@ -155,9 +156,12 @@ export default function DashboardPage() {
                             </Select>
                         </div>
                     </CardHeader>
-                    <CardContent>
+                    <CardContent className="space-y-8">
                        {selectedGroupId && userStats && userStats.length > 0 ? (
-                            <TaskStats data={userStats} />
+                            <>
+                                <TaskStats data={userStats} />
+                                <UserStatsTable data={userStats} />
+                            </>
                         ) : (
                              <div className="flex flex-col items-center justify-center gap-4 text-center text-muted-foreground py-16">
                                 <Users className="h-12 w-12" />
