@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { BarChart2, FolderKanban, LogOut, UserCog, PlusCircle, Pencil, Save, Image as ImageIcon } from 'lucide-react';
+import { BarChart2, FolderKanban, LogOut, UserCog, PlusCircle, Pencil, Save, Upload } from 'lucide-react';
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { useAuth } from "@/hooks/use-auth";
 import { useData } from "@/hooks/use-data";
@@ -18,11 +18,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { z } from "zod";
 
 export default function Home() {
   const { signOut } = useAuth();
-  const { loggedInUser, tasks, users, projects, addTask, editTask, deleteTask, addCommentToTask, listenToTasks, dataLoading, editUser } = useData();
+  const { loggedInUser, tasks, users, projects, addTask, editTask, deleteTask, addCommentToTask, toggleCommentLike, listenToTasks, dataLoading, editUser } = useData();
   const { toast } = useToast();
   
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
@@ -96,7 +95,7 @@ export default function Home() {
     let tasksForProject = tasks.filter(task => task.projectId === activeProjectId);
 
     if(loggedInUser.role === 'member') {
-        tasksForProject = tasksForProject.filter(task => task.assigneeIds.includes(loggedInUser.id));
+        tasksForProject = tasksForProject.filter(task => (task.assigneeIds || []).includes(loggedInUser.id));
     }
 
     return tasksForProject.filter(task => {
@@ -118,19 +117,36 @@ export default function Home() {
     setIsFormOpen(true);
   };
   
-  const handleAvatarChange = async () => {
-    if (!loggedInUser) return;
-    
-    const urlSchema = z.string().url({ message: "Vui lòng nhập một URL hợp lệ." });
-    const validation = urlSchema.safeParse(newAvatarUrl);
-    if (!validation.success) {
-      toast({ variant: 'destructive', title: 'URL không hợp lệ', description: validation.error.errors[0].message });
-      return;
+  const handleAvatarSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    if (event.target.files && event.target.files[0]) {
+      const file = event.target.files[0];
+      const reader = new FileReader();
+
+      reader.onload = (e) => {
+        const img = document.createElement('img');
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const ctx = canvas.getContext('2d');
+          canvas.width = 32;
+          canvas.height = 32;
+          ctx?.drawImage(img, 0, 0, 32, 32);
+          const dataUrl = canvas.toDataURL(file.type);
+          handleAvatarChange(dataUrl);
+        };
+        img.src = e.target?.result as string;
+      };
+      reader.readAsDataURL(file);
     }
+     // Reset file input to allow re-selection of the same file
+    event.target.value = '';
+  };
+  
+  const handleAvatarChange = async (avatarDataUrl: string) => {
+    if (!loggedInUser) return;
     
     setIsSavingAvatar(true);
     try {
-      await editUser(loggedInUser.id, { avatar: newAvatarUrl });
+      await editUser(loggedInUser.id, { avatar: avatarDataUrl });
       toast({ title: 'Thành công', description: 'Avatar đã được cập nhật.' });
       setIsAvatarPopoverOpen(false);
     } catch (error) {
@@ -181,29 +197,28 @@ export default function Home() {
                           </div>
                         </div>
                       </PopoverTrigger>
-                      <PopoverContent className="w-80">
+                      <PopoverContent className="w-auto">
                         <div className="grid gap-4">
                           <div className="space-y-2">
                             <h4 className="font-medium leading-none">Đổi Avatar</h4>
                             <p className="text-sm text-muted-foreground">
-                              Dán một URL hình ảnh mới để cập nhật avatar của bạn.
+                              Tải lên ảnh mới từ máy tính của bạn.
                             </p>
                           </div>
                           <div className="grid gap-2">
-                            <div className="grid grid-cols-3 items-center gap-4">
-                              <label htmlFor="avatar-url" className="col-span-1">URL</label>
-                              <Input
-                                id="avatar-url"
-                                value={newAvatarUrl}
-                                onChange={(e) => setNewAvatarUrl(e.target.value)}
-                                className="col-span-2 h-8"
-                                placeholder="https://example.com/image.png"
+                            <Input
+                                id="avatar-upload"
+                                type="file"
+                                accept="image/png, image/jpeg, image/gif"
+                                className="hidden"
+                                onChange={handleAvatarSelect}
                               />
-                            </div>
-                             <Button onClick={handleAvatarChange} disabled={isSavingAvatar}>
-                              {isSavingAvatar ? <Save className="animate-spin" /> : <Save />}
-                              Lưu thay đổi
-                            </Button>
+                             <Button asChild variant="outline">
+                                <label htmlFor="avatar-upload" className="cursor-pointer">
+                                  <Upload className="mr-2" />
+                                  Chọn ảnh từ máy tính
+                                </label>
+                              </Button>
                           </div>
                         </div>
                       </PopoverContent>
@@ -286,6 +301,7 @@ export default function Home() {
                   onTaskDelete={deleteTask}
                   onTaskEdit={openEditTaskForm}
                   onCommentSubmit={addCommentToTask}
+                  onCommentLikeToggle={toggleCommentLike}
                   loggedInUser={loggedInUser}
                 />
               </div>

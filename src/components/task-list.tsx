@@ -15,10 +15,11 @@ interface TaskListProps {
   onTaskStatusChange: (taskId: string, status: Status) => void;
   onTaskDelete: (taskId: string) => void;
   onTaskEdit: (task: Task) => void;
-  onCommentSubmit: (taskId: string, commentData: Omit<Comment, 'id' | 'createdAt'>) => Promise<void>;
+  onCommentSubmit: (taskId: string, commentData: Omit<Comment, 'id' | 'createdAt' | 'likes'>) => Promise<void>;
+  onCommentLikeToggle: (taskId: string, commentId: string) => Promise<void>;
 }
 
-export function TaskList({ tasks, users, loggedInUser, onTaskStatusChange, onTaskDelete, onTaskEdit, onCommentSubmit }: TaskListProps) {
+export function TaskList({ tasks, users, loggedInUser, onTaskStatusChange, onTaskDelete, onTaskEdit, onCommentSubmit, onCommentLikeToggle }: TaskListProps) {
   if (!loggedInUser) return null;
 
   if (tasks.length === 0) {
@@ -57,6 +58,7 @@ export function TaskList({ tasks, users, loggedInUser, onTaskStatusChange, onTas
                             userAvatar: loggedInUser.avatar,
                         });
                     }}
+                    onCommentLikeToggle={(commentId) => onCommentLikeToggle(task.id, commentId)}
                 />
             </TaskItem>
         ))}

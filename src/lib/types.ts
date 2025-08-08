@@ -10,6 +10,7 @@ export interface Comment {
   userId: string;
   userName: string;
   userAvatar: string;
+  likes: string[]; // Array of user IDs who liked the comment
 }
 
 export interface User {

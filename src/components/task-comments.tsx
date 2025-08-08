@@ -10,7 +10,7 @@ import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
 import { Button } from './ui/button';
 import { Form, FormControl, FormField, FormItem, FormMessage } from './ui/form';
 import { Input } from './ui/input';
-import { Send } from 'lucide-react';
+import { Send, Heart } from 'lucide-react';
 import { ScrollArea } from './ui/scroll-area';
 import { formatDistanceToNow } from 'date-fns';
 import { vi } from 'date-fns/locale';
@@ -22,6 +22,7 @@ interface TaskCommentsProps {
     comments: Comment[];
     loggedInUser: User;
     onCommentSubmit: (text: string) => void;
+    onCommentLikeToggle: (commentId: string) => void;
 }
 
 const formSchema = z.object({
@@ -30,7 +31,7 @@ const formSchema = z.object({
 
 type CommentFormValues = z.infer<typeof formSchema>;
 
-export function TaskComments({ taskId, comments, loggedInUser, onCommentSubmit }: TaskCommentsProps) {
+export function TaskComments({ taskId, comments, loggedInUser, onCommentSubmit, onCommentLikeToggle }: TaskCommentsProps) {
 
     const form = useForm<CommentFormValues>({
         resolver: zodResolver(formSchema),
@@ -42,7 +43,7 @@ export function TaskComments({ taskId, comments, loggedInUser, onCommentSubmit }
         form.reset();
     };
     
-    const sortedComments = [...comments].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    const sortedComments = [...comments].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
 
     return (
         <div className="space-y-4 pt-2 border-t border-dashed">
@@ -52,6 +53,7 @@ export function TaskComments({ taskId, comments, loggedInUser, onCommentSubmit }
                     {sortedComments.length > 0 ? (
                         sortedComments.map(comment => {
                              const isOwnComment = comment.userId === loggedInUser.id;
+                             const userHasLiked = comment.likes?.includes(loggedInUser.id);
                              return (
                                 <div 
                                     key={comment.id} 
@@ -66,19 +68,31 @@ export function TaskComments({ taskId, comments, loggedInUser, onCommentSubmit }
                                             <AvatarFallback>{comment.userName.charAt(0)}</AvatarFallback>
                                         </Avatar>
                                     )}
-                                    <div className={cn(
-                                        "flex-grow-0 max-w-[80%] rounded-md px-3 py-2",
-                                        isOwnComment ? "bg-accent text-accent-foreground" : "bg-secondary text-secondary-foreground"
-                                    )}>
+                                    <div className="flex-grow-0 max-w-[80%]">
                                         <div className={cn(
-                                            "flex items-center gap-4",
-                                            isOwnComment && "justify-end"
+                                            "rounded-md px-3 py-2",
+                                            isOwnComment ? "bg-accent text-accent-foreground" : "bg-secondary text-secondary-foreground"
                                         )}>
-                                            <p className="text-xs opacity-80">
-                                                {formatDistanceToNow(new Date(comment.createdAt), { addSuffix: true, locale: vi })}
-                                            </p>
+                                            <p className="text-sm whitespace-pre-wrap">{comment.text}</p>
                                         </div>
-                                        <p className="text-sm whitespace-pre-wrap">{comment.text}</p>
+                                        <div className="px-2 pt-1 flex items-center justify-end gap-3">
+                                             <span className={cn("text-xs", isOwnComment ? "text-accent-foreground/80" : "text-secondary-foreground/80")}>
+                                                {formatDistanceToNow(new Date(comment.createdAt), { addSuffix: true, locale: vi })}
+                                            </span>
+                                            <div className="flex items-center gap-1">
+                                                <Button
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    className="h-6 w-6"
+                                                    onClick={() => onCommentLikeToggle(comment.id)}
+                                                >
+                                                    <Heart className={cn("h-4 w-4", userHasLiked && "fill-red-500 text-red-500")} />
+                                                </Button>
+                                                <span className="text-xs text-muted-foreground">
+                                                    {comment.likes?.length || 0}
+                                                </span>
+                                            </div>
+                                        </div>
                                     </div>
                                     {isOwnComment && (
                                         <Avatar className="h-8 w-8">
@@ -133,4 +147,3 @@ export function TaskComments({ taskId, comments, loggedInUser, onCommentSubmit }
         </div>
     );
 }
-

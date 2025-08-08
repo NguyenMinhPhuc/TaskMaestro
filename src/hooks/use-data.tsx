@@ -22,6 +22,7 @@ import {
     where,
     Timestamp,
     getDoc,
+    runTransaction,
 } from 'firebase/firestore';
 
 interface DataContextType {
@@ -45,7 +46,8 @@ interface DataContextType {
     addTask: (taskData: Omit<Task, 'id' | 'createdAt' | 'comments'>) => Promise<void>;
     editTask: (taskId: string, taskData: Partial<Omit<Task, 'id'| 'createdAt' | 'comments'>>) => Promise<void>;
     deleteTask: (taskId: string) => Promise<void>;
-    addCommentToTask: (taskId: string, commentData: Omit<Comment, 'id' | 'createdAt'>) => Promise<void>;
+    addCommentToTask: (taskId: string, commentData: Omit<Comment, 'id' | 'createdAt' | 'likes'>) => Promise<void>;
+    toggleCommentLike: (taskId: string, commentId: string) => Promise<void>;
     listenToTasks: (projectId: string) => () => void;
 }
 
@@ -63,7 +65,7 @@ const createUserInFirestore = async (firebaseUser: import('firebase/auth').User)
         username: firebaseUser.email?.split('@')[0] || 'newuser',
         role: isAdmin ? 'admin' : 'member', // Assign role based on email
         projectIds: [],
-        avatar: firebaseUser.photoURL || `https://placehold.co/32x32.png`,
+        avatar: firebaseUser.photoURL || `data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgdmlld0JveD0iMCAwIDMyIDMyIj48cGF0aCBmaWxsPSIjY2NjIiBkPSJNMCAwaDMyvDMySDB6Ii8+PC9zdmc+`,
     };
     await setDoc(newUserRef, newUser);
     return newUser;
@@ -371,17 +373,59 @@ export function DataProvider({ children }: { children: ReactNode }) {
         await deleteDoc(taskDocRef);
     };
     
-    const addCommentToTask = async (taskId: string, commentData: Omit<Comment, 'id' | 'createdAt'>) => {
+    const addCommentToTask = async (taskId: string, commentData: Omit<Comment, 'id' | 'createdAt' | 'likes'>) => {
         const taskDocRef = doc(db, "tasks", taskId);
-        const newComment = {
+        const newComment: Comment = {
             ...commentData,
             id: uuidv4(),
-            createdAt: Timestamp.now(),
+            createdAt: Timestamp.now().toISOString(),
+            likes: [],
         };
         await updateDoc(taskDocRef, {
             comments: arrayUnion(newComment)
         });
     };
+
+    const toggleCommentLike = async (taskId: string, commentId: string) => {
+        if (!loggedInUser) return;
+        const taskRef = doc(db, "tasks", taskId);
+      
+        try {
+          await runTransaction(db, async (transaction) => {
+            const taskDoc = await transaction.get(taskRef);
+            if (!taskDoc.exists()) {
+              throw "Task does not exist!";
+            }
+      
+            const taskData = taskDoc.data() as Task;
+            const comments = taskData.comments || [];
+            const commentIndex = comments.findIndex(c => c.id === commentId);
+      
+            if (commentIndex === -1) {
+              throw "Comment not found!";
+            }
+      
+            const comment = comments[commentIndex];
+            const likes = comment.likes || [];
+            const userLikeIndex = likes.indexOf(loggedInUser.id);
+      
+            if (userLikeIndex === -1) {
+              // User has not liked, so add like
+              likes.push(loggedInUser.id);
+            } else {
+              // User has liked, so remove like
+              likes.splice(userLikeIndex, 1);
+            }
+      
+            comment.likes = likes;
+            comments[commentIndex] = comment;
+      
+            transaction.update(taskRef, { comments: comments });
+          });
+        } catch (e) {
+          console.error("Transaction failed: ", e);
+        }
+      };
 
 
     const value = { 
@@ -400,6 +444,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         editTask,
         deleteTask,
         addCommentToTask,
+        toggleCommentLike,
         listenToTasks
     };
 
