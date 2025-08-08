@@ -4,7 +4,7 @@
 /**
  * @fileOverview AI flow to generate a task summary report as a comment.
  *
- * - generateTaskSummary - A function that creates a summary from task data.
+ * - generateTaskSummaryFlow - A function that creates a summary from task data.
  * - GenerateTaskSummaryInput - The input type for the function.
  * - GenerateTaskSummaryOutput - The return type for the function.
  */
@@ -25,7 +25,7 @@ const GenerateTaskSummaryOutputSchema = z.object({
 export type GenerateTaskSummaryOutput = z.infer<typeof GenerateTaskSummaryOutputSchema>;
 
 
-export async function generateTaskSummary(input: GenerateTaskSummaryInput): Promise<GenerateTaskSummaryOutput> {
+export async function generateTaskSummaryFlow(input: GenerateTaskSummaryInput): Promise<GenerateTaskSummaryOutput> {
   const prompt = ai.definePrompt({
     name: 'generateTaskSummaryPrompt',
     input: { schema: GenerateTaskSummaryInputSchema },

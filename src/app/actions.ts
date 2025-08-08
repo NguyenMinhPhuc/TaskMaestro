@@ -2,7 +2,7 @@
 "use server";
 
 import { suggestDueDate as suggestDueDateFlow } from "@/ai/flows/suggest-due-date";
-import { generateTaskSummary as generateTaskSummaryFlow } from "@/ai/flows/generate-task-report";
+import { generateTaskSummaryFlow } from "@/ai/flows/generate-task-report";
 import { auth as adminAuth } from 'firebase-admin';
 import { getFirestore, Timestamp, arrayUnion, updateDoc } from 'firebase-admin/firestore';
 import { initFirebaseAdmin } from "@/lib/firebase-admin";
