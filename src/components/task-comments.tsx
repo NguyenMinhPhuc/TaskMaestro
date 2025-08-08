@@ -74,7 +74,6 @@ export function TaskComments({ taskId, comments, loggedInUser, onCommentSubmit }
                                             "flex items-center gap-4",
                                             isOwnComment && "justify-end"
                                         )}>
-                                            <p className="text-sm font-semibold">{comment.userName}</p>
                                             <p className="text-xs text-muted-foreground/80">
                                                 {formatDistanceToNow(new Date(comment.createdAt), { addSuffix: true, locale: vi })}
                                             </p>

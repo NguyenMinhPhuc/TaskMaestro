@@ -10,19 +10,27 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { BarChart2, FolderKanban, LogOut, UserCog, PlusCircle } from 'lucide-react';
+import { BarChart2, FolderKanban, LogOut, UserCog, PlusCircle, Pencil, Save, Image as ImageIcon } from 'lucide-react';
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { useAuth } from "@/hooks/use-auth";
 import { useData } from "@/hooks/use-data";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Input } from "@/components/ui/input";
+import { useToast } from "@/hooks/use-toast";
+import { z } from "zod";
 
 export default function Home() {
   const { signOut } = useAuth();
-  const { loggedInUser, tasks, users, projects, addTask, editTask, deleteTask, addCommentToTask, listenToTasks, dataLoading } = useData();
+  const { loggedInUser, tasks, users, projects, addTask, editTask, deleteTask, addCommentToTask, listenToTasks, dataLoading, editUser } = useData();
+  const { toast } = useToast();
   
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const [newAvatarUrl, setNewAvatarUrl] = useState("");
+  const [isSavingAvatar, setIsSavingAvatar] = useState(false);
+  const [isAvatarPopoverOpen, setIsAvatarPopoverOpen] = useState(false);
 
   const [filters, setFilters] = useState<FilterState>({
     keyword: "",
@@ -62,6 +70,12 @@ export default function Home() {
       return () => unsubscribe();
     }
   }, [activeProjectId, loggedInUser, listenToTasks]);
+  
+  useEffect(() => {
+    if (loggedInUser?.avatar) {
+      setNewAvatarUrl(loggedInUser.avatar);
+    }
+  }, [loggedInUser?.avatar]);
 
   const handleLogout = async () => {
     await signOut();
@@ -103,6 +117,29 @@ export default function Home() {
     setEditingTask(task);
     setIsFormOpen(true);
   };
+  
+  const handleAvatarChange = async () => {
+    if (!loggedInUser) return;
+    
+    const urlSchema = z.string().url({ message: "Vui lòng nhập một URL hợp lệ." });
+    const validation = urlSchema.safeParse(newAvatarUrl);
+    if (!validation.success) {
+      toast({ variant: 'destructive', title: 'URL không hợp lệ', description: validation.error.errors[0].message });
+      return;
+    }
+    
+    setIsSavingAvatar(true);
+    try {
+      await editUser(loggedInUser.id, { avatar: newAvatarUrl });
+      toast({ title: 'Thành công', description: 'Avatar đã được cập nhật.' });
+      setIsAvatarPopoverOpen(false);
+    } catch (error) {
+      console.error('Error updating avatar:', error);
+      toast({ variant: 'destructive', title: 'Lỗi', description: 'Không thể cập nhật avatar.' });
+    } finally {
+      setIsSavingAvatar(false);
+    }
+  }
 
 
   // RootLayout handles the main loading and auth guarding.
@@ -132,10 +169,45 @@ export default function Home() {
           <CardHeader>
              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
-                    <Avatar className="h-12 w-12">
-                        <AvatarImage src={loggedInUser.avatar} alt={loggedInUser.name} />
-                        <AvatarFallback>{loggedInUser.name.charAt(0)}</AvatarFallback>
-                    </Avatar>
+                    <Popover open={isAvatarPopoverOpen} onOpenChange={setIsAvatarPopoverOpen}>
+                      <PopoverTrigger asChild>
+                        <div className="relative group cursor-pointer">
+                          <Avatar className="h-12 w-12">
+                              <AvatarImage src={loggedInUser.avatar} alt={loggedInUser.name} />
+                              <AvatarFallback>{loggedInUser.name.charAt(0)}</AvatarFallback>
+                          </Avatar>
+                          <div className="absolute inset-0 bg-black/50 flex items-center justify-center rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
+                            <Pencil className="h-5 w-5 text-white" />
+                          </div>
+                        </div>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-80">
+                        <div className="grid gap-4">
+                          <div className="space-y-2">
+                            <h4 className="font-medium leading-none">Đổi Avatar</h4>
+                            <p className="text-sm text-muted-foreground">
+                              Dán một URL hình ảnh mới để cập nhật avatar của bạn.
+                            </p>
+                          </div>
+                          <div className="grid gap-2">
+                            <div className="grid grid-cols-3 items-center gap-4">
+                              <label htmlFor="avatar-url" className="col-span-1">URL</label>
+                              <Input
+                                id="avatar-url"
+                                value={newAvatarUrl}
+                                onChange={(e) => setNewAvatarUrl(e.target.value)}
+                                className="col-span-2 h-8"
+                                placeholder="https://example.com/image.png"
+                              />
+                            </div>
+                             <Button onClick={handleAvatarChange} disabled={isSavingAvatar}>
+                              {isSavingAvatar ? <Save className="animate-spin" /> : <Save />}
+                              Lưu thay đổi
+                            </Button>
+                          </div>
+                        </div>
+                      </PopoverContent>
+                    </Popover>
                     <div>
                         <CardTitle className="text-3xl font-bold text-primary">Chào mừng, {loggedInUser.name}!</CardTitle>
                         <CardDescription>Vai trò của bạn: <span className="font-semibold capitalize">{loggedInUser.role}</span></CardDescription>
