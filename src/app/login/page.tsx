@@ -12,7 +12,8 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import type { User } from '@/lib/types';
-import { LogIn } from 'lucide-react';
+import { LogIn, Users } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 const formSchema = z.object({
   username: z.string().min(1, "Tên đăng nhập không được để trống."),
@@ -20,6 +21,27 @@ const formSchema = z.object({
 });
 
 type LoginFormValues = z.infer<typeof formSchema>;
+
+const DemoAccounts = ({ users, onSelect }: { users: User[], onSelect: (username: string) => void }) => (
+    <Alert>
+        <Users className="h-4 w-4" />
+        <AlertTitle>Tài khoản Demo</AlertTitle>
+        <AlertDescription>
+            <p className="mb-2">Mật khẩu cho tất cả tài khoản là: <strong>password</strong></p>
+            <ul className="list-disc pl-5 space-y-1">
+                {users.map(user => (
+                    <li key={user.id}>
+                       <button onClick={() => onSelect(user.username)} className="underline hover:text-primary">
+                           {user.username}
+                       </button>
+                       <span className="text-muted-foreground ml-2 capitalize">({user.role})</span>
+                    </li>
+                ))}
+            </ul>
+        </AlertDescription>
+    </Alert>
+);
+
 
 export default function LoginPage() {
   const router = useRouter();
@@ -44,6 +66,11 @@ export default function LoginPage() {
       password: "",
     },
   });
+
+  const handleSelectUser = (username: string) => {
+    form.setValue("username", username);
+    form.setValue("password", "password");
+  };
 
   const onSubmit = (data: LoginFormValues) => {
     const user = users.find(u => u.username === data.username && u.password === data.password);
@@ -70,51 +97,56 @@ export default function LoginPage() {
 
   return (
     <main className="min-h-screen bg-background flex items-center justify-center p-4">
-      <Card className="w-full max-w-sm shadow-lg">
-        <CardHeader>
-          <CardTitle className="text-2xl font-bold text-primary flex items-center gap-2">
-            <LogIn /> Đăng nhập
-          </CardTitle>
-          <CardDescription>Nhập thông tin tài khoản của bạn để tiếp tục.</CardDescription>
-        </CardHeader>
-        <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)}>
-                <CardContent className="space-y-4">
-                    <FormField
-                      control={form.control}
-                      name="username"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Tên đăng nhập</FormLabel>
-                          <FormControl>
-                            <Input placeholder="e.g., admin" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="password"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Mật khẩu</FormLabel>
-                          <FormControl>
-                            <Input type="password" placeholder="••••••••" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                </CardContent>
-                <CardFooter>
-                  <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
-                    {form.formState.isSubmitting ? "Đang đăng nhập..." : "Đăng nhập"}
-                  </Button>
-                </CardFooter>
-            </form>
-        </Form>
-      </Card>
+      <div className="w-full max-w-sm space-y-6">
+        <Card className="shadow-lg">
+            <CardHeader>
+            <CardTitle className="text-2xl font-bold text-primary flex items-center gap-2">
+                <LogIn /> Đăng nhập
+            </CardTitle>
+            <CardDescription>Nhập thông tin tài khoản của bạn để tiếp tục.</CardDescription>
+            </CardHeader>
+            <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)}>
+                    <CardContent className="space-y-4">
+                        <FormField
+                        control={form.control}
+                        name="username"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>Tên đăng nhập</FormLabel>
+                            <FormControl>
+                                <Input placeholder="e.g., admin" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                        />
+                        <FormField
+                        control={form.control}
+                        name="password"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>Mật khẩu</FormLabel>
+                            <FormControl>
+                                <Input type="password" placeholder="••••••••" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                        />
+                    </CardContent>
+                    <CardFooter>
+                    <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
+                        {form.formState.isSubmitting ? "Đang đăng nhập..." : "Đăng nhập"}
+                    </Button>
+                    </CardFooter>
+                </form>
+            </Form>
+        </Card>
+
+        {users.length > 0 && <DemoAccounts users={users} onSelect={handleSelectUser} />}
+
+      </div>
     </main>
   );
 }
