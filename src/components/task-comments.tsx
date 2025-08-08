@@ -39,14 +39,16 @@ export function TaskComments({ taskId, comments, loggedInUser, onCommentSubmit }
         onCommentSubmit(data.text);
         form.reset();
     };
+    
+    const sortedComments = [...comments].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
     return (
         <div className="space-y-4 pt-2 border-t border-dashed">
             <h4 className="text-sm font-semibold text-muted-foreground">Thảo luận</h4>
             <ScrollArea className="h-48 pr-4">
                  <div className="space-y-4">
-                    {comments.length > 0 ? (
-                        comments.map(comment => (
+                    {sortedComments.length > 0 ? (
+                        sortedComments.map(comment => (
                             <div key={comment.id} className="flex items-start gap-3">
                                 <Avatar className="h-8 w-8">
                                     <AvatarImage src={comment.userAvatar} alt={comment.userName} />
