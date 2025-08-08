@@ -38,7 +38,7 @@ export function TaskList({ tasks, users, loggedInUser, onTaskStatusChange, onTas
             <TaskItem
                 key={task.id}
                 task={task}
-                assignees={task.assigneeIds.map(id => users[id]).filter(Boolean)}
+                assignees={(task.assigneeIds || []).map(id => users[id]).filter(Boolean)}
                 canDelete={canDelete}
                 onStatusChange={(status) => onTaskStatusChange(task.id, status)}
                 onDelete={() => onTaskDelete(task.id)}
