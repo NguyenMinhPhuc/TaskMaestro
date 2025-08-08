@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect } from 'react';
@@ -7,22 +8,22 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 export default function AdminRootPage() {
     const router = useRouter();
-    const { appUser, loading } = useAuth();
+    const { user, loading } = useAuth();
 
     useEffect(() => {
         // Redirect to the user management page by default for admins/managers
-        if (!loading && appUser) {
-             if (appUser.role === 'admin' || appUser.role === 'manager') {
+        if (!loading && user) {
+             if (user.role === 'admin' || user.role === 'manager') {
                 router.replace('/admin/users');
             } else {
                 // If a non-admin/manager somehow lands here, send them home
                 router.replace('/');
             }
         }
-         if (!loading && !appUser) {
+         if (!loading && !user) {
             router.replace('/login');
         }
-    }, [router, appUser, loading]);
+    }, [router, user, loading]);
 
     // Show a loading skeleton while the redirect is happening
     return (

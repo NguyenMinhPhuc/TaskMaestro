@@ -3,7 +3,7 @@
 
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import type { Task, User, Group, Status, Role } from "@/lib/types";
+import type { Task, User, Group, Status } from "@/lib/types";
 import { TaskList } from "@/components/task-list";
 import { TaskForm } from "@/components/task-form";
 import { TaskFilters, type FilterState } from "@/components/task-filters";
@@ -15,16 +15,13 @@ import { Button } from '@/components/ui/button';
 import { BarChart2, Users, LogOut, UserCog } from 'lucide-react';
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { useAuth } from "@/hooks/use-auth";
-import { collection, onSnapshot, query, where, getDocs } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { useData } from "@/hooks/use-data";
 
 export default function Home() {
-  const { appUser: loggedInUser, signOut, loading } = useAuth();
+  const { user: loggedInUser, signOut, loading: authLoading } = useAuth();
+  const { tasks, users, groups, loading: dataLoading, addTask, editTask, deleteTask } = useData();
   const router = useRouter();
   
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [allUsers, setAllUsers] = useState<Record<string, User>>({});
-  const [groups, setGroups] = useState<Group[]>([]);
   const [activeGroupId, setActiveGroupId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -33,86 +30,40 @@ export default function Home() {
     status: "all",
   });
 
+  useEffect(() => {
+    setIsLoading(authLoading || dataLoading);
+  }, [authLoading, dataLoading]);
+  
   // Redirect if not logged in
   useEffect(() => {
-    if (!loading && !loggedInUser) {
+    if (!isLoading && !loggedInUser) {
       router.push('/login');
     }
-  }, [loggedInUser, loading, router]);
+  }, [loggedInUser, isLoading, router]);
 
 
-  // Fetch groups and users
-  useEffect(() => {
-    if (!loggedInUser) return;
-    setIsLoading(true);
-
-    const fetchInitialData = async () => {
-        // Fetch all users once
-        const usersQuery = query(collection(db, "users"));
-        const usersSnapshot = await getDocs(usersQuery);
-        const usersData = Object.fromEntries(usersSnapshot.docs.map(doc => [doc.id, { id: doc.id, ...doc.data() } as User]));
-        setAllUsers(usersData);
-
-        // Determine which groups to listen to based on user role
-        let groupsQuery;
-        if (loggedInUser.role === 'admin') {
-            groupsQuery = query(collection(db, "groups"));
-        } else if (loggedInUser.role === 'manager') {
-            const visibleGroupIds = [...(loggedInUser.managedGroupIds || []), ...(loggedInUser.groupIds || [])].filter((id, index, self) => self.indexOf(id) === index);
-             groupsQuery = query(collection(db, "groups"), where('id', 'in', visibleGroupIds.length > 0 ? visibleGroupIds : ['dummyId']));
-        } else { // member
-             groupsQuery = query(collection(db, "groups"), where('id', 'in', loggedInUser.groupIds.length > 0 ? loggedInUser.groupIds : ['dummyId']));
-        }
-        
-        const unsubscribeGroups = onSnapshot(groupsQuery, (snapshot) => {
-            const fetchedGroups = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Group));
-            setGroups(fetchedGroups);
-            
-            // Set active group
-            if (loggedInUser?.id) {
-                const storedActiveGroupId = localStorage.getItem(`activeGroupId_${loggedInUser.id}`);
-                if (storedActiveGroupId && fetchedGroups.some((g: Group) => g.id === storedActiveGroupId)) {
-                    setActiveGroupId(storedActiveGroupId);
-                } else if (fetchedGroups.length > 0) {
-                    setActiveGroupId(fetchedGroups[0].id);
-                } else {
-                    setActiveGroupId(null);
-                }
-            }
-            setIsLoading(false);
-        }, (error) => {
-            console.error("Error fetching groups:", error);
-            setIsLoading(false);
-        });
-
-        return () => {
-            unsubscribeGroups();
-        };
+  const userGroups = useMemo(() => {
+    if (!loggedInUser) return [];
+    if (loggedInUser.role === 'admin') return groups;
+    if (loggedInUser.role === 'manager') {
+        const visibleGroupIds = [...(loggedInUser.managedGroupIds || []), ...(loggedInUser.groupIds || [])].filter((id, index, self) => self.indexOf(id) === index);
+        return groups.filter(g => visibleGroupIds.includes(g.id));
     }
-    
-    fetchInitialData();
+    // member
+    return groups.filter(g => loggedInUser.groupIds.includes(g.id));
+  }, [groups, loggedInUser]);
+  
 
-  }, [loggedInUser]);
-
-  // Fetch tasks for the active group
-   useEffect(() => {
-    if (!activeGroupId) {
-        setTasks([]);
-        return;
-    };
-
-    let tasksQuery = query(collection(db, "tasks"), where("groupId", "==", activeGroupId));
-
-    const unsubscribe = onSnapshot(tasksQuery, (snapshot) => {
-        const fetchedTasks = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Task));
-        setTasks(fetchedTasks);
-    }, (error) => {
-        console.error("Error fetching tasks:", error);
-    });
-
-    return () => unsubscribe();
-  }, [activeGroupId]);
-
+  useEffect(() => {
+    if (userGroups.length > 0 && !activeGroupId) {
+        const storedActiveGroupId = localStorage.getItem(`activeGroupId_${loggedInUser?.id}`);
+        if (storedActiveGroupId && userGroups.some(g => g.id === storedActiveGroupId)) {
+            setActiveGroupId(storedActiveGroupId);
+        } else {
+            setActiveGroupId(userGroups[0].id);
+        }
+    }
+  }, [userGroups, activeGroupId, loggedInUser?.id]);
 
   // Persist active group ID
   useEffect(() => {
@@ -125,18 +76,26 @@ export default function Home() {
     await signOut();
     router.push('/login');
   };
+  
+  const allUsersMap = useMemo(() => {
+    return users.reduce((acc, user) => {
+        acc[user.id] = user;
+        return acc;
+    }, {} as Record<string, User>);
+  }, [users]);
+
 
   const usersInActiveGroup = useMemo(() => {
     const activeGroup = groups.find(g => g.id === activeGroupId);
     if (!activeGroup) return [];
-    return activeGroup.userIds.map(id => allUsers[id]).filter(Boolean);
-  }, [groups, activeGroupId, allUsers]);
+    return activeGroup.userIds.map(id => allUsersMap[id]).filter(Boolean);
+  }, [groups, activeGroupId, allUsersMap]);
 
 
   const filteredTasks = useMemo(() => {
     if (!activeGroupId || !loggedInUser) return [];
     
-    let tasksForGroup = tasks;
+    let tasksForGroup = tasks.filter(task => task.groupId === activeGroupId);
 
     // Filter tasks based on role
     if(loggedInUser.role === 'member') {
@@ -154,7 +113,7 @@ export default function Home() {
   }, [tasks, filters, activeGroupId, loggedInUser]);
 
   
-  if (loading || isLoading || !loggedInUser) {
+  if (isLoading || !loggedInUser) {
     return (
       <div className="min-h-screen bg-background p-4 sm:p-6 md:p-8 flex items-center justify-center">
         <div className="mx-auto max-w-4xl w-full">
@@ -180,7 +139,7 @@ export default function Home() {
                         <CardDescription>Vai trò của bạn: <span className="font-semibold capitalize">{loggedInUser.role}</span></CardDescription>
                     </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap justify-end">
                     {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
                        <Link href="/admin/users" passHref>
                             <Button variant="outline">
@@ -197,11 +156,12 @@ export default function Home() {
                             </Button>
                         </Link>
                     )}
-                    {activeGroupId && (loggedInUser.role === 'admin' || loggedInUser.role === 'manager' || (loggedInUser.role === 'member' && groups.find(g => g.id === activeGroupId))) && (
+                    {activeGroupId && (
                         <TaskForm 
                             users={usersInActiveGroup} 
                             groupId={activeGroupId} 
                             creatorId={loggedInUser.id}
+                            onTaskCreate={addTask}
                         />
                     )}
                     <Button variant="ghost" size="icon" onClick={handleLogout} aria-label="Đăng xuất">
@@ -209,7 +169,7 @@ export default function Home() {
                     </Button>
                 </div>
             </div>
-            {groups.length > 0 && (
+            {userGroups.length > 0 && (
                 <div className="mt-6 flex items-center gap-3">
                     <Users className="h-5 w-5 text-muted-foreground"/>
                     <Select value={activeGroupId ?? ""} onValueChange={setActiveGroupId}>
@@ -217,7 +177,7 @@ export default function Home() {
                             <SelectValue placeholder="Chọn một nhóm..." />
                         </SelectTrigger>
                         <SelectContent>
-                            {groups.map(group => (
+                            {userGroups.map(group => (
                                 <SelectItem key={group.id} value={group.id}>{group.name}</SelectItem>
                             ))}
                         </SelectContent>
@@ -231,8 +191,13 @@ export default function Home() {
                 <TaskFilters onFilterChange={setFilters} />
                 <TaskList
                   tasks={filteredTasks}
-                  users={allUsers}
+                  users={allUsersMap}
                   canDelete={loggedInUser.role !== 'member'}
+                  onTaskStatusChange={(taskId, status) => {
+                      const task = tasks.find(t => t.id === taskId);
+                      if (task) editTask(taskId, {...task, status});
+                  }}
+                  onTaskDelete={deleteTask}
                 />
               </div>
             ) : (

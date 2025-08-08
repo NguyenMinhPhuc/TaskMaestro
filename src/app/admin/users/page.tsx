@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import type { User, Group } from '@/lib/types';
 import { Button } from '@/components/ui/button';
@@ -18,47 +18,45 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Skeleton } from '@/components/ui/skeleton';
 import Link from 'next/link';
 import { useAuth } from '@/hooks/use-auth';
-import { collection, onSnapshot, query, where, doc, writeBatch, getDocs } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { useData } from '@/hooks/use-data';
 
 export default function UserManagementPage() {
     const router = useRouter();
     const { toast } = useToast();
-    const { appUser: loggedInUser, loading } = useAuth();
+    const { user: loggedInUser, loading: authLoading } = useAuth();
+    const { users, groups, loading: dataLoading, deleteUser, addUser, editUser } = useData();
 
-    const [users, setUsers] = useState<User[]>([]);
-    const [groups, setGroups] = useState<Group[]>([]);
-    const [isLoadingData, setIsLoadingData] = useState(true);
-    
+    const [isLoading, setIsLoading] = useState(true);
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [editingUser, setEditingUser] = useState<User | null>(null);
     const [deletingUser, setDeletingUser] = useState<User | null>(null);
     const [filterGroupId, setFilterGroupId] = useState<string>('all');
 
+    useEffect(() => {
+        setIsLoading(authLoading || dataLoading);
+    }, [authLoading, dataLoading]);
+    
     // Auth check
     useEffect(() => {
-        if (!loading && (!loggedInUser || (loggedInUser.role !== 'admin' && loggedInUser.role !== 'manager'))) {
+        if (!authLoading && (!loggedInUser || (loggedInUser.role !== 'admin' && loggedInUser.role !== 'manager'))) {
             router.push('/');
         }
-    }, [loggedInUser, loading, router]);
+    }, [loggedInUser, authLoading, router]);
 
-    const fetchData = useCallback(async () => {
-        setIsLoadingData(true);
-        // Using getDocs for a one-time fetch, then using onUserUpdate for refresh
-        const usersSnapshot = await getDocs(collection(db, "users"));
-        setUsers(usersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User)));
-
-        const groupsSnapshot = await getDocs(collection(db, "groups"));
-        setGroups(groupsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Group)));
-        
-        setIsLoadingData(false);
-    }, []);
-
-    // Initial data fetching
-    useEffect(() => {
-        fetchData();
-    }, [fetchData]);
-
+    const handleUserUpdate = (isNew: boolean, userData: Omit<User, 'id'>, id?: string) => {
+        try {
+            if (isNew) {
+                addUser(userData);
+                toast({ title: "Thành công", description: "Người dùng mới đã được tạo." });
+            } else if (id) {
+                editUser(id, userData);
+                toast({ title: "Thành công", description: "Thông tin người dùng đã được cập nhật." });
+            }
+            setIsFormOpen(false);
+        } catch (error: any) {
+            toast({ variant: "destructive", title: "Lỗi", description: error.message });
+        }
+    };
 
     const handleDeleteUser = async () => {
         if (!deletingUser) return;
@@ -69,40 +67,8 @@ export default function UserManagementPage() {
         }
 
         try {
-            const batch = writeBatch(db);
-
-            // 1. Remove user from all groups they are a member of
-            const userGroups = groups.filter(g => g.userIds.includes(deletingUser.id));
-            userGroups.forEach(group => {
-                const groupRef = doc(db, "groups", group.id);
-                const updatedUserIds = group.userIds.filter(id => id !== deletingUser.id);
-                batch.update(groupRef, { userIds: updatedUserIds });
-            });
-            
-            // 2. Unassign all tasks from the user (set assigneeId to null)
-            const tasksQuery = query(collection(db, "tasks"), where("assigneeId", "==", deletingUser.id));
-            const tasksSnapshot = await getDocs(tasksQuery);
-            tasksSnapshot.forEach(taskDoc => {
-                batch.update(taskDoc.ref, { assigneeId: null });
-            });
-
-
-            // 3. Delete the user document from Firestore
-            const userRef = doc(db, "users", deletingUser.id);
-            batch.delete(userRef);
-            
-            // 4. Deleting the user from Firebase Auth requires a server action with admin privileges.
-            // This is disabled in the client-only refactor for security.
-            // A Cloud Function would be the standard way to handle this.
-            toast({
-                title: "Lưu ý",
-                description: "Người dùng đã được xóa khỏi Firestore, nhưng tài khoản xác thực vẫn tồn tại. Trong một ứng dụng thực tế, bạn sẽ sử dụng Cloud Function để xóa tài khoản này một cách an toàn."
-            });
-
-            await batch.commit();
-            
+            deleteUser(deletingUser.id);
             toast({ title: "Thành công", description: `Người dùng ${deletingUser.name} đã được xóa.` });
-            fetchData(); // Refresh data
         } catch(e) {
              console.error("Delete user error:", e);
              toast({ variant: "destructive", title: "Lỗi", description: "Không thể xóa người dùng." });
@@ -118,11 +84,7 @@ export default function UserManagementPage() {
 
     const openAddForm = () => {
         setEditingUser(null);
-        toast({
-            title: "Chức năng bị vô hiệu hóa",
-            description: "Thêm người dùng mới hiện bị vô hiệu hóa trên máy khách. Vui lòng sử dụng Bảng điều khiển Firebase."
-        });
-        // setIsFormOpen(true); // Disabled for now
+        setIsFormOpen(true);
     };
 
     const filteredUsers = useMemo(() => {
@@ -158,7 +120,7 @@ export default function UserManagementPage() {
         return [];
     }, [groups, loggedInUser]);
 
-    if (loading || isLoadingData || !loggedInUser) {
+    if (isLoading || !loggedInUser) {
         return (
             <div className="min-h-screen bg-background p-4 sm:p-6 md:p-8">
                 <div className="mx-auto max-w-4xl w-full space-y-4">
@@ -297,7 +259,7 @@ export default function UserManagementPage() {
                 user={editingUser}
                 allGroups={groups}
                 loggedInUserRole={loggedInUser.role}
-                onUserUpdate={fetchData}
+                onUserUpdate={handleUserUpdate}
             />
 
             <AlertDialog open={!!deletingUser} onOpenChange={() => setDeletingUser(null)}>
@@ -307,7 +269,7 @@ export default function UserManagementPage() {
                         <AlertDialogDescription>
                             Hành động này không thể được hoàn tác. Thao tác này sẽ xóa vĩnh viễn người dùng
                             <span className="font-bold"> {deletingUser?.name} </span>
-                            khỏi cơ sở dữ liệu.
+                            khỏi Local Storage.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

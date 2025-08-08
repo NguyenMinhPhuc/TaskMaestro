@@ -36,8 +36,6 @@ import { useToast } from "@/hooks/use-toast";
 import { getSuggestedDueDate } from "@/app/actions";
 import { Plus, Sparkles, Loader2 } from "lucide-react";
 import type { Task, User } from "@/lib/types";
-import { collection, addDoc, serverTimestamp } from "firebase/firestore";
-import { db } from "@/lib/firebase";
 
 const formSchema = z.object({
   text: z.string().min(1, "Task description cannot be empty.").max(200),
@@ -52,9 +50,10 @@ interface TaskFormProps {
   users: User[];
   groupId: string;
   creatorId: string;
+  onTaskCreate: (task: Omit<Task, 'id' | 'createdAt'>) => void;
 }
 
-export function TaskForm({ users, groupId, creatorId }: TaskFormProps) {
+export function TaskForm({ users, groupId, creatorId, onTaskCreate }: TaskFormProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isSuggesting, setIsSuggesting] = useState(false);
   const { toast } = useToast();
@@ -100,20 +99,19 @@ export function TaskForm({ users, groupId, creatorId }: TaskFormProps) {
     }
   };
 
-  const onSubmit = async (data: TaskFormValues) => {
+  const onSubmit = (data: TaskFormValues) => {
     try {
         const assignee = data.assigneeId === 'null' ? null : data.assigneeId;
 
-        const newTask = { 
+        const newTask: Omit<Task, 'id' | 'createdAt'> = { 
             ...data, 
             assigneeId: assignee,
             priority: data.priority as "low" | "medium" | "high", 
             groupId, 
             creatorId,
             status: 'pending',
-            createdAt: serverTimestamp(),
         };
-        await addDoc(collection(db, "tasks"), newTask);
+        onTaskCreate(newTask);
         
         form.reset();
         setIsOpen(false);

@@ -9,14 +9,14 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
-import { doc, updateDoc, deleteDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
 import { toast } from "@/hooks/use-toast";
 
 interface TaskItemProps {
   task: Task;
   assignee?: User;
   canDelete: boolean;
+  onStatusChange: (status: Status) => void;
+  onDelete: () => void;
 }
 
 const priorityStyles: Record<Priority, string> = {
@@ -31,22 +31,20 @@ const statusConfig: Record<Status, { label: string; icon: React.ElementType; col
   completed: { label: "Completed", icon: CheckCircle, color: "text-green-500" },
 };
 
-export function TaskItem({ task, assignee, canDelete }: TaskItemProps) {
+export function TaskItem({ task, assignee, canDelete, onStatusChange, onDelete }: TaskItemProps) {
   const CurrentStatusIcon = statusConfig[task.status].icon;
 
-  const handleUpdateStatus = async (status: Status) => {
-    const taskRef = doc(db, "tasks", task.id);
+  const handleUpdateStatus = (status: Status) => {
     try {
-      await updateDoc(taskRef, { status });
+      onStatusChange(status);
     } catch (error) {
       toast({ title: "Error", description: "Failed to update task status.", variant: "destructive" });
     }
   };
 
-  const handleDelete = async () => {
-    const taskRef = doc(db, "tasks", task.id);
+  const handleDelete = () => {
     try {
-      await deleteDoc(taskRef);
+      onDelete();
       toast({ title: "Success", description: "Task deleted successfully." });
     } catch (error) {
        toast({ title: "Error", description: "Failed to delete task.", variant: "destructive" });
