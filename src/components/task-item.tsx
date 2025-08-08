@@ -96,12 +96,14 @@ export function TaskItem({ task, assignee, canDelete, onStatusChange, onDelete, 
             
             <AccordionTrigger asChild>
                  <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:bg-accent/80 hover:text-accent-foreground rounded-full relative">
-                    <MessageSquare className="h-4 w-4" />
-                    {comments.length > 0 && (
-                        <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs">
-                           {comments.length}
-                        </span>
-                    )}
+                    <div>
+                        <MessageSquare className="h-4 w-4" />
+                        {comments.length > 0 && (
+                            <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs">
+                            {comments.length}
+                            </span>
+                        )}
+                    </div>
                 </Button>
             </AccordionTrigger>
 
