@@ -51,7 +51,7 @@ const DemoAccounts = ({ onSelect, onSeed, isSeeding }: { onSelect: (email: strin
                      <>
                         <p className="mb-2">Mật khẩu cho tất cả tài khoản là: <strong>password</strong></p>
                         <ul className="list-disc pl-5 space-y-1">
-                            {users.filter(u => u.email.endsWith('@example.com')).map(user => (
+                            {demoUsers.filter(u => u.email.endsWith('@example.com')).map(user => (
                                 <li key={user.username}>
                                 <button onClick={() => onSelect(user.email)} className="underline hover:text-primary">
                                     {user.email}
@@ -75,17 +75,16 @@ const DemoAccounts = ({ onSelect, onSeed, isSeeding }: { onSelect: (email: strin
 export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { signIn } = useAuth();
-  const { loggedInUser, seedData, dataLoading } = useData();
+  const { firebaseUser, authLoading, signIn } = useAuth();
+  const { seedData, isSeeding } = useData();
   const [isSigningIn, setIsSigningIn] = useState(false);
-  const [isSeeding, setIsSeeding] = useState(false);
   
-  // If the user is already logged in, redirect them away from the login page.
   useEffect(() => {
-    if (!dataLoading && loggedInUser) {
+    // Redirect if user is already logged in
+    if (!authLoading && firebaseUser) {
       router.replace('/');
     }
-  }, [loggedInUser, dataLoading, router]);
+  }, [firebaseUser, authLoading, router]);
 
 
   const form = useForm<LoginFormValues>({
@@ -102,7 +101,6 @@ export default function LoginPage() {
   };
 
   const handleSeedData = async () => {
-    setIsSeeding(true);
     try {
       await seedData();
       toast({
@@ -115,8 +113,6 @@ export default function LoginPage() {
             description: error.message || "Không thể tạo dữ liệu mẫu.",
             variant: "destructive"
         });
-    } finally {
-        setIsSeeding(false);
     }
   }
 
@@ -128,7 +124,7 @@ export default function LoginPage() {
         title: "Đăng nhập thành công!",
         description: `Chào mừng trở lại.`,
       });
-      router.replace('/');
+      router.replace('/'); // Redirect after successful sign in
     } catch (error: any) {
       toast({
         title: "Đăng nhập thất bại",
@@ -140,9 +136,8 @@ export default function LoginPage() {
     }
   };
   
-  // Do not render the form if we are still loading data or if the user is already logged in,
-  // as the useEffect will handle the redirect. This prevents a flash of the login page.
-  if (dataLoading || loggedInUser) {
+  // If auth is loading, show a spinner. The useEffect will handle the redirect.
+  if (authLoading) {
     return (
         <div className="min-h-screen bg-background flex items-center justify-center p-4">
              <div className="flex flex-col items-center gap-4">
@@ -156,6 +151,10 @@ export default function LoginPage() {
     );
   }
   
+  // If user is already logged in (e.g. they hit the back button),
+  // this will be null and the useEffect will redirect them.
+  if(firebaseUser) return null;
+
   return (
     <main className="min-h-screen bg-background flex items-center justify-center p-4">
       <div className="w-full max-w-sm space-y-6">
