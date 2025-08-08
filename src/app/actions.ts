@@ -23,20 +23,20 @@ export async function getSuggestedDueDate(taskDescription: string): Promise<{ su
   }
 }
 
-export async function generateAndSendReport(task: Task, assignees: User[], manager: User): Promise<{ success: boolean; error?: string }> {
-    if (!task || !manager) {
-        return { success: false, error: "Dữ liệu công việc hoặc người quản lý không hợp lệ."};
+export async function generateAndSendReport(task: Task, assignees: User[], managerEmail: string, managerName: string): Promise<{ success: boolean; error?: string }> {
+    if (!task || !managerEmail) {
+        return { success: false, error: "Dữ liệu công việc hoặc email người quản lý không hợp lệ."};
     }
 
     try {
         const reportResult = await generateTaskReportFlow({
             task,
             assignees,
+            managerName,
         });
 
         const emailSubject = `Báo cáo công việc hoàn thành: ${task.text}`;
         const emailBody = reportResult.reportHtml;
-        const managerEmail = manager.email;
         
         // TODO: Integrate a real email sending service here (e.g., SendGrid, Nodemailer).
         // For now, we will just log the email to the server console.

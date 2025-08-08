@@ -1,3 +1,4 @@
+
 'use server';
 
 /**
@@ -16,6 +17,7 @@ import type { Task, User } from '@/lib/types';
 const GenerateTaskReportInputSchema = z.object({
   task: z.any().describe('The entire task object, including comments.'),
   assignees: z.array(z.any()).describe('An array of user objects assigned to the task.'),
+  managerName: z.string().describe('The name of the manager to whom the report is addressed.'),
 });
 export type GenerateTaskReportInput = z.infer<typeof GenerateTaskReportInputSchema>;
 
@@ -35,7 +37,7 @@ export async function generateTaskReport(input: GenerateTaskReportInput): Promis
     prompt: `
         You are an expert project management assistant. Your task is to generate a concise and professional project task report in HTML format.
 
-        The report should be suitable for the body of an email to a manager.
+        The report should be suitable for the body of an email to a manager. This report is being prepared for {{managerName}}.
         Use modern styling with TailwindCSS classes if possible, but embed them as inline styles for email compatibility if necessary. Use HSL values for colors that match the app's theme (e.g., primary: 262 52% 47%, accent: 174 100% 29.2%).
 
         The report must contain the following sections based on the provided JSON data:

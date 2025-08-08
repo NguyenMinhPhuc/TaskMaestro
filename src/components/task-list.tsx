@@ -1,7 +1,7 @@
 
 "use client";
 
-import type { Task, User, Status, Comment } from "@/lib/types";
+import type { Task, User, Status, Comment, Project } from "@/lib/types";
 import { TaskItem } from "./task-item";
 import { FileText } from "lucide-react";
 import { Accordion } from "@/components/ui/accordion";
@@ -11,6 +11,7 @@ import { TaskComments } from "./task-comments";
 interface TaskListProps {
   tasks: Task[];
   users: Record<string, User>;
+  projects: Project[];
   loggedInUser: User;
   onTaskStatusChange: (taskId: string, status: Status) => void;
   onTaskDelete: (taskId: string) => void;
@@ -21,7 +22,7 @@ interface TaskListProps {
   onCommentLikeToggle: (taskId: string, commentId: string) => Promise<void>;
 }
 
-export function TaskList({ tasks, users, loggedInUser, onTaskStatusChange, onTaskDelete, onTaskEdit, onTaskConfirm, onTaskUnconfirm, onCommentSubmit, onCommentLikeToggle }: TaskListProps) {
+export function TaskList({ tasks, users, projects, loggedInUser, onTaskStatusChange, onTaskDelete, onTaskEdit, onTaskConfirm, onTaskUnconfirm, onCommentSubmit, onCommentLikeToggle }: TaskListProps) {
   if (!loggedInUser) return null;
 
   if (tasks.length === 0) {
@@ -43,6 +44,8 @@ export function TaskList({ tasks, users, loggedInUser, onTaskStatusChange, onTas
                 key={task.id}
                 task={task}
                 assignees={(task.assigneeIds || []).map(id => users[id]).filter(Boolean)}
+                allUsers={users}
+                allProjects={projects}
                 loggedInUser={loggedInUser}
                 onStatusChange={(status) => onTaskStatusChange(task.id, status)}
                 onDelete={() => onTaskDelete(task.id)}

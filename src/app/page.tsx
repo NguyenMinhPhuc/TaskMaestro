@@ -283,6 +283,7 @@ export default function Home() {
                 <TaskList
                   tasks={filteredTasks}
                   users={allUsersMap}
+                  projects={projects}
                   onTaskStatusChange={(taskId, status) => {
                       const task = tasks.find(t => t.id === taskId);
                       if (task) editTask(taskId, { status });

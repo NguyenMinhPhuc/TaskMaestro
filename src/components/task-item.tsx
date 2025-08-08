@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import type { Task, Priority, User, Status } from "@/lib/types";
+import type { Task, Priority, User, Status, Project } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Trash2, Calendar, User as UserIcon, CheckCircle, CircleDashed, Loader, MessageSquare, Edit, PlayCircle, ShieldCheck, Mail, ShieldAlert } from "lucide-react";
@@ -18,6 +18,8 @@ import { generateAndSendReport } from '@/app/actions';
 interface TaskItemProps {
   task: Task;
   assignees: User[];
+  allUsers: Record<string, User>;
+  allProjects: Project[];
   loggedInUser: User;
   onStatusChange: (status: Status) => void;
   onDelete: () => void;
@@ -39,7 +41,7 @@ const statusConfig: Record<Status, { label: string; icon: React.ElementType; col
   completed: { label: "Completed", icon: CheckCircle, color: "text-green-500" },
 };
 
-export function TaskItem({ task, assignees, loggedInUser, onStatusChange, onDelete, onEdit, onConfirm, onUnconfirm, children }: TaskItemProps) {
+export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser, onStatusChange, onDelete, onEdit, onConfirm, onUnconfirm, children }: TaskItemProps) {
   const CurrentStatusIcon = statusConfig[task.status].icon;
   const comments = task.comments || [];
   
@@ -114,7 +116,34 @@ export function TaskItem({ task, assignees, loggedInUser, onStatusChange, onDele
         if (!task.isConfirmed) {
              onConfirm(); // This just updates the state in Firestore
         }
-        await generateAndSendReport(task, assignees, loggedInUser);
+
+        // Find the project this task belongs to
+        const project = allProjects.find(p => p.id === task.projectId);
+        if (!project) {
+            toast({ title: "Lỗi", description: "Không tìm thấy dự án của công việc này.", variant: "destructive" });
+            setIsSendingReport(false);
+            return;
+        }
+
+        // Find managers for this project
+        const projectManagers = Object.values(allUsers).filter(user => user.role === 'manager' && user.managedProjectIds?.includes(project.id));
+        
+        let targetManager: User | undefined = projectManagers[0];
+
+        // If no specific manager, fall back to the current user if they are an admin/manager
+        if (!targetManager) {
+            if (loggedInUser.role === 'admin' || loggedInUser.role === 'manager') {
+                targetManager = loggedInUser;
+            }
+        }
+        
+        if (!targetManager) {
+            toast({ title: "Lỗi", description: "Không tìm thấy người quản lý nào để gửi báo cáo.", variant: "destructive" });
+            setIsSendingReport(false);
+            return;
+        }
+
+        await generateAndSendReport(task, assignees, targetManager.email, targetManager.name);
         toast({ title: "Báo cáo được tạo", description: "Nội dung email báo cáo đã được tạo và ghi vào nhật ký server." });
     } catch(e) {
         toast({ title: "Lỗi", description: "Không thể tạo báo cáo.", variant: "destructive" });
@@ -135,7 +164,7 @@ export function TaskItem({ task, assignees, loggedInUser, onStatusChange, onDele
 
 
   return (
-    <AccordionItem value={task.id} className="border-b-0" disabled={isLockedForMember}>
+    <AccordionItem value={task.id} className="border-b-0">
        <div className={cn(
            "flex items-center gap-4 p-4 rounded-lg bg-card hover:bg-secondary/50 transition-colors duration-200 group",
            isLockedForMember && "bg-muted/50 hover:bg-muted/50 opacity-70"
@@ -177,7 +206,7 @@ export function TaskItem({ task, assignees, loggedInUser, onStatusChange, onDele
         </div>
         
         {/* Task Content as Accordion Trigger */}
-        <AccordionTrigger className="flex-grow p-0 text-left hover:no-underline" disabled={isLockedForMember}>
+        <AccordionTrigger className="flex-grow p-0 text-left hover:no-underline">
             <div className="flex-grow">
                 <p
                     className={cn(
