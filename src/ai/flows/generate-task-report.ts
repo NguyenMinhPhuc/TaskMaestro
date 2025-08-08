@@ -24,11 +24,6 @@ const GenerateTaskReportOutputSchema = z.object({
 });
 export type GenerateTaskReportOutput = z.infer<typeof GenerateTaskReportOutputSchema>;
 
-
-export async function generateTaskReport(input: GenerateTaskReportInput): Promise<GenerateTaskReportOutput> {
-  return generateTaskReportFlow(input);
-}
-
 const prompt = ai.definePrompt({
   name: 'generateTaskReportPrompt',
   input: { schema: GenerateTaskReportInputSchema },
@@ -58,7 +53,7 @@ const prompt = ai.definePrompt({
 });
 
 
-const generateTaskReportFlow = ai.defineFlow(
+export const generateTaskReport = ai.defineFlow(
   {
     name: 'generateTaskReportFlow',
     inputSchema: GenerateTaskReportInputSchema,
