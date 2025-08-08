@@ -32,8 +32,8 @@ export async function generateTaskSummary(task: Task, assignees: User[]): Promis
 
     try {
         const summaryResult = await generateTaskSummaryFlow({
-            task,
-            assignees,
+            task: JSON.stringify(task),
+            assignees: JSON.stringify(assignees),
         });
         
         return { summaryText: summaryResult.summaryText };

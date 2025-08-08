@@ -13,8 +13,8 @@ import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 
 const GenerateTaskSummaryInputSchema = z.object({
-  task: z.any().describe('The entire task object, including comments.'),
-  assignees: z.array(z.any()).describe('An array of user objects assigned to the task.'),
+  task: z.string().describe('The entire task object, including comments, as a JSON string.'),
+  assignees: z.string().describe('An array of user objects assigned to the task, as a JSON string.'),
 });
 export type GenerateTaskSummaryInput = z.infer<typeof GenerateTaskSummaryInputSchema>;
 
@@ -44,12 +44,12 @@ export async function generateTaskSummaryFlow(input: GenerateTaskSummaryInput): 
         Here is the task and user data:
         Task:
         \`\`\`json
-        {{{json task}}}
+        {{{task}}}
         \`\`\`
 
         Assignees:
         \`\`\`json
-        {{{json assignees}}}
+        {{{assignees}}}
         \`\`\`
     `,
   });
