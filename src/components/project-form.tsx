@@ -42,32 +42,33 @@ export function ProjectForm({
 
   const managers = useMemo(() => allUsers.filter(u => u.role === 'manager'), [allUsers]);
 
-  const defaultValues = useMemo(() => {
-    if (project) {
-      const managersOfProject = managers.filter(m => m.managedProjectIds?.includes(project.id)).map(m => m.id);
-      return {
-        name: project.name || '',
-        userIds: project.userIds || [],
-        managerIds: managersOfProject,
-      };
-    }
-    return {
+  const form = useForm<ProjectFormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
       name: '',
       userIds: [],
       managerIds: [],
-    };
-  }, [project, managers]);
-
-  const form = useForm<ProjectFormValues>({
-    resolver: zodResolver(formSchema),
-    defaultValues,
+    },
   });
 
-   useEffect(() => {
+  useEffect(() => {
     if (isOpen) {
-      form.reset(defaultValues);
+      if (project) {
+        const managersOfProject = managers.filter(m => m.managedProjectIds?.includes(project.id)).map(m => m.id);
+        form.reset({
+          name: project.name || '',
+          userIds: project.userIds || [],
+          managerIds: managersOfProject,
+        });
+      } else {
+        form.reset({
+          name: '',
+          userIds: [],
+          managerIds: [],
+        });
+      }
     }
-  }, [isOpen, defaultValues, form]);
+  }, [isOpen, project, managers, form]);
 
 
   const handleFormSubmit = (data: ProjectFormValues) => {
