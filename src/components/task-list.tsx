@@ -47,7 +47,7 @@ export function TaskList({ tasks, users, canDelete, onTaskStatusChange, onTaskDe
             >
                 <TaskComments
                     taskId={task.id}
-                    comments={task.comments}
+                    comments={task.comments || []}
                     loggedInUser={loggedInUser}
                     onCommentSubmit={(text) => {
                         addCommentToTask(task.id, {
