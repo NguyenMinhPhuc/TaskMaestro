@@ -32,7 +32,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { getSuggestedDueDate } from "@/app/actions";
+import { getSuggestedDueDate } from "@/app/ai-actions";
 import { Sparkles, Loader2, Check } from "lucide-react";
 import type { Task, User, Project } from "@/lib/types";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
