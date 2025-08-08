@@ -22,6 +22,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      setLoading(true);
       if (firebaseUser) {
         // User is signed in, now fetch their profile from Firestore
         const userDocRef = doc(db, "users", firebaseUser.uid);
@@ -46,6 +47,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signIn = async (email: string, password: string) => {
     try {
         await signInWithEmailAndPassword(auth, email, password);
+        // The onAuthStateChanged listener will handle setting the user state
     } catch(error: any) {
          if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
             throw new Error("Tên đăng nhập hoặc mật khẩu không đúng.");
@@ -61,6 +63,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value = { user, loading, signIn, signOut };
 
+  // Render children only when the initial auth check is complete.
+  // This prevents rendering the login page briefly for an already logged-in user.
   return <AuthContext.Provider value={value}>{!loading && children}</AuthContext.Provider>;
 }
 

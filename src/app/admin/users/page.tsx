@@ -47,7 +47,7 @@ export default function UserManagementPage() {
         try {
             if (isNew) {
                 await addUser(userData);
-                toast({ title: "Thành công", description: "Người dùng mới đã được tạo." });
+                toast({ title: "Thành công", description: "Người dùng mới đã được tạo. Lưu ý: Người dùng này cần được tạo trong Firebase Auth để đăng nhập." });
             } else if (id) {
                 await editUser(id, userData);
                 toast({ title: "Thành công", description: "Thông tin người dùng đã được cập nhật." });
@@ -71,7 +71,7 @@ export default function UserManagementPage() {
             toast({ title: "Thành công", description: `Người dùng ${deletingUser.name} đã được xóa.` });
         } catch(e) {
              console.error("Delete user error:", e);
-             toast({ variant: "destructive", title: "Lỗi", description: "Không thể xóa người dùng." });
+             toast({ variant: "destructive", title: "Lỗi", description: "Không thể xóa người dùng. Chức năng này yêu cầu quyền quản trị viên ở phía máy chủ." });
         } finally {
             setDeletingUser(null);
         }

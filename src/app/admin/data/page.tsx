@@ -14,7 +14,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 export default function DataViewerPage() {
     const router = useRouter();
     const { user, loading: authLoading } = useAuth();
-    const { users, groups, loading: dataLoading, refreshData } = useData();
+    const { users, groups, tasks, loading: dataLoading, refreshData } = useData();
     const [isLoading, setIsLoading] = useState(true);
     
     useEffect(() => {
@@ -41,7 +41,7 @@ export default function DataViewerPage() {
                  <div className="flex justify-end gap-2 mb-4">
                     <Button variant="outline" onClick={refreshData} disabled={isLoading}>
                         <RefreshCw className={`mr-2 ${isLoading ? 'animate-spin' : ''}`} />
-                        Tải lại dữ liệu
+                        Dữ liệu được cập nhật theo thời gian thực
                     </Button>
                     <Link href="/" passHref>
                         <Button variant="outline">
@@ -52,8 +52,8 @@ export default function DataViewerPage() {
                 </div>
                 <Card className="shadow-lg">
                     <CardHeader>
-                        <CardTitle className="text-3xl font-bold text-primary">Trình xem dữ liệu Local Storage</CardTitle>
-                        <CardDescription>Đây là dữ liệu thô từ Local Storage của bạn.</CardDescription>
+                        <CardTitle className="text-3xl font-bold text-primary">Trình xem dữ liệu Firestore</CardTitle>
+                        <CardDescription>Đây là dữ liệu thô từ các collection trong Firestore của bạn.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
                         {isLoading ? (
@@ -70,6 +70,12 @@ export default function DataViewerPage() {
                                     <h3 className="text-xl font-semibold mb-2">Nhóm ({groups.length || 0})</h3>
                                     <pre className="p-4 rounded-md bg-muted text-muted-foreground text-sm overflow-x-auto h-96">
                                         {JSON.stringify(groups, null, 2)}
+                                    </pre>
+                                </div>
+                                <div>
+                                    <h3 className="text-xl font-semibold mb-2">Công việc ({tasks.length || 0})</h3>
+                                    <pre className="p-4 rounded-md bg-muted text-muted-foreground text-sm overflow-x-auto h-96">
+                                        {JSON.stringify(tasks, null, 2)}
                                     </pre>
                                 </div>
                            </>

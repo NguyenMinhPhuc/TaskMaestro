@@ -21,6 +21,7 @@ import {
     query,
     where,
     Timestamp,
+    getDoc,
 } from 'firebase/firestore';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 
@@ -121,14 +122,19 @@ export function DataProvider({ children }: { children: ReactNode }) {
         const batch = writeBatch(db);
 
         // Seed users
+        const seededUserIds: { [key: string]: string } = {};
+
         for (const user of demoUsers) {
             try {
                 // 1. Create user in Firebase Auth
-                const userCredential = await createUserWithEmailAndPassword(auth, user.email, user.password);
+                const userCredential = await createUserWithEmailAndPassword(auth, user.email, user.password as string);
                 const firebaseUid = userCredential.user.uid;
                 
+                // Store the original username-to-UID mapping
+                seededUserIds[user.username] = firebaseUid;
+                
                 // 2. Create user document in Firestore
-                const { id, password, ...userDataForFirestore } = user;
+                const { password, ...userDataForFirestore } = user;
                 const userDocRef = doc(db, "users", firebaseUid);
                 batch.set(userDocRef, userDataForFirestore);
 
@@ -137,20 +143,28 @@ export function DataProvider({ children }: { children: ReactNode }) {
                     console.log(`User ${user.email} already exists in Auth, skipping Auth creation.`);
                      const userQuery = query(collection(db, "users"), where("email", "==", user.email));
                      const existingUserSnapshot = await getDocs(userQuery);
-                     if (existingUserSnapshot.empty) {
-                         // This case is unlikely but good to handle: user in Auth but not Firestore
-                         console.error(`Auth user ${user.email} has no Firestore record. Manual check needed.`);
+                     if (!existingUserSnapshot.empty) {
+                         const existingUserId = existingUserSnapshot.docs[0].id;
+                         seededUserIds[user.username] = existingUserId;
+                     } else {
+                        console.error(`Auth user ${user.email} has no Firestore record. Manual check needed.`);
                      }
                 } else {
                     console.error("Error creating user during seeding:", error);
+                    throw error;
                 }
             }
         }
         
-        // Seed groups
+        // Seed groups and correctly map userIds
         initialGroups.forEach(group => {
             const groupDocRef = doc(db, "groups", group.id);
-            batch.set(groupDocRef, group);
+            const userIdsForGroup = initialUsers
+                .filter(u => u.groupIds.includes(group.id))
+                .map(u => seededUserIds[u.username])
+                .filter(Boolean); // Filter out any undefined IDs
+
+            batch.set(groupDocRef, { ...group, userIds: userIdsForGroup });
         });
 
         try {
@@ -158,6 +172,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
             console.log("Database seeded successfully!");
         } catch (error) {
             console.error("Error committing seed batch:", error);
+            throw error;
         } finally {
             setLoading(false);
         }
@@ -165,19 +180,18 @@ export function DataProvider({ children }: { children: ReactNode }) {
     
     // --- User Actions ---
     const addUser = async (userData: Omit<User, 'id'>) => {
-        // Note: This simplified version doesn't handle adding user to Auth.
-        // That should ideally be part of a separate, more secure registration flow.
-        // Here we just add to the 'users' collection.
         if (users.some(u => u.email === userData.email)) {
             throw new Error("Người dùng với email này đã tồn tại.");
         }
         
-        // For a real app, you would use Firebase Auth to create the user,
-        // then use the returned UID as the document ID here.
-        // This is a simplified example.
-        const newUserDoc = await addDoc(collection(db, "users"), userData);
+        // This is a simplified user creation for admins. 
+        // A real app should use a more secure method, likely via a Cloud Function.
+        // For this demo, we can't create Auth users on behalf of others easily on the client.
+        // We will just add the user to Firestore. They won't be able to log in.
+        console.warn("Creating user in Firestore only. They will not be able to log in without an Auth account.");
+
+        const newUserDoc = await addDoc(collection(db, "users"), { ...userData, password: "password" }); // Add a placeholder
         
-        // Also add the new user to the selected groups
         const batch = writeBatch(db);
         userData.groupIds.forEach(groupId => {
             const groupDocRef = doc(db, "groups", groupId);
@@ -188,14 +202,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
     const editUser = async (userId: string, userData: Partial<Omit<User, 'id'>>) => {
         const userDocRef = doc(db, "users", userId);
-        
-        // Get original user data to compare groups
-        const originalUserDoc = await getDocs(query(collection(db, "users"), where("id", "==", userId)));
-        const originalUser = (await getDoc(userDocRef)).data() as User;
+        const originalUserDoc = await getDoc(userDocRef);
+        if (!originalUserDoc.exists()) {
+            throw new Error("User not found.");
+        }
+        const originalUser = originalUserDoc.data() as User;
 
         await updateDoc(userDocRef, userData);
         
-        // Handle group membership changes
         const batch = writeBatch(db);
         const originalGroupIds = new Set(originalUser.groupIds || []);
         const newGroupIds = new Set(userData.groupIds || []);
@@ -216,8 +230,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
     };
     
     const deleteUser = async (userId: string) => {
-        // This is a complex operation. In a real app, this would be a Cloud Function
-        // to ensure atomicity and handle cleanup securely.
+        console.warn("This is a client-side delete, which is not secure for production. A Cloud Function is recommended.");
+        
         // 1. Delete user doc from Firestore
         await deleteDoc(doc(db, "users", userId));
 
@@ -231,7 +245,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         });
         await batch.commit();
 
-        // 3. Unassign all tasks from the user (or delete them)
+        // 3. Unassign all tasks from the user
         const tasksToUpdate = query(collection(db, "tasks"), where("assigneeId", "==", userId));
         const taskSnapshot = await getDocs(tasksToUpdate);
         const taskBatch = writeBatch(db);
@@ -240,8 +254,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
         });
         await taskBatch.commit();
         
-        // 4. Delete user from Firebase Auth (requires admin privileges, usually done on a server)
-        console.warn("User deletion from Firebase Auth must be handled by a backend/Cloud Function.");
+        // 4. Delete user from Firebase Auth (requires admin privileges, must be done on a server/function)
+        console.error("User deletion from Firebase Auth must be handled by a backend/Cloud Function.");
     };
     
     // --- Task Actions ---
