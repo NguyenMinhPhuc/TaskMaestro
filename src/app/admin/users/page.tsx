@@ -17,35 +17,20 @@ import { UserForm } from '@/components/user-form';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import Link from 'next/link';
-import { useAuth } from '@/hooks/use-auth';
 import { useData } from '@/hooks/use-data';
 
 export default function UserManagementPage() {
-    const router = useRouter();
     const { toast } = useToast();
-    const { authLoading } = useAuth();
     const { loggedInUser, users, projects, loading: dataLoading, deleteUser, editUser } = useData();
 
-    const [isLoading, setIsLoading] = useState(true);
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [editingUser, setEditingUser] = useState<User | null>(null);
     const [deletingUser, setDeletingUser] = useState<User | null>(null);
     const [filterProjectId, setFilterProjectId] = useState<string>('all');
-
-    useEffect(() => {
-        setIsLoading(authLoading || dataLoading);
-    }, [authLoading, dataLoading]);
     
-    // Auth check
-    useEffect(() => {
-        if (!isLoading && (!loggedInUser || (loggedInUser.role !== 'admin' && loggedInUser.role !== 'manager'))) {
-            router.push('/');
-        }
-    }, [loggedInUser, isLoading, router]);
-
     const handleUserUpdate = async (isNew: boolean, userData: Omit<User, 'id'>, id?: string) => {
         try {
-            // User creation is now handled by the form's server action. This is for edits.
+            // User creation is handled by the form's server action. This is for edits.
             if (!isNew && id) {
                 await editUser(id, userData);
                 toast({ title: "Thành công", description: "Thông tin người dùng đã được cập nhật." });
@@ -123,7 +108,7 @@ export default function UserManagementPage() {
         return [];
     }, [projects, loggedInUser]);
 
-    if (isLoading || !loggedInUser) {
+    if (dataLoading || !loggedInUser) {
         return (
             <div className="min-h-screen bg-background p-4 sm:p-6 md:p-8">
                 <div className="mx-auto max-w-4xl w-full space-y-4">
@@ -133,6 +118,29 @@ export default function UserManagementPage() {
                 </div>
             </div>
         );
+    }
+    
+    // Authorization check: Only admins and managers can see this page.
+    // This check is secondary to the one in RootLayout but good for explicit protection.
+    if (loggedInUser.role !== 'admin' && loggedInUser.role !== 'manager') {
+        return (
+            <div className="min-h-screen bg-background p-4 sm:p-6 md:p-8 flex items-center justify-center">
+                 <Card>
+                    <CardHeader>
+                        <CardTitle>Không được phép</CardTitle>
+                        <CardDescription>Bạn không có quyền truy cập trang này.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <Link href="/" passHref>
+                           <Button>
+                                <Home className="mr-2" />
+                                Về trang chủ
+                           </Button>
+                        </Link>
+                    </CardContent>
+                 </Card>
+            </div>
+        )
     }
 
     return (

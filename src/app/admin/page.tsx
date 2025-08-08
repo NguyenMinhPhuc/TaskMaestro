@@ -23,6 +23,7 @@ export default function AdminRootPage() {
             }
         }
          if (!authLoading && !loggedInUser) {
+            // This case is handled by RootLayout, but as a fallback:
             router.replace('/login');
         }
     }, [router, loggedInUser, authLoading]);
