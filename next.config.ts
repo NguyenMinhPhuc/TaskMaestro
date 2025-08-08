@@ -19,6 +19,8 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+   // Add this to fix the Firebase INTERNAL error
+  transpilePackages: ['@firebase/auth', 'firebase'],
 };
 
 export default nextConfig;

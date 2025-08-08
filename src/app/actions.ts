@@ -3,7 +3,7 @@
 
 import { suggestDueDate as suggestDueDateFlow } from "@/ai/flows/suggest-due-date";
 import * as admin from 'firebase-admin';
-import { initialUsers, initialGroups } from '@/lib/data';
+import { demoUsers, initialGroups } from '@/lib/data';
 
 // Initialize Firebase Admin SDK
 if (!admin.apps.length) {
@@ -16,11 +16,9 @@ if (!admin.apps.length) {
 const auth = admin.auth();
 const db = admin.firestore();
 
-// --- Demo User Data ---
-export const demoUsers = initialUsers.map(u => ({ email: `${u.username}@example.com`, ...u }));
 
 // --- Authentication Actions ---
-export async function signInWithEmail(email: string, password: string): Promise<{ success: boolean; error?: string }> {
+export async function signInWithEmail(email: string, password: string): Promise<{ success: boolean; error?: string; token?: string }> {
   // This is a simplified "server-side" sign-in for the sake of the demo.
   // In a real app, you'd use the client-side Firebase SDK to sign in
   // and then send the ID token to the server to create a session cookie.
@@ -31,9 +29,11 @@ export async function signInWithEmail(email: string, password: string): Promise<
     // This is just to complete the demo flow.
     const customToken = await auth.createCustomToken(userRecord.uid);
     // The client would now use this custom token to sign in with the client SDK.
-    // For this demo, we'll just return success.
-    return { success: true };
+    return { success: true, token: customToken };
   } catch (error: any) {
+    if (error.code === 'auth/user-not-found') {
+        return { success: false, error: 'Tên đăng nhập hoặc mật khẩu không đúng.' };
+    }
     return { success: false, error: error.message };
   }
 }

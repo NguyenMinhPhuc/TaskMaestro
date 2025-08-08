@@ -13,9 +13,10 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { LogIn, Users } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { seedInitialData, signInWithEmail, demoUsers } from '../actions';
-import { auth } from '@/lib/firebase';
-import { useAuthState } from 'react-firebase-hooks/auth';
+import { seedInitialData } from '../actions';
+import { demoUsers } from '@/lib/data';
+import { useAuth } from '@/hooks/use-auth';
+
 
 const formSchema = z.object({
   email: z.string().email("Email không hợp lệ."),
@@ -50,14 +51,14 @@ const DemoAccounts = ({ onSelect, onSeed }: { onSelect: (email: string) => void,
 export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const [user, loading, error] = useAuthState(auth);
+  const { appUser, signIn, loading } = useAuth();
   const [isSeeding, setIsSeeding] = useState(false);
 
   useEffect(() => {
-    if (user) {
+    if (appUser) {
       router.push('/');
     }
-  }, [user, router]);
+  }, [appUser, router]);
 
 
   const form = useForm<LoginFormValues>({
@@ -94,7 +95,7 @@ export default function LoginPage() {
 
   const onSubmit = async (data: LoginFormValues) => {
     try {
-      const result = await signInWithEmail(data.email, data.password);
+      const result = await signIn(data.email, data.password);
       if (result.success) {
         toast({
           title: "Đăng nhập thành công",
@@ -121,7 +122,7 @@ export default function LoginPage() {
     return <div className="min-h-screen flex items-center justify-center"><p>Đang tải...</p></div>;
   }
   
-  if (user) {
+  if (appUser) {
     return null; // Redirecting
   }
 
@@ -166,7 +167,7 @@ export default function LoginPage() {
                         />
                     </CardContent>
                     <CardFooter>
-                    <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
+                    <Button type="submit" className="w-full" disabled={form.formState.isSubmitting || isSeeding}>
                         {form.formState.isSubmitting ? "Đang đăng nhập..." : "Đăng nhập"}
                     </Button>
                     </CardFooter>

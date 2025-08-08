@@ -16,6 +16,9 @@ export const initialUsers: Omit<User, 'email'>[] = [
     { id: "user-6", username: "member3", name: "Thành viên 3", avatar: "https://placehold.co/32x32.png", password: "password", role: "member", groupIds: ['group-2'] },
 ];
 
+export const demoUsers = initialUsers.map(u => ({ email: `${u.username}@example.com`, ...u }));
+
+
 export const initialGroups: Group[] = [
   { id: 'group-1', name: 'Nhóm Marketing', userIds: ['user-1', 'user-2', 'user-4'] },
   { id: 'group-2', name: 'Nhóm Kỹ thuật', userIds: ['user-1', 'user-3', 'user-5', 'user-6'] },
