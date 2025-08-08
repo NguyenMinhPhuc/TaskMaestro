@@ -65,25 +65,47 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
     useEffect(() => {
         setLoading(true);
-        const unsubscribeUsers = onSnapshot(collection(db, "users"), (snapshot) => {
+
+        const usersQuery = collection(db, "users");
+        const groupsQuery = collection(db, "groups");
+        const tasksQuery = collection(db, "tasks");
+
+        let userCount = -1, groupCount = -1, taskCount = -1;
+
+        const checkLoadingDone = () => {
+            if (userCount !== -1 && groupCount !== -1 && taskCount !== -1) {
+                setLoading(false);
+            }
+        }
+
+        const unsubscribeUsers = onSnapshot(usersQuery, (snapshot) => {
             const usersData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
             setUsers(usersData);
+            userCount = snapshot.size;
+            checkLoadingDone();
+        }, (error) => {
+            console.error("Error fetching users:", error);
+            setLoading(false);
         });
 
-        const unsubscribeGroups = onSnapshot(collection(db, "groups"), (snapshot) => {
+        const unsubscribeGroups = onSnapshot(groupsQuery, (snapshot) => {
             const groupsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Group));
             setGroups(groupsData);
+            groupCount = snapshot.size;
+            checkLoadingDone();
+        }, (error) => {
+            console.error("Error fetching groups:", error);
+            setLoading(false);
         });
 
-        const unsubscribeTasks = onSnapshot(collection(db, "tasks"), (snapshot) => {
+        const unsubscribeTasks = onSnapshot(tasksQuery, (snapshot) => {
             const tasksData = snapshot.docs.map(doc => {
                 const data = doc.data();
                 return {
                     id: doc.id,
                     ...data,
-                    // Convert Firestore Timestamps to ISO strings
                     createdAt: (data.createdAt as Timestamp)?.toDate().toISOString(),
-                    dueDate: (data.dueDate as Timestamp)?.toDate().toISOString().split('T')[0] || null,
+                    dueDate: data.dueDate ? (typeof data.dueDate === 'string' ? data.dueDate : (data.dueDate as Timestamp)?.toDate().toISOString().split('T')[0]) : null,
                     comments: data.comments?.map((c: any) => ({
                         ...c,
                         createdAt: (c.createdAt as Timestamp)?.toDate().toISOString()
@@ -91,15 +113,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
                 } as Task
             });
             setTasks(tasksData);
+            taskCount = snapshot.size;
+            checkLoadingDone();
+        }, (error) => {
+            console.error("Error fetching tasks:", error);
+            setLoading(false);
         });
         
-        // Check if data is loaded for the first time
-        Promise.all([
-             getDocs(collection(db, "users")),
-             getDocs(collection(db, "groups")),
-             getDocs(collection(db, "tasks")),
-        ]).then(() => setLoading(false));
-
         return () => {
             unsubscribeUsers();
             unsubscribeGroups();
@@ -120,38 +140,40 @@ export function DataProvider({ children }: { children: ReactNode }) {
         
         console.log("Seeding database...");
         const batch = writeBatch(db);
-
-        // Seed users
         const seededUserIds: { [key: string]: string } = {};
 
         for (const user of demoUsers) {
             try {
-                // 1. Create user in Firebase Auth
                 const userCredential = await createUserWithEmailAndPassword(auth, user.email, user.password as string);
                 const firebaseUid = userCredential.user.uid;
-                
-                // Store the original username-to-UID mapping
                 seededUserIds[user.username] = firebaseUid;
                 
-                // 2. Create user document in Firestore
                 const { password, ...userDataForFirestore } = user;
                 const userDocRef = doc(db, "users", firebaseUid);
-                batch.set(userDocRef, userDataForFirestore);
+                
+                const finalUserData = {
+                    ...userDataForFirestore,
+                    id: firebaseUid, 
+                    managedGroupIds: user.managedGroupIds || [],
+                };
+                
+                batch.set(userDocRef, finalUserData);
 
             } catch (error: any) {
-                if (error.code === 'auth/email-already-in-use') {
-                    console.log(`User ${user.email} already exists in Auth, skipping Auth creation.`);
-                     const userQuery = query(collection(db, "users"), where("email", "==", user.email));
-                     const existingUserSnapshot = await getDocs(userQuery);
-                     if (!existingUserSnapshot.empty) {
-                         const existingUserId = existingUserSnapshot.docs[0].id;
-                         seededUserIds[user.username] = existingUserId;
-                     } else {
-                        console.error(`Auth user ${user.email} has no Firestore record. Manual check needed.`);
-                     }
+                 if (error.code === 'auth/email-already-in-use') {
+                    console.warn(`User ${user.email} already exists in Auth. Checking Firestore...`);
+                    const userQuery = query(collection(db, "users"), where("email", "==", user.email));
+                    const existingUserSnapshot = await getDocs(userQuery);
+                    if (!existingUserSnapshot.empty) {
+                        const existingUserId = existingUserSnapshot.docs[0].id;
+                        seededUserIds[user.username] = existingUserId;
+                        console.log(`Found existing user in Firestore with ID: ${existingUserId}`);
+                    } else {
+                        console.error(`Auth user ${user.email} exists but has no Firestore record. This should not happen.`);
+                    }
                 } else {
-                    console.error("Error creating user during seeding:", error);
-                    throw error;
+                    console.error(`Error creating user ${user.email} during seeding:`, error);
+                    throw error; 
                 }
             }
         }
@@ -162,7 +184,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
             const userIdsForGroup = initialUsers
                 .filter(u => u.groupIds.includes(group.id))
                 .map(u => seededUserIds[u.username])
-                .filter(Boolean); // Filter out any undefined IDs
+                .filter(Boolean);
 
             batch.set(groupDocRef, { ...group, userIds: userIdsForGroup });
         });
@@ -172,7 +194,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
             console.log("Database seeded successfully!");
         } catch (error) {
             console.error("Error committing seed batch:", error);
-            throw error;
         } finally {
             setLoading(false);
         }
@@ -184,13 +205,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
             throw new Error("Người dùng với email này đã tồn tại.");
         }
         
-        // This is a simplified user creation for admins. 
-        // A real app should use a more secure method, likely via a Cloud Function.
-        // For this demo, we can't create Auth users on behalf of others easily on the client.
-        // We will just add the user to Firestore. They won't be able to log in.
         console.warn("Creating user in Firestore only. They will not be able to log in without an Auth account.");
 
-        const newUserDoc = await addDoc(collection(db, "users"), { ...userData, password: "password" }); // Add a placeholder
+        const newUserDoc = await addDoc(collection(db, "users"), { ...userData, password: "password" });
         
         const batch = writeBatch(db);
         userData.groupIds.forEach(groupId => {
@@ -232,10 +249,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const deleteUser = async (userId: string) => {
         console.warn("This is a client-side delete, which is not secure for production. A Cloud Function is recommended.");
         
-        // 1. Delete user doc from Firestore
         await deleteDoc(doc(db, "users", userId));
 
-        // 2. Remove user from all groups
         const batch = writeBatch(db);
         groups.forEach(group => {
             if (group.userIds.includes(userId)) {
@@ -245,7 +260,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
         });
         await batch.commit();
 
-        // 3. Unassign all tasks from the user
         const tasksToUpdate = query(collection(db, "tasks"), where("assigneeId", "==", userId));
         const taskSnapshot = await getDocs(tasksToUpdate);
         const taskBatch = writeBatch(db);
@@ -254,7 +268,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
         });
         await taskBatch.commit();
         
-        // 4. Delete user from Firebase Auth (requires admin privileges, must be done on a server/function)
         console.error("User deletion from Firebase Auth must be handled by a backend/Cloud Function.");
     };
     
@@ -262,6 +275,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const addTask = async (taskData: Omit<Task, 'id' | 'createdAt' | 'comments'>) => {
         const newTask = {
             ...taskData,
+            dueDate: taskData.dueDate ? Timestamp.fromDate(new Date(taskData.dueDate)) : null,
             createdAt: Timestamp.now(),
             comments: [],
         };
@@ -270,7 +284,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
     const editTask = async (taskId: string, taskData: Partial<Omit<Task, 'id' | 'createdAt' | 'comments'>>) => {
         const taskDocRef = doc(db, "tasks", taskId);
-        await updateDoc(taskDocRef, taskData);
+        const dataToUpdate: { [key: string]: any } = { ...taskData };
+        if (taskData.dueDate) {
+            dataToUpdate.dueDate = Timestamp.fromDate(new Date(taskData.dueDate));
+        }
+        await updateDoc(taskDocRef, dataToUpdate);
     };
 
     const deleteTask = async (taskId: string) => {

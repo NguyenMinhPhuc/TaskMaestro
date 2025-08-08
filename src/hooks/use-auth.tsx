@@ -3,9 +3,10 @@
 
 import { useState, useEffect, createContext, useContext, ReactNode } from 'react';
 import type { User } from '@/lib/types';
-import { auth, db } from '@/lib/firebase';
+import { auth } from '@/lib/firebase';
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut as firebaseSignOut } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
+import { useData } from './use-data';
+
 
 interface AuthContextType {
   user: User | null;
@@ -19,30 +20,32 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const { users, loading: dataLoading } = useData();
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      if (dataLoading) return; // Wait for data to be loaded
+
       setLoading(true);
-      if (firebaseUser) {
-        // User is signed in, now fetch their profile from Firestore
-        const userDocRef = doc(db, "users", firebaseUser.uid);
-        const userDoc = await getDoc(userDocRef);
-        if (userDoc.exists()) {
-          setUser({ id: userDoc.id, ...userDoc.data() } as User);
+      if (firebaseUser && users.length > 0) {
+        // User is signed in, find their profile from the already loaded users list
+        const matchedUser = users.find(u => u.email === firebaseUser.email);
+        if (matchedUser) {
+          setUser(matchedUser);
         } else {
-          // Handle case where user exists in Auth but not in Firestore
-          console.error("User not found in Firestore database.");
+          // This case is unlikely if data is consistent, but good to handle.
+          console.error("User authenticated with Firebase, but not found in Firestore user list.");
           setUser(null);
         }
       } else {
-        // User is signed out
+        // User is signed out or initial data isn't ready
         setUser(null);
       }
       setLoading(false);
     });
 
     return () => unsubscribe();
-  }, []);
+  }, [users, dataLoading]);
 
   const signIn = async (email: string, password: string) => {
     try {
@@ -62,10 +65,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const value = { user, loading, signIn, signOut };
+  
+  const initialAuthCheckDone = !loading && !dataLoading;
 
-  // Render children only when the initial auth check is complete.
-  // This prevents rendering the login page briefly for an already logged-in user.
-  return <AuthContext.Provider value={value}>{!loading && children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={value}>
+    {initialAuthCheckDone ? children : (
+       <div className="min-h-screen flex items-center justify-center bg-background">
+            <div className="flex flex-col items-center gap-4">
+                <svg className="animate-spin h-8 w-8 text-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <p className="text-muted-foreground">Đang tải dữ liệu...</p>
+            </div>
+        </div>
+    )}
+  </AuthContext.Provider>;
 }
 
 export function useAuth() {
