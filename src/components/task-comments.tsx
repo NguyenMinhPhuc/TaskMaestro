@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useEffect } from 'react';
 import type { Comment, User } from '@/lib/types';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -21,6 +21,8 @@ interface TaskCommentsProps {
     taskId: string;
     comments: Comment[];
     loggedInUser: User;
+    commentText: string;
+    onCommentTextChange: (text: string) => void;
     onCommentSubmit: (text: string) => void;
     onCommentLikeToggle: (commentId: string) => void;
     isLocked?: boolean;
@@ -32,12 +34,16 @@ const formSchema = z.object({
 
 type CommentFormValues = z.infer<typeof formSchema>;
 
-export function TaskComments({ taskId, comments, loggedInUser, onCommentSubmit, onCommentLikeToggle, isLocked = false }: TaskCommentsProps) {
+export function TaskComments({ taskId, comments, loggedInUser, commentText, onCommentTextChange, onCommentSubmit, onCommentLikeToggle, isLocked = false }: TaskCommentsProps) {
 
     const form = useForm<CommentFormValues>({
         resolver: zodResolver(formSchema),
         defaultValues: { text: '' },
     });
+    
+    useEffect(() => {
+        form.setValue('text', commentText);
+    }, [commentText, form]);
 
     const onSubmit = (data: CommentFormValues) => {
         onCommentSubmit(data.text);
@@ -138,6 +144,10 @@ export function TaskComments({ taskId, comments, loggedInUser, onCommentSubmit, 
                                                 placeholder="Viết bình luận..."
                                                 autoComplete="off"
                                                 className="pr-12"
+                                                onChange={(e) => {
+                                                    field.onChange(e);
+                                                    onCommentTextChange(e.target.value);
+                                                }}
                                             />
                                             <Button
                                                 type="submit"

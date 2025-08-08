@@ -1,6 +1,7 @@
 
 "use client";
 
+import { useState } from 'react';
 import type { Task, User, Status, Comment, Project } from "@/lib/types";
 import { TaskItem } from "./task-item";
 import { FileText } from "lucide-react";
@@ -23,6 +24,8 @@ interface TaskListProps {
 }
 
 export function TaskList({ tasks, users, projects, loggedInUser, onTaskStatusChange, onTaskDelete, onTaskEdit, onTaskConfirm, onTaskUnconfirm, onCommentSubmit, onCommentLikeToggle }: TaskListProps) {
+  const [commentTexts, setCommentTexts] = useState<Record<string, string>>({});
+
   if (!loggedInUser) return null;
 
   if (tasks.length === 0) {
@@ -36,6 +39,20 @@ export function TaskList({ tasks, users, projects, loggedInUser, onTaskStatusCha
   }
   
   const isLockedForMember = (task: Task) => task.isConfirmed && loggedInUser.role === 'member';
+
+  const handleCommentTextChange = (taskId: string, text: string) => {
+    setCommentTexts(prev => ({ ...prev, [taskId]: text }));
+  };
+  
+  const handleCommentSubmit = (taskId: string, text: string) => {
+    onCommentSubmit(taskId, {
+        text,
+        userId: loggedInUser.id,
+        userName: loggedInUser.name,
+        userAvatar: loggedInUser.avatar,
+    });
+    handleCommentTextChange(taskId, ''); // Clear input after submit
+  };
 
   return (
      <Accordion type="single" collapsible className="w-full space-y-3">
@@ -52,19 +69,15 @@ export function TaskList({ tasks, users, projects, loggedInUser, onTaskStatusCha
                 onEdit={() => onTaskEdit(task)}
                 onConfirm={() => onTaskConfirm(task.id)}
                 onUnconfirm={() => onTaskUnconfirm(task.id)}
+                onGeneratedSummary={(summary) => handleCommentTextChange(task.id, summary)}
             >
                 <TaskComments
                     taskId={task.id}
                     comments={task.comments || []}
                     loggedInUser={loggedInUser}
-                    onCommentSubmit={(text) => {
-                        onCommentSubmit(task.id, {
-                            text,
-                            userId: loggedInUser.id,
-                            userName: loggedInUser.name,
-                            userAvatar: loggedInUser.avatar,
-                        });
-                    }}
+                    commentText={commentTexts[task.id] || ''}
+                    onCommentTextChange={(text) => handleCommentTextChange(task.id, text)}
+                    onCommentSubmit={(text) => handleCommentSubmit(task.id, text)}
                     onCommentLikeToggle={(commentId) => onCommentLikeToggle(task.id, commentId)}
                     isLocked={isLockedForMember(task)}
                 />

@@ -2,9 +2,9 @@
 "use server";
 
 import { suggestDueDate as suggestDueDateFlow } from "@/ai/flows/suggest-due-date";
-import { generateTaskSummary } from "@/ai/flows/generate-task-report";
+import { generateTaskSummary as generateTaskSummaryFlow } from "@/ai/flows/generate-task-report";
 import { auth as adminAuth } from 'firebase-admin';
-import { getFirestore, Timestamp, arrayUnion } from 'firebase-admin/firestore';
+import { getFirestore, Timestamp, arrayUnion, updateDoc } from 'firebase-admin/firestore';
 import { initFirebaseAdmin } from "@/lib/firebase-admin";
 import type { User, Task, Comment } from "@/lib/types";
 import { v4 as uuidv4 } from 'uuid';
@@ -25,39 +25,22 @@ export async function getSuggestedDueDate(taskDescription: string): Promise<{ su
   }
 }
 
-export async function generateSummaryAndPostComment(task: Task, assignees: User[], author: User): Promise<{ success: boolean; error?: string }> {
-    if (!task || !author) {
-        return { success: false, error: "Dữ liệu công việc hoặc người dùng không hợp lệ."};
+export async function generateTaskSummary(task: Task, assignees: User[]): Promise<{ summaryText?: string; error?: string }> {
+    if (!task) {
+        return { error: "Dữ liệu công việc không hợp lệ."};
     }
 
     try {
-        const summaryResult = await generateTaskSummary({
+        const summaryResult = await generateTaskSummaryFlow({
             task,
             assignees,
         });
-
-        const summaryText = `**Báo cáo tổng kết AI:**\n${summaryResult.summaryText}`;
         
-        const newComment: Omit<Comment, 'id'> = {
-            text: summaryText,
-            createdAt: Timestamp.now(),
-            userId: author.id,
-            userName: author.name,
-            userAvatar: author.avatar,
-            likes: [],
-        };
-
-        const taskDocRef = getFirestore().collection('tasks').doc(task.id);
-
-        await updateDoc(taskDocRef, {
-            comments: arrayUnion({ ...newComment, id: uuidv4() })
-        });
-        
-        return { success: true };
+        return { summaryText: summaryResult.summaryText };
 
     } catch (error) {
-        console.error("Error generating summary and posting comment:", error);
-        return { success: false, error: "Không thể tạo báo cáo tóm tắt." };
+        console.error("Error generating summary:", error);
+        return { error: "Không thể tạo báo cáo tóm tắt." };
     }
 }
 

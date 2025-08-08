@@ -13,7 +13,7 @@ import { AccordionContent, AccordionItem, AccordionTrigger } from "@/components/
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
-import { generateSummaryAndPostComment } from '@/app/actions';
+import { generateTaskSummary } from '@/app/actions';
 
 interface TaskItemProps {
   task: Task;
@@ -26,6 +26,7 @@ interface TaskItemProps {
   onEdit: () => void;
   onConfirm: () => void;
   onUnconfirm: () => void;
+  onGeneratedSummary: (summary: string) => void;
   children: React.ReactNode;
 }
 
@@ -41,7 +42,7 @@ const statusConfig: Record<Status, { label: string; icon: React.ElementType; col
   completed: { label: "Completed", icon: CheckCircle, color: "text-green-500" },
 };
 
-export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser, onStatusChange, onDelete, onEdit, onConfirm, onUnconfirm, children }: TaskItemProps) {
+export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser, onStatusChange, onDelete, onEdit, onConfirm, onUnconfirm, onGeneratedSummary, children }: TaskItemProps) {
   const CurrentStatusIcon = statusConfig[task.status].icon;
   const comments = task.comments || [];
   
@@ -114,10 +115,11 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
   const handleGenerateSummary = async () => {
     setIsGeneratingSummary(true);
     try {
-        const result = await generateSummaryAndPostComment(task, assignees, loggedInUser);
+        const result = await generateTaskSummary(task, assignees);
         
-        if (result.success) {
-            toast({ title: "Đã tạo báo cáo", description: "Báo cáo tổng kết bằng AI đã được đăng." });
+        if (result.summaryText) {
+            onGeneratedSummary(result.summaryText);
+            toast({ title: "Đã tạo tóm tắt", description: "Nội dung tóm tắt đã được điền vào khung chat của bạn." });
         } else {
             toast({ title: "Lỗi", description: result.error, variant: "destructive" });
         }
@@ -313,7 +315,7 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                                 </Button>
                             </TooltipTrigger>
                             <TooltipContent>
-                                <p>Tạo báo cáo tổng kết AI</p>
+                                <p>Tạo tóm tắt bằng AI</p>
                             </TooltipContent>
                         </Tooltip>
                     </TooltipProvider>
