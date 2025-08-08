@@ -68,12 +68,11 @@ export default function LoginPage() {
   const [isSeeding, setIsSeeding] = useState(false);
 
   useEffect(() => {
-    // If the user is already logged in (and auth is not loading), redirect them to the home page.
-    // This is the single source of truth for redirecting away from the login page.
-    if (!authLoading && loggedInUser) {
+    // If the user is already logged in, redirect them away from the login page.
+    if (loggedInUser) {
       router.replace('/');
     }
-  }, [loggedInUser, authLoading, router]);
+  }, [loggedInUser, router]);
 
 
   const form = useForm<LoginFormValues>({
@@ -116,7 +115,7 @@ export default function LoginPage() {
         title: "Đăng nhập thành công!",
         description: `Chào mừng trở lại.`,
       });
-      // Redirection is handled by the useEffect hook watching for loggedInUser change.
+      // Redirection is now handled by the useEffect hook watching for loggedInUser change.
     } catch (error: any) {
       toast({
         title: "Đăng nhập thất bại",
@@ -128,16 +127,10 @@ export default function LoginPage() {
     }
   };
   
-  // While auth state is loading, or if the user is already logged in (and about to be redirected), show a skeleton.
+  // Do not render anything until the auth state is resolved and we know if we should redirect or not.
+  // This prevents flashing the login page for already logged-in users.
   if (authLoading || loggedInUser) {
-    return (
-        <div className="min-h-screen flex items-center justify-center bg-background">
-            <div className="w-full max-w-sm space-y-6">
-                <Skeleton className="h-48 w-full" />
-                <Skeleton className="h-24 w-full" />
-            </div>
-        </div>
-    );
+    return null;
   }
   
   return (

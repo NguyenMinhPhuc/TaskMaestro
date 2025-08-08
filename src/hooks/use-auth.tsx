@@ -34,7 +34,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await signInWithEmailAndPassword(auth, email, password);
         // onAuthStateChanged will handle setting the user and loading state
     } catch(error: any) {
-         setAuthLoading(false);
+         setAuthLoading(false); // Make sure loading is false on error
          if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
             throw new Error("Tên đăng nhập hoặc mật khẩu không đúng.");
         }
@@ -44,7 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = async () => {
     await firebaseSignOut(auth);
-    setFirebaseUser(null);
+    // onAuthStateChanged will set the user to null
   };
 
   const value = { firebaseUser, authLoading, signIn, signOut };
