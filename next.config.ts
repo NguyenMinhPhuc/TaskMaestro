@@ -18,7 +18,6 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  allowedDomains: ["*.cloudworkstations.dev"],
 };
 
 export default nextConfig;

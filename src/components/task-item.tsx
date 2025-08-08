@@ -29,7 +29,6 @@ const statusConfig: Record<Status, { label: string; icon: React.ElementType; col
     completed: { label: "Completed", icon: CheckCircle, color: "text-green-500" },
 };
 
-
 export function TaskItem({ task, assignee, onUpdateStatus, onDelete }: TaskItemProps) {
   const CurrentStatusIcon = statusConfig[task.status].icon;
 
