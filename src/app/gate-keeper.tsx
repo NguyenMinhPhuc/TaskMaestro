@@ -3,6 +3,7 @@
 
 import { useData } from "@/hooks/use-data";
 import LoginPage from "./login/page";
+import { Skeleton } from "@/components/ui/skeleton";
 
 // This component is the single source of truth for what to display to the user.
 // It ensures that we only show the main app content AFTER auth is resolved and

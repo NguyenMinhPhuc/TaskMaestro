@@ -37,12 +37,13 @@ export default function LoginPage() {
     setIsSigningIn(true);
     try {
       await signIn(data.email, data.password);
+      // The GateKeeper component will handle showing the main app
+      // automatically once the auth state is updated and data is loaded.
+      // We don't need to manually redirect.
       toast({
         title: "Đăng nhập thành công!",
         description: `Chào mừng trở lại.`,
       });
-      // The GateKeeper component will handle redirecting to the main app
-      // automatically once the `loggedInUser` state is updated.
     } catch (error: any) {
       toast({
         title: "Đăng nhập thất bại",

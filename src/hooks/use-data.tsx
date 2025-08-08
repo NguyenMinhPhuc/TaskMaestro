@@ -90,8 +90,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
             setUsers(usersData);
             const currentUser = usersData.find(u => u.id === firebaseUser.uid);
             setLoggedInUser(currentUser || null);
-            // We set loading to false here after users are loaded, as it's the most critical data.
-            setDataLoading(false); 
+            // We set loading to false here after users AND projects are loaded
         }, (error) => {
             console.error("Error fetching users:", error);
             setDataLoading(false); // Stop loading even on error
@@ -100,8 +99,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
         const unsubscribeProjects = onSnapshot(projectsQuery, (snapshot) => {
             const projectsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Project));
             setProjects(projectsData);
+            setDataLoading(false); // Data loading is finished after projects are fetched
         }, (error) => {
             console.error("Error fetching projects:", error);
+            setDataLoading(false); // Stop loading even on error
         });
 
         // Return a cleanup function to unsubscribe from listeners when the user logs out.
@@ -144,13 +145,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
         if (users.some(u => u.email === userData.email)) {
             throw new Error("Người dùng với email này đã tồn tại.");
         }
-        
-        // This is a simplified add user. In a real app, you'd use Firebase Admin SDK
-        // to create a user, get their UID, and then set the doc. This client-side
-        // approach assumes you are creating a user document
-        // that will later be associated with a real Auth user.
-        // The password should not be stored in Firestore.
-        await addDoc(collection(db, "users"), userData);
+        const { password, ...userDataForFirestore } = userData as any;
+        await addDoc(collection(db, "users"), userDataForFirestore);
     };
 
     const editUser = async (userId: string, userData: Partial<Omit<User, 'id'>>) => {
