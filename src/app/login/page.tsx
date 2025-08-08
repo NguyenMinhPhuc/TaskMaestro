@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -13,7 +13,6 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { LogIn } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
-import { useData } from '@/hooks/use-data';
 
 const formSchema = z.object({
   email: z.string().email("Email không hợp lệ."),
@@ -26,17 +25,8 @@ type LoginFormValues = z.infer<typeof formSchema>;
 export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { authLoading, signIn } = useAuth();
-  const { loggedInUser } = useData();
+  const { signIn } = useAuth();
   const [isSigningIn, setIsSigningIn] = useState(false);
-  
-  useEffect(() => {
-    // If auth is NOT loading and we have a logged in user, redirect them away from login.
-    if (!authLoading && loggedInUser) {
-      router.replace('/');
-    }
-  }, [loggedInUser, authLoading, router]);
-
 
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(formSchema),
@@ -54,8 +44,7 @@ export default function LoginPage() {
         title: "Đăng nhập thành công!",
         description: `Chào mừng trở lại.`,
       });
-      // Redirect immediately on successful sign-in
-      router.push('/');
+      // The GateKeeper will handle the redirect now.
     } catch (error: any) {
       toast({
         title: "Đăng nhập thất bại",
@@ -66,25 +55,6 @@ export default function LoginPage() {
         setIsSigningIn(false);
     }
   };
-  
-  if (authLoading) {
-    return (
-        <div className="min-h-screen bg-background flex items-center justify-center p-4">
-             <div className="flex flex-col items-center gap-4">
-                <svg className="animate-spin h-8 w-8 text-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                </svg>
-                <p className="text-muted-foreground">Đang xác thực...</p>
-            </div>
-        </div>
-    );
-  }
-
-  // If we have a user, the useEffect will redirect. Don't render the form.
-  if (loggedInUser) {
-      return null;
-  }
 
   return (
     <main className="min-h-screen bg-background flex items-center justify-center p-4">
