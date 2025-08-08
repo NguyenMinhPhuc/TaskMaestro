@@ -170,8 +170,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
         
         // This is a simplified add user. In a real app, you'd use Firebase Admin SDK
         // to create a user, get their UID, and then set the doc. This client-side
-        // approach assumes you are creating a doc for the currently logged-in user,
-        // which might not be what you intend for an "Add User" form.
+        // approach assumes you are creating a user document
+        // that will later be associated with a real Auth user.
         // For this project's scope, we'll assume an admin is creating a user document
         // that will later be associated with a real Auth user.
         await addDoc(collection(db, "users"), finalUserData);
