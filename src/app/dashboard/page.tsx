@@ -125,6 +125,12 @@ export default function DashboardPage() {
         <main className="min-h-screen bg-background p-4 sm:p-6 md:p-8 font-sans">
             <div className="mx-auto max-w-4xl">
                  <div className="flex justify-end gap-2 mb-4">
+                    <Link href="/admin/projects" passHref>
+                        <Button variant="outline">
+                            <FolderKanban className="mr-2" />
+                            Quản lý dự án
+                        </Button>
+                    </Link>
                     <Link href="/admin/users" passHref>
                         <Button variant="outline">
                             <UserCog className="mr-2" />
