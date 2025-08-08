@@ -1,9 +1,8 @@
 
 "use client";
 
-import { useState, useEffect, useMemo, useCallback } from "react";
-import { useRouter } from "next/navigation";
-import type { Task, User, Project, Status } from "@/lib/types";
+import { useState, useEffect, useMemo } from "react";
+import type { Task, User, Project } from "@/lib/types";
 import { TaskList } from "@/components/task-list";
 import { TaskForm } from "@/components/task-form";
 import { TaskFilters, type FilterState } from "@/components/task-filters";
@@ -15,12 +14,10 @@ import { BarChart2, FolderKanban, LogOut, UserCog } from 'lucide-react';
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { useAuth } from "@/hooks/use-auth";
 import { useData } from "@/hooks/use-data";
-import { Skeleton } from "@/components/ui/skeleton";
 
 export default function Home() {
   const { signOut } = useAuth();
-  const { loggedInUser, tasks, users, projects, addTask, editTask, deleteTask, listenToTasks, addCommentToTask, dataLoading } = useData();
-  const router = useRouter();
+  const { loggedInUser, tasks, users, projects, addTask, editTask, deleteTask, listenToTasks, dataLoading } = useData();
   
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
 
@@ -28,15 +25,6 @@ export default function Home() {
     keyword: "",
     status: "all",
   });
-
-  useEffect(() => {
-    // This is the page's security guard.
-    // If data has finished loading and there's no user, redirect to login.
-    if (!dataLoading && !loggedInUser) {
-      router.replace('/login');
-    }
-  }, [dataLoading, loggedInUser, router]);
-  
 
   const userProjects = useMemo(() => {
     if (!loggedInUser) return [];
@@ -60,12 +48,10 @@ export default function Home() {
             setActiveProjectId(userProjects[0].id);
         }
     } else if (userProjects.length === 0) {
-        // If there are no projects, ensure activeProjectId is null
         setActiveProjectId(null);
     }
   }, [userProjects, activeProjectId, loggedInUser?.id]);
 
-  // Persist active project ID and listen to tasks for that project
   useEffect(() => {
     if (activeProjectId && loggedInUser) {
       localStorage.setItem(`activeProjectId_${loggedInUser.id}`, activeProjectId);
@@ -76,7 +62,7 @@ export default function Home() {
 
   const handleLogout = async () => {
     await signOut();
-    // The redirect will be handled by this page's own useEffect guard.
+    // The RootLayout will handle showing the login page automatically.
   };
   
   const allUsersMap = useMemo(() => {
@@ -92,8 +78,6 @@ export default function Home() {
     
     let tasksForProject = tasks.filter(task => task.projectId === activeProjectId);
 
-    // If the user is a member, they only see tasks assigned to them.
-    // Admins and Managers see all tasks in their accessible projects.
     if(loggedInUser.role === 'member') {
         tasksForProject = tasksForProject.filter(task => task.assigneeId === loggedInUser.id);
     }
@@ -107,19 +91,12 @@ export default function Home() {
     });
   }, [tasks, filters, activeProjectId, loggedInUser]);
 
-  // Central loading state for the main app page
-  if (dataLoading || !loggedInUser) {
-    return (
-        <div className="min-h-screen bg-background flex items-center justify-center p-4">
-            <div className="flex flex-col items-center gap-4">
-                <svg className="animate-spin h-8 w-8 text-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                </svg>
-                <p className="text-muted-foreground">Đang tải dữ liệu...</p>
-            </div>
-        </div>
-    );
+  // RootLayout handles the main loading and auth guarding.
+  // We can assume if this component renders, loggedInUser exists.
+  if (!loggedInUser) {
+      // This should technically not be reached if RootLayout is working correctly,
+      // but it's a good fallback.
+      return null;
   }
 
   return (
