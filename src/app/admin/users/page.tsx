@@ -18,10 +18,8 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Skeleton } from '@/components/ui/skeleton';
 import Link from 'next/link';
 import { useAuth } from '@/hooks/use-auth';
-import { collection, onSnapshot, query, where, doc, writeBatch } from 'firebase/firestore';
+import { collection, onSnapshot, query, where, doc, writeBatch, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-// Note: We don't have a server action to delete auth users for security reasons in this demo.
-// import { deleteUser as deleteAuthUser } from '@/app/actions';
 
 export default function UserManagementPage() {
     const router = useRouter();
@@ -44,23 +42,22 @@ export default function UserManagementPage() {
         }
     }, [loggedInUser, loading, router]);
 
-    // Data fetching
-    useEffect(() => {
+    const fetchData = useCallback(async () => {
         setIsLoadingData(true);
-        const unsubscribeUsers = onSnapshot(collection(db, "users"), (snapshot) => {
-            setUsers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User)));
-            setIsLoadingData(false);
-        });
+        // Using getDocs for a one-time fetch, then using onUserUpdate for refresh
+        const usersSnapshot = await getDocs(collection(db, "users"));
+        setUsers(usersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User)));
 
-        const unsubscribeGroups = onSnapshot(collection(db, "groups"), (snapshot) => {
-            setGroups(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Group)));
-        });
-
-        return () => {
-            unsubscribeUsers();
-            unsubscribeGroups();
-        };
+        const groupsSnapshot = await getDocs(collection(db, "groups"));
+        setGroups(groupsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Group)));
+        
+        setIsLoadingData(false);
     }, []);
+
+    // Initial data fetching
+    useEffect(() => {
+        fetchData();
+    }, [fetchData]);
 
 
     const handleDeleteUser = async () => {
@@ -82,21 +79,32 @@ export default function UserManagementPage() {
                 batch.update(groupRef, { userIds: updatedUserIds });
             });
             
-            // 2. Unassign all tasks from the user
-            // This is more complex and might require a cloud function in a real app
-            // For now, we will skip this step in the client.
+            // 2. Unassign all tasks from the user (set assigneeId to null)
+            const tasksQuery = query(collection(db, "tasks"), where("assigneeId", "==", deletingUser.id));
+            const tasksSnapshot = await getDocs(tasksQuery);
+            tasksSnapshot.forEach(taskDoc => {
+                batch.update(taskDoc.ref, { assigneeId: null });
+            });
+
 
             // 3. Delete the user document from Firestore
             const userRef = doc(db, "users", deletingUser.id);
             batch.delete(userRef);
             
-            // 4. Delete the user from Firebase Auth (Requires a server action)
-            // await deleteAuthUser(deletingUser.id); // Not implemented for this demo
+            // 4. Deleting the user from Firebase Auth requires a server action with admin privileges.
+            // This is disabled in the client-only refactor for security.
+            // A Cloud Function would be the standard way to handle this.
+            toast({
+                title: "Lưu ý",
+                description: "Người dùng đã được xóa khỏi Firestore, nhưng tài khoản xác thực vẫn tồn tại. Trong một ứng dụng thực tế, bạn sẽ sử dụng Cloud Function để xóa tài khoản này một cách an toàn."
+            });
 
             await batch.commit();
-
+            
             toast({ title: "Thành công", description: `Người dùng ${deletingUser.name} đã được xóa.` });
+            fetchData(); // Refresh data
         } catch(e) {
+             console.error("Delete user error:", e);
              toast({ variant: "destructive", title: "Lỗi", description: "Không thể xóa người dùng." });
         } finally {
             setDeletingUser(null);
@@ -110,19 +118,27 @@ export default function UserManagementPage() {
 
     const openAddForm = () => {
         setEditingUser(null);
-        setIsFormOpen(true);
+        toast({
+            title: "Chức năng bị vô hiệu hóa",
+            description: "Thêm người dùng mới hiện bị vô hiệu hóa trên máy khách. Vui lòng sử dụng Bảng điều khiển Firebase."
+        });
+        // setIsFormOpen(true); // Disabled for now
     };
 
     const filteredUsers = useMemo(() => {
         if (!loggedInUser) return [];
 
         let manageableUsers = users;
+        // A manager can only see users within the groups they manage.
         if (loggedInUser.role === 'manager') {
+            const managedGroupIds = loggedInUser.managedGroupIds || [];
+            const managedGroups = groups.filter(g => managedGroupIds.includes(g.id));
             const managedUserIds = new Set<string>();
-            const managedGroups = groups.filter(g => loggedInUser.managedGroupIds?.includes(g.id));
             managedGroups.forEach(g => {
                 g.userIds.forEach(uid => managedUserIds.add(uid));
             });
+            // Also include self
+            managedUserIds.add(loggedInUser.id);
             manageableUsers = users.filter(u => managedUserIds.has(u.id));
         }
 
@@ -132,10 +148,11 @@ export default function UserManagementPage() {
         return manageableUsers.filter(user => user.groupIds?.includes(filterGroupId));
     }, [users, groups, filterGroupId, loggedInUser]);
 
-    const manageableGroups = useMemo(() => {
+    const manageableGroupsForFiltering = useMemo(() => {
         if (!loggedInUser) return [];
         if (loggedInUser.role === 'admin') return groups;
         if (loggedInUser.role === 'manager') {
+            // A manager can filter by the groups they manage.
             return groups.filter(g => loggedInUser.managedGroupIds?.includes(g.id));
         }
         return [];
@@ -183,8 +200,8 @@ export default function UserManagementPage() {
                                         <SelectValue placeholder="Lọc theo nhóm..." />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="all">Tất cả các nhóm</SelectItem>
-                                        {manageableGroups.map(group => (
+                                        <SelectItem value="all">Tất cả các nhóm có thể quản lý</SelectItem>
+                                        {manageableGroupsForFiltering.map(group => (
                                             <SelectItem key={group.id} value={group.id}>{group.name}</SelectItem>
                                         ))}
                                     </SelectContent>
@@ -243,7 +260,7 @@ export default function UserManagementPage() {
                                                                 <DropdownMenuItem
                                                                     className="text-red-600 focus:text-red-600 focus:bg-red-50"
                                                                     onSelect={() => setDeletingUser(user)}
-                                                                    disabled={user.id === loggedInUser.id}
+                                                                    disabled={user.id === loggedInUser.id || loggedInUser.role !== 'admin'}
                                                                 >
                                                                     <Trash2 className="mr-2 h-4 w-4" />
                                                                     <span>Xóa</span>
@@ -274,6 +291,7 @@ export default function UserManagementPage() {
                 user={editingUser}
                 allGroups={groups}
                 loggedInUserRole={loggedInUser.role}
+                onUserUpdate={fetchData}
             />
 
             <AlertDialog open={!!deletingUser} onOpenChange={() => setDeletingUser(null)}>
@@ -283,7 +301,7 @@ export default function UserManagementPage() {
                         <AlertDialogDescription>
                             Hành động này không thể được hoàn tác. Thao tác này sẽ xóa vĩnh viễn người dùng
                             <span className="font-bold"> {deletingUser?.name} </span>
-                            khỏi hệ thống (nhưng không xóa họ khỏi Firebase Auth trong bản demo này).
+                            khỏi cơ sở dữ liệu.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

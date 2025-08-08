@@ -58,7 +58,7 @@ export default function Home() {
         if (loggedInUser.role === 'admin') {
             groupsQuery = query(collection(db, "groups"));
         } else if (loggedInUser.role === 'manager') {
-            const visibleGroupIds = [...(loggedInUser.managedGroupIds || []), ...(loggedInUser.groupIds || [])];
+            const visibleGroupIds = [...(loggedInUser.managedGroupIds || []), ...(loggedInUser.groupIds || [])].filter((id, index, self) => self.indexOf(id) === index);
              groupsQuery = query(collection(db, "groups"), where('id', 'in', visibleGroupIds.length > 0 ? visibleGroupIds : ['dummyId']));
         } else { // member
              groupsQuery = query(collection(db, "groups"), where('id', 'in', loggedInUser.groupIds.length > 0 ? loggedInUser.groupIds : ['dummyId']));
@@ -69,14 +69,19 @@ export default function Home() {
             setGroups(fetchedGroups);
             
             // Set active group
-            const storedActiveGroupId = localStorage.getItem(`activeGroupId_${loggedInUser.id}`);
-            if (storedActiveGroupId && fetchedGroups.some((g: Group) => g.id === storedActiveGroupId)) {
-                setActiveGroupId(storedActiveGroupId);
-            } else if (fetchedGroups.length > 0) {
-                setActiveGroupId(fetchedGroups[0].id);
-            } else {
-                setActiveGroupId(null);
+            if (loggedInUser?.id) {
+                const storedActiveGroupId = localStorage.getItem(`activeGroupId_${loggedInUser.id}`);
+                if (storedActiveGroupId && fetchedGroups.some((g: Group) => g.id === storedActiveGroupId)) {
+                    setActiveGroupId(storedActiveGroupId);
+                } else if (fetchedGroups.length > 0) {
+                    setActiveGroupId(fetchedGroups[0].id);
+                } else {
+                    setActiveGroupId(null);
+                }
             }
+            setIsLoading(false);
+        }, (error) => {
+            console.error("Error fetching groups:", error);
             setIsLoading(false);
         });
 
@@ -101,6 +106,8 @@ export default function Home() {
     const unsubscribe = onSnapshot(tasksQuery, (snapshot) => {
         const fetchedTasks = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Task));
         setTasks(fetchedTasks);
+    }, (error) => {
+        console.error("Error fetching tasks:", error);
     });
 
     return () => unsubscribe();
@@ -190,7 +197,7 @@ export default function Home() {
                             </Button>
                         </Link>
                     )}
-                    {activeGroupId && (loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
+                    {activeGroupId && (loggedInUser.role === 'admin' || loggedInUser.role === 'manager' || (loggedInUser.role === 'member' && groups.find(g => g.id === activeGroupId))) && (
                         <TaskForm 
                             users={usersInActiveGroup} 
                             groupId={activeGroupId} 

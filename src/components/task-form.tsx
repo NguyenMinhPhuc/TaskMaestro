@@ -36,7 +36,7 @@ import { useToast } from "@/hooks/use-toast";
 import { getSuggestedDueDate } from "@/app/actions";
 import { Plus, Sparkles, Loader2 } from "lucide-react";
 import type { Task, User } from "@/lib/types";
-import { collection, addDoc } from "firebase/firestore";
+import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 
 const formSchema = z.object({
@@ -102,12 +102,16 @@ export function TaskForm({ users, groupId, creatorId }: TaskFormProps) {
 
   const onSubmit = async (data: TaskFormValues) => {
     try {
+        const assignee = data.assigneeId === 'null' ? null : data.assigneeId;
+
         const newTask = { 
             ...data, 
+            assigneeId: assignee,
             priority: data.priority as "low" | "medium" | "high", 
             groupId, 
             creatorId,
-            status: 'pending' 
+            status: 'pending',
+            createdAt: serverTimestamp(),
         };
         await addDoc(collection(db, "tasks"), newTask);
         
@@ -119,6 +123,7 @@ export function TaskForm({ users, groupId, creatorId }: TaskFormProps) {
         });
 
     } catch (error) {
+         console.error("Error adding task:", error);
          toast({
           title: "Error adding task",
           description: "Could not create the new task. Please try again.",

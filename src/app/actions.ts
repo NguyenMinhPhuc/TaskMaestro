@@ -5,11 +5,16 @@ import { suggestDueDate as suggestDueDateFlow } from "@/ai/flows/suggest-due-dat
 import * as admin from 'firebase-admin';
 import { demoUsers, initialGroups } from '@/lib/data';
 
-// Initialize Firebase Admin SDK
+// Initialize Firebase Admin SDK - This should be done carefully.
+// A common pattern is to initialize it only once.
 if (!admin.apps.length) {
-  admin.initializeApp({
-    projectId: process.env.FIREBASE_PROJECT_ID,
-  });
+  try {
+    admin.initializeApp({
+      projectId: process.env.FIREBASE_PROJECT_ID || 'taskmaestro-zgqm5',
+    });
+  } catch (error) {
+    console.error('Firebase admin initialization error', error);
+  }
 }
 
 const auth = admin.auth();
@@ -33,6 +38,7 @@ export async function signInWithEmail(email: string, password: string): Promise<
     if (error.code === 'auth/user-not-found') {
         return { success: false, error: 'Tên đăng nhập hoặc mật khẩu không đúng.' };
     }
+    console.error("SignIn Error:", error);
     return { success: false, error: error.message };
   }
 }
@@ -74,6 +80,7 @@ export async function seedInitialData() {
         const { password, ...userData } = user;
         batch.set(userDocRef, { ...userData, email: user.email }, { merge: true });
       } else {
+        console.error("Error creating user:", user.email, error);
         throw error;
       }
     }

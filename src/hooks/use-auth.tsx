@@ -13,7 +13,7 @@ interface AuthContextType {
   firebaseUser: FirebaseAuthUser | null;
   appUser: AppUser | null;
   loading: boolean;
-  signIn: (email: string, password: string) => Promise<any>;
+  signIn: (email: string, password: string) => Promise<{ success: boolean; error?: string; }>;
   signOut: () => Promise<void>;
 }
 
@@ -26,18 +26,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const unsubscribe = onIdTokenChanged(auth, async (user) => {
-      setLoading(true);
+      setFirebaseUser(user);
       if (user) {
-        setFirebaseUser(user);
+        // User is signed in, see docs for a list of available properties
+        // https://firebase.google.com/docs/reference/js/firebase.User
         const userRef = doc(db, 'users', user.uid);
         const userSnap = await getDoc(userRef);
         if (userSnap.exists()) {
           setAppUser({ id: userSnap.id, ...userSnap.data() } as AppUser);
         } else {
+            console.log("No such user document!");
             setAppUser(null); // No app user profile found
         }
       } else {
-        setFirebaseUser(null);
+        // User is signed out
         setAppUser(null);
       }
       setLoading(false);
@@ -46,7 +48,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => unsubscribe();
   }, []);
 
-  // Listen for changes to the user's profile document
+  // Listen for changes to the user's profile document in real-time
   useEffect(() => {
       if(firebaseUser?.uid) {
           const unsub = onSnapshot(doc(db, "users", firebaseUser.uid), (doc) => {
@@ -60,22 +62,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 
   const signIn = async (email: string, password: string) => {
+    setLoading(true);
     // This is a workaround for the demo to sign in using a server-side check
-    // In a real app, you would use signInWithEmailAndPassword directly.
-    const result = await serverSignIn(email, password);
-    if(result.success && result.token) {
-        await signInWithCustomToken(auth, result.token);
+    // In a real app, you would use signInWithEmailAndPassword from the client SDK.
+    try {
+        const result = await serverSignIn(email, password);
+        if(result.success && result.token) {
+            await signInWithCustomToken(auth, result.token);
+            // onIdTokenChanged will handle setting the user state
+            return { success: true };
+        }
+        setLoading(false);
+        return { success: false, error: result.error };
+    } catch(e) {
+        setLoading(false);
+        return { success: false, error: "An unexpected error occurred." };
     }
-    return result;
   };
 
   const signOut = async () => {
+    setLoading(true);
     await auth.signOut();
+    // onIdTokenChanged will handle setting the user state to null
   };
 
   const value = { firebaseUser, appUser, loading, signIn, signOut };
 
-  return <AuthContext.Provider value={value}>{!loading && children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {

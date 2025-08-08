@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Task, User, Group } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -12,7 +12,7 @@ import { Home, Users, UserCog } from 'lucide-react';
 import { TaskStats } from '@/components/task-stats';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/use-auth';
-import { collection, onSnapshot, query, where } from 'firebase/firestore';
+import { collection, onSnapshot, query, where, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 
 export interface UserStats {
@@ -41,7 +41,7 @@ export default function DashboardPage() {
     }, [loggedInUser, loading, router]);
 
 
-    useEffect(() => {
+    const fetchData = useCallback(async () => {
         if (!loggedInUser) return;
         setIsLoadingData(true);
 
@@ -51,39 +51,57 @@ export default function DashboardPage() {
             groupsQuery = query(collection(db, "groups"));
         } else if (loggedInUser.role === 'manager') {
             const groupIds = loggedInUser.managedGroupIds || [];
-            groupsQuery = query(collection(db, "groups"), where('id', 'in', groupIds.length > 0 ? groupIds : ['dummyId']));
+            if (groupIds.length === 0) {
+                setGroups([]);
+                setUsers([]);
+                setIsLoadingData(false);
+                return;
+            }
+            groupsQuery = query(collection(db, "groups"), where('id', 'in', groupIds));
         } else {
              setGroups([]);
+             setUsers([]);
              setIsLoadingData(false);
              return;
         }
+
+        const groupsSnapshot = await getDocs(groupsQuery);
+        const fetchedGroups = groupsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Group));
+        setGroups(fetchedGroups);
         
-        const unsubscribeGroups = onSnapshot(groupsQuery, (snapshot) => {
-            const fetchedGroups = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Group));
-            setGroups(fetchedGroups);
+        if (fetchedGroups.length > 0) {
+            const allUserIds = new Set<string>();
+            fetchedGroups.forEach(g => g.userIds.forEach(uid => allUserIds.add(uid)));
             
-             if (fetchedGroups.length > 0 && !fetchedGroups.some(g => g.id === selectedGroupId)) {
+            if (allUserIds.size > 0) {
+                const usersQuery = query(collection(db, "users"), where('__name__', 'in', Array.from(allUserIds)));
+                const usersSnapshot = await getDocs(usersQuery);
+                setUsers(usersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User)));
+            } else {
+                setUsers([]);
+            }
+            
+            const currentSelectedGroupId = selectedGroupId;
+            if (!currentSelectedGroupId || !fetchedGroups.some(g => g.id === currentSelectedGroupId)) {
                 const storedActiveGroupId = localStorage.getItem(`dashboard_activeGroupId_${loggedInUser.id}`);
-                 if (storedActiveGroupId && fetchedGroups.some(g => g.id === storedActiveGroupId)) {
+                if (storedActiveGroupId && fetchedGroups.some(g => g.id === storedActiveGroupId)) {
                     setSelectedGroupId(storedActiveGroupId);
                 } else {
                     setSelectedGroupId(fetchedGroups[0].id);
                 }
-            } else if (fetchedGroups.length === 0) {
-                setSelectedGroupId(null);
             }
-             setIsLoadingData(false);
-        });
+        } else {
+            setUsers([]);
+            setSelectedGroupId(null);
+        }
         
-        const unsubscribeUsers = onSnapshot(collection(db, "users"), (snapshot) => {
-            setUsers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User)));
-        });
-
-        return () => {
-            unsubscribeGroups();
-            unsubscribeUsers();
-        };
+        setIsLoadingData(false);
     }, [loggedInUser, selectedGroupId]);
+
+    useEffect(() => {
+        fetchData();
+    }, [fetchData]);
+
 
     useEffect(() => {
         if (!selectedGroupId) {
@@ -93,6 +111,8 @@ export default function DashboardPage() {
         const tasksQuery = query(collection(db, "tasks"), where("groupId", "==", selectedGroupId));
         const unsubscribeTasks = onSnapshot(tasksQuery, (snapshot) => {
             setTasks(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Task)));
+        }, (error) => {
+            console.error("Error fetching tasks for dashboard:", error);
         });
         return () => unsubscribeTasks();
     }, [selectedGroupId]);
@@ -191,8 +211,8 @@ export default function DashboardPage() {
                         ) : (
                              <div className="flex flex-col items-center justify-center gap-4 text-center text-muted-foreground py-16">
                                 <Users className="h-12 w-12" />
-                                <h3 className="text-lg font-semibold">Không có dữ liệu</h3>
-                                <p className="text-sm">{groups.length > 0 ? "Không có công việc nào được giao trong nhóm này." : "Bạn không quản lý nhóm nào."}</p>
+                                <h3 className="text-lg font-semibold">{groups.length > 0 ? "Không có dữ liệu công việc" : "Không có nhóm để hiển thị"}</h3>
+                                <p className="text-sm">{groups.length > 0 ? "Không có công việc nào được giao trong nhóm này." : "Bạn không quản lý nhóm nào hoặc cần được thêm vào một nhóm."}</p>
                             </div>
                         )}
                     </CardContent>

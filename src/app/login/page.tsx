@@ -25,7 +25,7 @@ const formSchema = z.object({
 
 type LoginFormValues = z.infer<typeof formSchema>;
 
-const DemoAccounts = ({ onSelect, onSeed }: { onSelect: (email: string) => void, onSeed: () => void }) => (
+const DemoAccounts = ({ onSelect, onSeed, isSeeding }: { onSelect: (email: string) => void, onSeed: () => void, isSeeding: boolean }) => (
     <Alert>
         <Users className="h-4 w-4" />
         <AlertTitle>Tài khoản Demo</AlertTitle>
@@ -41,8 +41,8 @@ const DemoAccounts = ({ onSelect, onSeed }: { onSelect: (email: string) => void,
                     </li>
                 ))}
             </ul>
-             <Button onClick={onSeed} size="sm" variant="link" className="mt-2 p-0 h-auto">
-                Không thấy tài khoản? Nhấn vào đây để tạo dữ liệu mẫu.
+             <Button onClick={onSeed} size="sm" variant="link" className="mt-2 p-0 h-auto" disabled={isSeeding}>
+                {isSeeding ? 'Đang tạo dữ liệu...' : 'Không thấy tài khoản? Nhấn vào đây để tạo dữ liệu mẫu.'}
             </Button>
         </AlertDescription>
     </Alert>
@@ -118,14 +118,10 @@ export default function LoginPage() {
     }
   };
   
-  if (loading) {
+  if (loading || appUser) {
     return <div className="min-h-screen flex items-center justify-center"><p>Đang tải...</p></div>;
   }
   
-  if (appUser) {
-    return null; // Redirecting
-  }
-
   return (
     <main className="min-h-screen bg-background flex items-center justify-center p-4">
       <div className="w-full max-w-sm space-y-6">
@@ -175,7 +171,7 @@ export default function LoginPage() {
             </Form>
         </Card>
 
-        <DemoAccounts onSelect={handleSelectUser} onSeed={handleSeedData} />
+        <DemoAccounts onSelect={handleSelectUser} onSeed={handleSeedData} isSeeding={isSeeding} />
       </div>
     </main>
   );
