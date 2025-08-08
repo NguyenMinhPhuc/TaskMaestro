@@ -42,7 +42,7 @@ export async function createUser(userData: Omit<User, 'id'> & { password?: strin
             const batch = db.batch();
             firestoreUserData.projectIds.forEach(projectId => {
                 const projectRef = db.collection('projects').doc(projectId);
-                batch.update(projectRef, { userIds: adminAuth.firestore.FieldValue.arrayUnion(userRecord.uid) });
+                batch.update(projectRef, { userIds: arrayUnion(userRecord.uid) });
             });
             await batch.commit();
         }

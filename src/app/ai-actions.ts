@@ -27,14 +27,14 @@ export async function generateTaskSummary(task: Task, assignees: User[]): Promis
     }
 
     try {
-        console.log("2. [Server Action] Calling AI flow...");
-        const summaryResult = await generateTaskReport({
+        console.log("2. [Server Action] Calling AI flow with stringified data...");
+        const result = await generateTaskReport({
             task: JSON.stringify(task),
             assignees: JSON.stringify(assignees),
         });
-        console.log("3. [Server Action] AI flow returned:", summaryResult);
+        console.log("3. [Server Action] AI flow returned:", result);
         
-        return { summaryText: summaryResult.summaryText };
+        return { summaryText: result.summaryText };
 
     } catch (error: any) {
         console.error("4. [Server Action] CRITICAL ERROR generating summary:", error);
