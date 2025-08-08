@@ -23,7 +23,7 @@ export async function getSuggestedDueDate(taskDescription: string): Promise<{ su
   }
 }
 
-export async function generateAndSendReport(task: Task, assignees: User[], managerName: string): Promise<{ success: true, subject: string, body: string } | { success: false, error: string }> {
+export async function generateAndSendReport(task: Task, assignees: User[]): Promise<{ success: true, subject: string, body: string } | { success: false, error: string }> {
     if (!task) {
         return { success: false, error: "Dữ liệu công việc không hợp lệ."};
     }
@@ -32,7 +32,6 @@ export async function generateAndSendReport(task: Task, assignees: User[], manag
         const reportResult = await generateTaskReportFlow({
             task,
             assignees,
-            managerName,
         });
 
         return { 

@@ -112,33 +112,12 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
   const handleSendReport = async () => {
     setIsSendingReport(true);
     try {
-        const project = allProjects.find(p => p.id === task.projectId);
-        if (!project) {
-            toast({ title: "Lỗi", description: "Không tìm thấy dự án của công việc này.", variant: "destructive" });
-            setIsSendingReport(false);
-            return; // Fix: Added missing return statement
-        }
-
-        const projectManagers = Object.values(allUsers).filter(user => user.role === 'manager' && user.managedProjectIds?.includes(project.id));
-        
-        let targetManager: User | undefined = projectManagers[0];
-
-        if (!targetManager && (loggedInUser.role === 'admin' || loggedInUser.role === 'manager')) {
-            targetManager = loggedInUser;
-        }
-        
-        if (!targetManager) {
-            toast({ title: "Lỗi", description: "Không tìm thấy người quản lý nào để gửi báo cáo.", variant: "destructive" });
-            setIsSendingReport(false);
-            return;
-        }
-
-        const result = await generateAndSendReport(task, assignees, targetManager.name);
+        const result = await generateAndSendReport(task, assignees);
         
         if (result.success) {
             const subject = encodeURIComponent(result.subject);
-            const body = encodeURIComponent(result.body);
-            window.location.href = `mailto:${targetManager.email}?subject=${subject}&body=${body}`;
+            const body = encodeURIComponent(result.body); // This might not render HTML correctly in all clients, but it's the standard.
+            window.location.href = `mailto:?subject=${subject}&body=${body}`;
             toast({ title: "Đã tạo báo cáo", description: "Đang mở ứng dụng email của bạn..." });
         } else {
             toast({ title: "Lỗi", description: result.error, variant: "destructive" });
