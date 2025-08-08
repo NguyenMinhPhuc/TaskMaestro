@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -35,7 +35,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { getSuggestedDueDate } from "@/app/actions";
 import { Plus, Sparkles, Loader2 } from "lucide-react";
-import type { Task, User } from "@/lib/types";
+import type { Task, User, Group } from "@/lib/types";
 
 const formSchema = z.object({
   text: z.string().min(1, "Task description cannot be empty.").max(200),
@@ -47,18 +47,25 @@ const formSchema = z.object({
 type TaskFormValues = z.infer<typeof formSchema>;
 
 interface TaskFormProps {
-  users: User[];
+  allUsersMap: Record<string, User>;
+  allGroups: Group[];
   groupId: string;
   loggedInUser: User;
   onTaskCreate: (task: Omit<Task, 'id' | 'createdAt' | 'comments'>) => Promise<void>;
 }
 
-export function TaskForm({ users, groupId, loggedInUser, onTaskCreate }: TaskFormProps) {
+export function TaskForm({ allUsersMap, allGroups, groupId, loggedInUser, onTaskCreate }: TaskFormProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isSuggesting, setIsSuggesting] = useState(false);
   const { toast } = useToast();
 
   const isMember = loggedInUser.role === 'member';
+
+  const assignableUsers = useMemo(() => {
+    const activeGroup = allGroups.find(g => g.id === groupId);
+    if (!activeGroup) return [];
+    return activeGroup.userIds.map(id => allUsersMap[id]).filter(Boolean);
+  }, [allGroups, groupId, allUsersMap]);
 
   const form = useForm<TaskFormValues>({
     resolver: zodResolver(formSchema),
@@ -246,7 +253,7 @@ export function TaskForm({ users, groupId, loggedInUser, onTaskCreate }: TaskFor
                                </div>
                             </SelectItem>
                         ) : (
-                            users.map((user) => (
+                            assignableUsers.map((user) => (
                                 <SelectItem key={user.id} value={user.id}>
                                     <div className="flex items-center gap-2">
                                     <img src={user.avatar} alt={user.name} className="w-5 h-5 rounded-full" />

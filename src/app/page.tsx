@@ -19,7 +19,7 @@ import { useData } from "@/hooks/use-data";
 
 export default function Home() {
   const { user: loggedInUser, signOut, loading: authLoading } = useAuth();
-  const { tasks, users, groups, loading: dataLoading, addTask, editTask, deleteTask, listenToTasks } = useData();
+  const { tasks, users, groups, loading: dataLoading, addTask, editTask, deleteTask, listenToTasks, addCommentToTask } = useData();
   const router = useRouter();
   
   const [activeGroupId, setActiveGroupId] = useState<string | null>(null);
@@ -85,13 +85,6 @@ export default function Home() {
         return acc;
     }, {} as Record<string, User>);
   }, [users]);
-
-
-  const usersInActiveGroup = useMemo(() => {
-    const activeGroup = groups.find(g => g.id === activeGroupId);
-    if (!activeGroup) return [];
-    return activeGroup.userIds.map(id => allUsersMap[id]).filter(Boolean);
-  }, [groups, activeGroupId, allUsersMap]);
 
 
   const filteredTasks = useMemo(() => {
@@ -160,7 +153,8 @@ export default function Home() {
                     )}
                     {activeGroupId && (
                         <TaskForm 
-                            users={usersInActiveGroup} 
+                            allUsersMap={allUsersMap}
+                            allGroups={groups}
                             groupId={activeGroupId} 
                             loggedInUser={loggedInUser}
                             onTaskCreate={addTask}
@@ -199,6 +193,7 @@ export default function Home() {
                       if (task) editTask(taskId, { status });
                   }}
                   onTaskDelete={deleteTask}
+                  onCommentSubmit={addCommentToTask}
                 />
               </div>
             ) : (
