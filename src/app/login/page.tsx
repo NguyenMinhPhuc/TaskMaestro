@@ -27,16 +27,19 @@ type LoginFormValues = z.infer<typeof formSchema>;
 const DemoAccounts = ({ onSelect, onSeed, isSeeding }: { onSelect: (email: string) => void, onSeed: () => void, isSeeding: boolean }) => {
     const { demoUsers, dataLoading } = useData();
     
-    const hasDemoUsers = demoUsers.some(u => u.email.endsWith('@example.com'));
+    // This derived state will be false until data is loaded and demo users are confirmed to exist.
+    const hasDemoUsers = !dataLoading && demoUsers.some(u => u.email.endsWith('@example.com'));
 
-    if (dataLoading && !hasDemoUsers) {
+    if (dataLoading) {
         return (
             <Alert>
                 <Users className="h-4 w-4" />
                 <AlertTitle>Đang tải tài khoản Demo...</AlertTitle>
                 <AlertDescription>
-                    <Skeleton className="h-4 w-32 mt-2" />
-                    <Skeleton className="h-4 w-48 mt-2" />
+                     <div className="space-y-2 mt-2">
+                        <Skeleton className="h-4 w-4/5" />
+                        <Skeleton className="h-4 w-full" />
+                    </div>
                 </AlertDescription>
             </Alert>
         );
@@ -80,11 +83,11 @@ export default function LoginPage() {
   const [isSigningIn, setIsSigningIn] = useState(false);
   
   useEffect(() => {
-    // Redirect if user is already logged in
-    if (!authLoading && loggedInUser) {
+    // Redirect if user is already logged in and all data is loaded
+    if (!authLoading && !dataLoading && loggedInUser) {
       router.replace('/');
     }
-  }, [loggedInUser, authLoading, router]);
+  }, [loggedInUser, authLoading, dataLoading, router]);
 
 
   const form = useForm<LoginFormValues>({
@@ -136,7 +139,9 @@ export default function LoginPage() {
     }
   };
   
-  if (authLoading || (!authLoading && loggedInUser)) {
+  // Show loading skeleton if either auth or initial data is loading,
+  // or if we have a logged-in user but are still waiting for data to load before redirecting.
+  if (authLoading || (loggedInUser && dataLoading)) {
     return (
         <div className="min-h-screen bg-background flex items-center justify-center p-4">
              <div className="flex flex-col items-center gap-4">
@@ -148,6 +153,12 @@ export default function LoginPage() {
             </div>
         </div>
     );
+  }
+
+  // If we've finished loading but have a logged in user, don't render the form.
+  // The useEffect will redirect shortly. This prevents a flash of the login form.
+  if (!authLoading && !dataLoading && loggedInUser) {
+    return null; 
   }
 
   return (
