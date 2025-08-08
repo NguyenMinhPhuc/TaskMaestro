@@ -92,7 +92,7 @@ export function TaskComments({ taskId, comments, loggedInUser, onCommentSubmit, 
                                                     {comment.likes?.length || 0}
                                                 </span>
                                             </div>
-                                             <span className={cn("text-xs", isOwnComment ? "text-accent-foreground/80" : "text-secondary-foreground/80")}>
+                                             <span className="text-xs text-muted-foreground">
                                                 {formatDistanceToNow(new Date(comment.createdAt), { addSuffix: true, locale: vi })}
                                             </span>
                                         </div>
