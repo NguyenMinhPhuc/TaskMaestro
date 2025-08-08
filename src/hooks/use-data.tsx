@@ -28,6 +28,20 @@ import { createUserWithEmailAndPassword } from 'firebase/auth';
 
 const demoUsers = initialUsers.map(u => ({ email: `${u.username}@example.com`, ...u }));
 
+// Standalone function to fetch a single user, callable from useAuth
+export const findUserById = async (userId: string): Promise<User | null> => {
+    try {
+        const userDocRef = doc(db, "users", userId);
+        const userDoc = await getDoc(userDocRef);
+        if (userDoc.exists()) {
+            return { id: userDoc.id, ...userDoc.data() } as User;
+        }
+        return null;
+    } catch (error) {
+        console.error("Error fetching user by ID:", error);
+        return null;
+    }
+}
 interface DataContextType {
     users: User[];
     projects: Project[];

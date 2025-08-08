@@ -5,7 +5,7 @@ import { useState, useEffect, createContext, useContext, ReactNode } from 'react
 import type { User } from '@/lib/types';
 import { auth } from '@/lib/firebase';
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut as firebaseSignOut } from 'firebase/auth';
-import { useData } from './use-data';
+import { useData, findUserById } from './use-data';
 
 
 interface AuthContextType {
@@ -20,7 +20,6 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const { users, loading: dataLoading } = useData();
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
@@ -28,17 +27,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    setLoading(true);
-    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       if (firebaseUser) {
-        if (dataLoading) {
-          return;
-        }
-        const matchedUser = users.find(u => u.email === firebaseUser.email);
+        // Fetch user directly from Firestore to avoid race conditions
+        const matchedUser = await findUserById(firebaseUser.uid);
         setUser(matchedUser || null);
-        if (!matchedUser) {
-           console.error("User authenticated with Firebase, but not found in Firestore user list.");
-        }
       } else {
         setUser(null);
       }
@@ -46,7 +39,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
 
     return () => unsubscribe();
-  }, [dataLoading, users]); 
+  }, []); 
 
   const signIn = async (email: string, password: string) => {
     setLoading(true);
