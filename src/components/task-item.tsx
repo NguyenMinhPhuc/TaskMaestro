@@ -108,20 +108,21 @@ export function TaskItem({ task, assignee, canDelete, onStatusChange, onDelete, 
             <Badge variant="outline" className={cn("hidden sm:inline-flex capitalize", priorityStyles[task.priority])}>
             {task.priority}
             </Badge>
+
             <TooltipProvider>
-            <Tooltip>
-                <TooltipTrigger asChild>
-                <Avatar className="h-8 w-8">
-                    {assignee?.avatar && <AvatarImage src={assignee.avatar} alt={assignee.name} />}
-                    <AvatarFallback>
-                    {assignee ? assignee.name.charAt(0).toUpperCase() : <UserIcon className="h-4 w-4 text-muted-foreground" />}
-                    </AvatarFallback>
-                </Avatar>
-                </TooltipTrigger>
-                <TooltipContent>
-                <p>{assignee ? `Giao cho ${assignee.name}` : "Chưa giao"}</p>
-                </TooltipContent>
-            </Tooltip>
+              <Tooltip>
+                  <TooltipTrigger asChild>
+                  <Avatar className="h-8 w-8">
+                      {assignee?.avatar && <AvatarImage src={assignee.avatar} alt={assignee.name} />}
+                      <AvatarFallback>
+                      {assignee ? assignee.name.charAt(0).toUpperCase() : <UserIcon className="h-4 w-4 text-muted-foreground" />}
+                      </AvatarFallback>
+                  </Avatar>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                  <p>{assignee ? `Giao cho ${assignee.name}` : "Chưa giao"}</p>
+                  </TooltipContent>
+              </Tooltip>
             </TooltipProvider>
 
             {canDelete && (
