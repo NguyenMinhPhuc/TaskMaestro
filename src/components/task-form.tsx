@@ -35,7 +35,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { getSuggestedDueDate } from "@/app/actions";
 import { Plus, Sparkles, Loader2 } from "lucide-react";
-import type { Task, User, Group } from "@/lib/types";
+import type { Task, User, Project } from "@/lib/types";
 
 const formSchema = z.object({
   text: z.string().min(1, "Task description cannot be empty.").max(200),
@@ -48,13 +48,13 @@ type TaskFormValues = z.infer<typeof formSchema>;
 
 interface TaskFormProps {
   allUsersMap: Record<string, User>;
-  allGroups: Group[];
-  groupId: string;
+  allProjects: Project[];
+  projectId: string;
   loggedInUser: User;
   onTaskCreate: (task: Omit<Task, 'id' | 'createdAt' | 'comments'>) => Promise<void>;
 }
 
-export function TaskForm({ allUsersMap, allGroups, groupId, loggedInUser, onTaskCreate }: TaskFormProps) {
+export function TaskForm({ allUsersMap, allProjects, projectId, loggedInUser, onTaskCreate }: TaskFormProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isSuggesting, setIsSuggesting] = useState(false);
   const { toast } = useToast();
@@ -62,10 +62,10 @@ export function TaskForm({ allUsersMap, allGroups, groupId, loggedInUser, onTask
   const isMember = loggedInUser.role === 'member';
 
   const assignableUsers = useMemo(() => {
-    const activeGroup = allGroups.find(g => g.id === groupId);
-    if (!activeGroup) return [];
-    return activeGroup.userIds.map(id => allUsersMap[id]).filter(Boolean);
-  }, [allGroups, groupId, allUsersMap]);
+    const activeProject = allProjects.find(p => p.id === projectId);
+    if (!activeProject) return [];
+    return activeProject.userIds.map(id => allUsersMap[id]).filter(Boolean);
+  }, [allProjects, projectId, allUsersMap]);
 
   const form = useForm<TaskFormValues>({
     resolver: zodResolver(formSchema),
@@ -122,7 +122,7 @@ export function TaskForm({ allUsersMap, allGroups, groupId, loggedInUser, onTask
             ...data, 
             assigneeId: assignee,
             priority: data.priority as "low" | "medium" | "high", 
-            groupId, 
+            projectId, 
             creatorId: loggedInUser.id,
             status: 'pending',
         };
@@ -240,7 +240,7 @@ export function TaskForm({ allUsersMap, allGroups, groupId, loggedInUser, onTask
                     <Select onValueChange={field.onChange} value={field.value ?? undefined} disabled={isMember}>
                       <FormControl>
                         <SelectTrigger>
-                           <SelectValue placeholder="Chọn một thành viên trong nhóm" />
+                           <SelectValue placeholder="Chọn một thành viên trong dự án" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>

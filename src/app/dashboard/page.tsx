@@ -3,12 +3,12 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import type { Task, User, Group } from '@/lib/types';
+import type { Task, User, Project } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { Home, Users, UserCog } from 'lucide-react';
+import { Home, FolderKanban, UserCog } from 'lucide-react';
 import { TaskStats } from '@/components/task-stats';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/use-auth';
@@ -27,9 +27,9 @@ export interface UserStats {
 export default function DashboardPage() {
     const router = useRouter();
     const { user: loggedInUser, loading: authLoading } = useAuth();
-    const { tasks, users, groups, loading: dataLoading } = useData();
+    const { tasks, users, projects, loading: dataLoading } = useData();
     
-    const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
+    const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
@@ -42,49 +42,49 @@ export default function DashboardPage() {
         }
     }, [loggedInUser, isLoading, router]);
 
-    const manageableGroups = useMemo(() => {
+    const manageableProjects = useMemo(() => {
         if (!loggedInUser) return [];
-        // Admin can see all groups
-        if (loggedInUser.role === 'admin') return groups;
-        // Manager sees groups they manage
+        // Admin can see all projects
+        if (loggedInUser.role === 'admin') return projects;
+        // Manager sees projects they manage
         if (loggedInUser.role === 'manager') {
-            return groups.filter(g => loggedInUser.managedGroupIds?.includes(g.id));
+            return projects.filter(p => loggedInUser.managedProjectIds?.includes(p.id));
         }
         return [];
-    }, [groups, loggedInUser]);
+    }, [projects, loggedInUser]);
 
     useEffect(() => {
-        if (manageableGroups.length > 0 && !selectedGroupId) {
-             const storedActiveGroupId = localStorage.getItem(`dashboard_activeGroupId_${loggedInUser?.id}`);
-             if (storedActiveGroupId && manageableGroups.some(g => g.id === storedActiveGroupId)) {
-                setSelectedGroupId(storedActiveGroupId);
+        if (manageableProjects.length > 0 && !selectedProjectId) {
+             const storedActiveProjectId = localStorage.getItem(`dashboard_activeProjectId_${loggedInUser?.id}`);
+             if (storedActiveProjectId && manageableProjects.some(p => p.id === storedActiveProjectId)) {
+                setSelectedProjectId(storedActiveProjectId);
              } else {
-                setSelectedGroupId(manageableGroups[0].id);
+                setSelectedProjectId(manageableProjects[0].id);
              }
         }
-    }, [manageableGroups, selectedGroupId, loggedInUser?.id]);
+    }, [manageableProjects, selectedProjectId, loggedInUser?.id]);
 
      useEffect(() => {
-        if (loggedInUser && selectedGroupId) {
-            localStorage.setItem(`dashboard_activeGroupId_${loggedInUser.id}`, selectedGroupId);
+        if (loggedInUser && selectedProjectId) {
+            localStorage.setItem(`dashboard_activeProjectId_${loggedInUser.id}`, selectedProjectId);
         }
-    }, [selectedGroupId, loggedInUser]);
+    }, [selectedProjectId, loggedInUser]);
 
-    const usersInGroup = useMemo(() => {
-        const selectedGroup = groups.find(g => g.id === selectedGroupId);
-        if (!selectedGroup) return [];
-        return users.filter(u => selectedGroup.userIds.includes(u.id));
-    }, [users, groups, selectedGroupId]);
+    const usersInProject = useMemo(() => {
+        const selectedProject = projects.find(p => p.id === selectedProjectId);
+        if (!selectedProject) return [];
+        return users.filter(u => selectedProject.userIds.includes(u.id));
+    }, [users, projects, selectedProjectId]);
     
-    const tasksInGroup = useMemo(() => {
-        return tasks.filter(task => task.groupId === selectedGroupId);
-    }, [tasks, selectedGroupId]);
+    const tasksInProject = useMemo(() => {
+        return tasks.filter(task => task.projectId === selectedProjectId);
+    }, [tasks, selectedProjectId]);
 
     const userStats: UserStats[] = useMemo(() => {
-        if (!usersInGroup.length || !tasksInGroup.length) return [];
+        if (!usersInProject.length || !tasksInProject.length) return [];
 
-        const stats: UserStats[] = usersInGroup.map(user => {
-            const userTasks = tasksInGroup.filter(task => task.assigneeId === user.id);
+        const stats: UserStats[] = usersInProject.map(user => {
+            const userTasks = tasksInProject.filter(task => task.assigneeId === user.id);
             return {
                 name: user.name,
                 tasks: {
@@ -95,7 +95,7 @@ export default function DashboardPage() {
             };
         });
 
-        const unassignedTasks = tasksInGroup.filter(task => !task.assigneeId);
+        const unassignedTasks = tasksInProject.filter(task => !task.assigneeId);
         if (unassignedTasks.length > 0) {
             stats.push({
                 name: 'Không giao',
@@ -109,7 +109,7 @@ export default function DashboardPage() {
         
         return stats.filter(s => s.tasks.pending > 0 || s.tasks['in-progress'] > 0 || s.tasks.completed > 0);
 
-    }, [tasksInGroup, usersInGroup]);
+    }, [tasksInProject, usersInProject]);
 
     if (isLoading || !loggedInUser) {
         return (
@@ -141,32 +141,32 @@ export default function DashboardPage() {
                 <Card className="shadow-lg">
                     <CardHeader>
                         <CardTitle className="text-3xl font-bold text-primary">Bảng điều khiển thống kê</CardTitle>
-                        <CardDescription>Phân tích phân công công việc trong các nhóm của bạn.</CardDescription>
+                        <CardDescription>Phân tích phân công công việc trong các dự án của bạn.</CardDescription>
                          <div className="mt-6 flex items-center gap-3">
-                            <Users className="h-5 w-5 text-muted-foreground"/>
-                            <Select value={selectedGroupId ?? ""} onValueChange={setSelectedGroupId}>
+                            <FolderKanban className="h-5 w-5 text-muted-foreground"/>
+                            <Select value={selectedProjectId ?? ""} onValueChange={setSelectedProjectId}>
                                 <SelectTrigger className="w-full sm:w-[280px]">
-                                    <SelectValue placeholder="Chọn một nhóm..." />
+                                    <SelectValue placeholder="Chọn một dự án..." />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    {manageableGroups.map(group => (
-                                        <SelectItem key={group.id} value={group.id}>{group.name}</SelectItem>
+                                    {manageableProjects.map(project => (
+                                        <SelectItem key={project.id} value={project.id}>{project.name}</SelectItem>
                                     ))}
                                 </SelectContent>
                             </Select>
                         </div>
                     </CardHeader>
                     <CardContent className="space-y-8">
-                       {selectedGroupId && userStats && userStats.length > 0 ? (
+                       {selectedProjectId && userStats && userStats.length > 0 ? (
                             <>
                                 <TaskStats data={userStats} />
                                 <UserStatsTable data={userStats} />
                             </>
                         ) : (
                              <div className="flex flex-col items-center justify-center gap-4 text-center text-muted-foreground py-16">
-                                <Users className="h-12 w-12" />
-                                <h3 className="text-lg font-semibold">{manageableGroups.length > 0 ? "Không có dữ liệu công việc" : "Không có nhóm để hiển thị"}</h3>
-                                <p className="text-sm">{manageableGroups.length > 0 ? "Không có công việc nào được giao trong nhóm này." : (loggedInUser.role === 'manager' ? "Bạn không quản lý nhóm nào." : "Bạn cần được thêm vào một nhóm.")}</p>
+                                <FolderKanban className="h-12 w-12" />
+                                <h3 className="text-lg font-semibold">{manageableProjects.length > 0 ? "Không có dữ liệu công việc" : "Không có dự án để hiển thị"}</h3>
+                                <p className="text-sm">{manageableProjects.length > 0 ? "Không có công việc nào được giao trong dự án này." : (loggedInUser.role === 'manager' ? "Bạn không quản lý dự án nào." : "Bạn cần được thêm vào một dự án.")}</p>
                             </div>
                         )}
                     </CardContent>
@@ -175,6 +175,3 @@ export default function DashboardPage() {
         </main>
     );
 }
-
-    
-

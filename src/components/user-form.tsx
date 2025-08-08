@@ -11,7 +11,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import type { User, Group, Role } from '@/lib/types';
+import type { User, Project, Role } from '@/lib/types';
 import { ScrollArea } from './ui/scroll-area';
 
 // Schemas
@@ -20,8 +20,8 @@ const newUserSchema = z.object({
   email: z.string().email("Email không hợp lệ."),
   password: z.string().min(6, "Mật khẩu phải có ít nhất 6 ký tự."),
   role: z.enum(["admin", "manager", "member"]),
-  groupIds: z.array(z.string()).min(1, "Phải chọn ít nhất một nhóm."),
-  managedGroupIds: z.array(z.string()).optional(),
+  projectIds: z.array(z.string()).min(1, "Phải chọn ít nhất một dự án."),
+  managedProjectIds: z.array(z.string()).optional(),
   avatar: z.string().url().optional(),
 });
 
@@ -29,22 +29,22 @@ const existingUserSchema = z.object({
   name: z.string().min(1, "Tên không được để trống."),
   email: z.string().email("Email không hợp lệ."),
   role: z.enum(["admin", "manager", "member"]),
-  groupIds: z.array(z.string()).min(1, "Phải chọn ít nhất một nhóm."),
-  managedGroupIds: z.array(z.string()).optional(),
+  projectIds: z.array(z.string()).min(1, "Phải chọn ít nhất một dự án."),
+  managedProjectIds: z.array(z.string()).optional(),
   avatar: z.string().url().optional(),
 });
 
 const formSchema = (isNew: boolean) =>
   (isNew ? newUserSchema : existingUserSchema).refine(
     (data) => {
-      if (data.role === 'manager' && (!data.managedGroupIds || data.managedGroupIds.length === 0)) {
+      if (data.role === 'manager' && (!data.managedProjectIds || data.managedProjectIds.length === 0)) {
         return false;
       }
       return true;
     },
     {
-      message: "Quản lý phải được giao ít nhất một nhóm để quản lý.",
-      path: ["managedGroupIds"],
+      message: "Quản lý phải được giao ít nhất một dự án để quản lý.",
+      path: ["managedProjectIds"],
     }
   );
 
@@ -56,7 +56,7 @@ interface UserFormProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   user: User | null;
-  allGroups: Group[];
+  allProjects: Project[];
   loggedInUserRole: Role;
   onUserUpdate: (isNew: boolean, data: Omit<User, 'id'>, id?: string) => void;
 }
@@ -65,7 +65,7 @@ export function UserForm({
   isOpen,
   onOpenChange,
   user,
-  allGroups,
+  allProjects,
   loggedInUserRole,
   onUserUpdate,
 }: UserFormProps) {
@@ -79,8 +79,8 @@ export function UserForm({
       name: '',
       email: '',
       role: 'member',
-      groupIds: [],
-      managedGroupIds: [],
+      projectIds: [],
+      managedProjectIds: [],
       ...(isNewUser ? { password: '' } : {}),
     } as any,
   });
@@ -92,16 +92,16 @@ export function UserForm({
           name: user.name,
           email: user.email,
           role: user.role,
-          groupIds: user.groupIds || [],
-          managedGroupIds: user.managedGroupIds || [],
+          projectIds: user.projectIds || [],
+          managedProjectIds: user.managedProjectIds || [],
         } as any);
       } else {
         form.reset({
           name: '',
           email: '',
           role: 'member',
-          groupIds: [],
-          managedGroupIds: [],
+          projectIds: [],
+          managedProjectIds: [],
           password: '',
         } as any);
       }
@@ -116,8 +116,8 @@ export function UserForm({
       name: data.name,
       email: data.email,
       role: data.role,
-      groupIds: data.groupIds,
-      managedGroupIds: data.role === 'manager' ? data.managedGroupIds : [],
+      projectIds: data.projectIds,
+      managedProjectIds: data.role === 'manager' ? data.managedProjectIds : [],
       avatar: user?.avatar || `https://placehold.co/32x32.png`,
       ...(password ? { password } : {}),
     };
@@ -174,25 +174,25 @@ export function UserForm({
                   </FormItem>
                 )} />
 
-                {/* Group member checkboxes */}
-                <FormField control={form.control} name="groupIds" render={() => (
+                {/* Project member checkboxes */}
+                <FormField control={form.control} name="projectIds" render={() => (
                   <FormItem>
-                    <FormLabel>Là thành viên của Nhóm</FormLabel>
+                    <FormLabel>Là thành viên của Dự án</FormLabel>
                     <div className="space-y-2 rounded-md border p-4 max-h-40 overflow-y-auto">
-                      {allGroups.map((group) => (
-                        <FormField key={group.id} control={form.control} name="groupIds" render={({ field }) => (
+                      {allProjects.map((project) => (
+                        <FormField key={project.id} control={form.control} name="projectIds" render={({ field }) => (
                           <FormItem className="flex flex-row items-start space-x-3 space-y-0">
                             <FormControl>
                               <Checkbox
-                                checked={field.value?.includes(group.id)}
+                                checked={field.value?.includes(project.id)}
                                 onCheckedChange={(checked) =>
                                   checked
-                                    ? field.onChange([...(field.value || []), group.id])
-                                    : field.onChange(field.value?.filter((value) => value !== group.id))
+                                    ? field.onChange([...(field.value || []), project.id])
+                                    : field.onChange(field.value?.filter((value) => value !== project.id))
                                 }
                               />
                             </FormControl>
-                            <FormLabel className="font-normal">{group.name}</FormLabel>
+                            <FormLabel className="font-normal">{project.name}</FormLabel>
                           </FormItem>
                         )} />
                       ))}
@@ -201,26 +201,26 @@ export function UserForm({
                   </FormItem>
                 )} />
 
-                {/* Managed groups (for managers) */}
+                {/* Managed projects (for managers) */}
                 {role === 'manager' && (
-                  <FormField control={form.control} name="managedGroupIds" render={() => (
+                  <FormField control={form.control} name="managedProjectIds" render={() => (
                     <FormItem>
-                      <FormLabel>Quản lý các Nhóm</FormLabel>
+                      <FormLabel>Quản lý các Dự án</FormLabel>
                       <div className="space-y-2 rounded-md border p-4 max-h-40 overflow-y-auto">
-                        {allGroups.map((group) => (
-                          <FormField key={group.id} control={form.control} name="managedGroupIds" render={({ field }) => (
+                        {allProjects.map((project) => (
+                          <FormField key={project.id} control={form.control} name="managedProjectIds" render={({ field }) => (
                             <FormItem className="flex flex-row items-start space-x-3 space-y-0">
                               <FormControl>
                                 <Checkbox
-                                  checked={field.value?.includes(group.id)}
+                                  checked={field.value?.includes(project.id)}
                                   onCheckedChange={(checked) =>
                                     checked
-                                      ? field.onChange([...(field.value || []), group.id])
-                                      : field.onChange(field.value?.filter((value) => value !== group.id))
+                                      ? field.onChange([...(field.value || []), project.id])
+                                      : field.onChange(field.value?.filter((value) => value !== project.id))
                                   }
                                 />
                               </FormControl>
-                              <FormLabel className="font-normal">{group.name}</FormLabel>
+                              <FormLabel className="font-normal">{project.name}</FormLabel>
                             </FormItem>
                           )} />
                         ))}
@@ -241,5 +241,3 @@ export function UserForm({
     </Dialog>
   );
 }
-
-    

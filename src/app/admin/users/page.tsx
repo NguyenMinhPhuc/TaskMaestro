@@ -3,7 +3,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import type { User, Group } from '@/lib/types';
+import type { User, Project } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -24,13 +24,13 @@ export default function UserManagementPage() {
     const router = useRouter();
     const { toast } = useToast();
     const { user: loggedInUser, loading: authLoading } = useAuth();
-    const { users, groups, loading: dataLoading, deleteUser, addUser, editUser } = useData();
+    const { users, projects, loading: dataLoading, deleteUser, addUser, editUser } = useData();
 
     const [isLoading, setIsLoading] = useState(true);
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [editingUser, setEditingUser] = useState<User | null>(null);
     const [deletingUser, setDeletingUser] = useState<User | null>(null);
-    const [filterGroupId, setFilterGroupId] = useState<string>('all');
+    const [filterProjectId, setFilterProjectId] = useState<string>('all');
 
     useEffect(() => {
         setIsLoading(authLoading || dataLoading);
@@ -95,35 +95,35 @@ export default function UserManagementPage() {
         if (loggedInUser.role === 'admin') {
              manageableUsers = users;
         }
-        // A manager can only see users within the groups they manage.
+        // A manager can only see users within the projects they manage.
         else if (loggedInUser.role === 'manager') {
-            const managedGroupIds = loggedInUser.managedGroupIds || [];
-            const managedGroups = groups.filter(g => managedGroupIds.includes(g.id));
+            const managedProjectIds = loggedInUser.managedProjectIds || [];
+            const managedProjects = projects.filter(p => managedProjectIds.includes(p.id));
             const managedUserIds = new Set<string>();
-            managedGroups.forEach(g => {
-                g.userIds.forEach(uid => managedUserIds.add(uid));
+            managedProjects.forEach(p => {
+                p.userIds.forEach(uid => managedUserIds.add(uid));
             });
             // Also include self
             managedUserIds.add(loggedInUser.id);
             manageableUsers = users.filter(u => managedUserIds.has(u.id));
         }
 
-        if (filterGroupId === 'all') {
+        if (filterProjectId === 'all') {
             return manageableUsers;
         }
-        return manageableUsers.filter(user => user.groupIds?.includes(filterGroupId));
-    }, [users, groups, filterGroupId, loggedInUser]);
+        return manageableUsers.filter(user => user.projectIds?.includes(filterProjectId));
+    }, [users, projects, filterProjectId, loggedInUser]);
 
-    const manageableGroupsForFiltering = useMemo(() => {
+    const manageableProjectsForFiltering = useMemo(() => {
         if (!loggedInUser) return [];
-        // Admin can filter by any group
-        if (loggedInUser.role === 'admin') return groups;
-        // A manager can filter by the groups they manage.
+        // Admin can filter by any project
+        if (loggedInUser.role === 'admin') return projects;
+        // A manager can filter by the projects they manage.
         if (loggedInUser.role === 'manager') {
-            return groups.filter(g => loggedInUser.managedGroupIds?.includes(g.id));
+            return projects.filter(p => loggedInUser.managedProjectIds?.includes(p.id));
         }
         return [];
-    }, [groups, loggedInUser]);
+    }, [projects, loggedInUser]);
 
     if (isLoading || !loggedInUser) {
         return (
@@ -170,14 +170,14 @@ export default function UserManagementPage() {
                         </CardHeader>
                         <CardContent>
                             <div className="mb-4">
-                                <Select value={filterGroupId} onValueChange={setFilterGroupId}>
+                                <Select value={filterProjectId} onValueChange={setFilterProjectId}>
                                     <SelectTrigger className="w-full sm:w-[280px]">
-                                        <SelectValue placeholder="Lọc theo nhóm..." />
+                                        <SelectValue placeholder="Lọc theo dự án..." />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="all">Tất cả các nhóm có thể quản lý</SelectItem>
-                                        {manageableGroupsForFiltering.map(group => (
-                                            <SelectItem key={group.id} value={group.id}>{group.name}</SelectItem>
+                                        <SelectItem value="all">Tất cả các dự án có thể quản lý</SelectItem>
+                                        {manageableProjectsForFiltering.map(project => (
+                                            <SelectItem key={project.id} value={project.id}>{project.name}</SelectItem>
                                         ))}
                                     </SelectContent>
                                 </Select>
@@ -188,7 +188,7 @@ export default function UserManagementPage() {
                                         <TableRow>
                                             <TableHead>Người dùng</TableHead>
                                             <TableHead>Vai trò</TableHead>
-                                            <TableHead className="hidden md:table-cell">Nhóm</TableHead>
+                                            <TableHead className="hidden md:table-cell">Dự án</TableHead>
                                             <TableHead><span className="sr-only">Hành động</span></TableHead>
                                         </TableRow>
                                     </TableHeader>
@@ -211,9 +211,9 @@ export default function UserManagementPage() {
                                                     <TableCell><Badge variant="secondary" className="capitalize">{user.role}</Badge></TableCell>
                                                     <TableCell className="hidden md:table-cell">
                                                         <div className="flex flex-wrap gap-1">
-                                                            {user.groupIds.map(gid => {
-                                                                const group = groups.find(g => g.id === gid);
-                                                                return group ? <Badge key={gid} variant="outline">{group.name}</Badge> : null;
+                                                            {user.projectIds.map(pid => {
+                                                                const project = projects.find(p => p.id === pid);
+                                                                return project ? <Badge key={pid} variant="outline">{project.name}</Badge> : null;
                                                             })}
                                                         </div>
                                                     </TableCell>
@@ -264,7 +264,7 @@ export default function UserManagementPage() {
                 isOpen={isFormOpen}
                 onOpenChange={setIsFormOpen}
                 user={editingUser}
-                allGroups={groups}
+                allProjects={projects}
                 loggedInUserRole={loggedInUser.role}
                 onUserUpdate={handleUserUpdate}
             />
@@ -288,5 +288,3 @@ export default function UserManagementPage() {
         </>
     );
 }
-
-    

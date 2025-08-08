@@ -3,7 +3,7 @@
 
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import type { Task, User, Group, Status } from "@/lib/types";
+import type { Task, User, Project, Status } from "@/lib/types";
 import { TaskList } from "@/components/task-list";
 import { TaskForm } from "@/components/task-form";
 import { TaskFilters, type FilterState } from "@/components/task-filters";
@@ -12,17 +12,17 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { BarChart2, Users, LogOut, UserCog } from 'lucide-react';
+import { BarChart2, FolderKanban, LogOut, UserCog } from 'lucide-react';
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { useAuth } from "@/hooks/use-auth";
 import { useData } from "@/hooks/use-data";
 
 export default function Home() {
   const { user: loggedInUser, signOut, loading: authLoading } = useAuth();
-  const { tasks, users, groups, loading: dataLoading, addTask, editTask, deleteTask, listenToTasks, addCommentToTask } = useData();
+  const { tasks, users, projects, loading: dataLoading, addTask, editTask, deleteTask, listenToTasks, addCommentToTask } = useData();
   const router = useRouter();
   
-  const [activeGroupId, setActiveGroupId] = useState<string | null>(null);
+  const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   const [filters, setFilters] = useState<FilterState>({
@@ -42,37 +42,37 @@ export default function Home() {
   }, [loggedInUser, isLoading, router]);
 
 
-  const userGroups = useMemo(() => {
+  const userProjects = useMemo(() => {
     if (!loggedInUser) return [];
-    if (loggedInUser.role === 'admin') return groups;
+    if (loggedInUser.role === 'admin') return projects;
     if (loggedInUser.role === 'manager') {
-        const visibleGroupIds = [...(loggedInUser.managedGroupIds || []), ...(loggedInUser.groupIds || [])].filter((id, index, self) => self.indexOf(id) === index);
-        return groups.filter(g => visibleGroupIds.includes(g.id));
+        const visibleProjectIds = [...(loggedInUser.managedProjectIds || []), ...(loggedInUser.projectIds || [])].filter((id, index, self) => self.indexOf(id) === index);
+        return projects.filter(p => visibleProjectIds.includes(p.id));
     }
     // member
-    return groups.filter(g => loggedInUser.groupIds.includes(g.id));
-  }, [groups, loggedInUser]);
+    return projects.filter(p => loggedInUser.projectIds.includes(p.id));
+  }, [projects, loggedInUser]);
   
 
   useEffect(() => {
-    if (userGroups.length > 0 && !activeGroupId) {
-        const storedActiveGroupId = localStorage.getItem(`activeGroupId_${loggedInUser?.id}`);
-        if (storedActiveGroupId && userGroups.some(g => g.id === storedActiveGroupId)) {
-            setActiveGroupId(storedActiveGroupId);
-        } else if (userGroups.length > 0) {
-            setActiveGroupId(userGroups[0].id);
+    if (userProjects.length > 0 && !activeProjectId) {
+        const storedActiveProjectId = localStorage.getItem(`activeProjectId_${loggedInUser?.id}`);
+        if (storedActiveProjectId && userProjects.some(p => p.id === storedActiveProjectId)) {
+            setActiveProjectId(storedActiveProjectId);
+        } else if (userProjects.length > 0) {
+            setActiveProjectId(userProjects[0].id);
         }
     }
-  }, [userGroups, activeGroupId, loggedInUser?.id]);
+  }, [userProjects, activeProjectId, loggedInUser?.id]);
 
-  // Persist active group ID and listen to tasks for that group
+  // Persist active project ID and listen to tasks for that project
   useEffect(() => {
-    if (activeGroupId && loggedInUser) {
-      localStorage.setItem(`activeGroupId_${loggedInUser.id}`, activeGroupId);
-      const unsubscribe = listenToTasks(activeGroupId);
+    if (activeProjectId && loggedInUser) {
+      localStorage.setItem(`activeProjectId_${loggedInUser.id}`, activeProjectId);
+      const unsubscribe = listenToTasks(activeProjectId);
       return () => unsubscribe();
     }
-  }, [activeGroupId, loggedInUser, listenToTasks]);
+  }, [activeProjectId, loggedInUser, listenToTasks]);
 
   const handleLogout = async () => {
     await signOut();
@@ -88,24 +88,24 @@ export default function Home() {
 
 
   const filteredTasks = useMemo(() => {
-    if (!activeGroupId || !loggedInUser) return [];
+    if (!activeProjectId || !loggedInUser) return [];
     
-    let tasksForGroup = tasks.filter(task => task.groupId === activeGroupId);
+    let tasksForProject = tasks.filter(task => task.projectId === activeProjectId);
 
     // Filter tasks based on role
     if(loggedInUser.role === 'member') {
-        tasksForGroup = tasksForGroup.filter(task => task.assigneeId === loggedInUser.id);
+        tasksForProject = tasksForProject.filter(task => task.assigneeId === loggedInUser.id);
     }
-    // Admins and Managers see all tasks in the group
+    // Admins and Managers see all tasks in the project
 
-    return tasksForGroup.filter(task => {
+    return tasksForProject.filter(task => {
       const keywordMatch = task.text
         .toLowerCase()
         .includes(filters.keyword.toLowerCase());
       const statusMatch = filters.status === "all" || filters.status === task.status;
       return keywordMatch && statusMatch;
     });
-  }, [tasks, filters, activeGroupId, loggedInUser]);
+  }, [tasks, filters, activeProjectId, loggedInUser]);
 
   
   if (isLoading || !loggedInUser) {
@@ -151,11 +151,11 @@ export default function Home() {
                             </Button>
                         </Link>
                     )}
-                    {activeGroupId && (
+                    {activeProjectId && (
                         <TaskForm 
                             allUsersMap={allUsersMap}
-                            allGroups={groups}
-                            groupId={activeGroupId} 
+                            allProjects={projects}
+                            projectId={activeProjectId} 
                             loggedInUser={loggedInUser}
                             onTaskCreate={addTask}
                         />
@@ -165,16 +165,16 @@ export default function Home() {
                     </Button>
                 </div>
             </div>
-            {userGroups.length > 0 && (
+            {userProjects.length > 0 && (
                 <div className="mt-6 flex items-center gap-3">
-                    <Users className="h-5 w-5 text-muted-foreground"/>
-                    <Select value={activeGroupId ?? ""} onValueChange={setActiveGroupId}>
+                    <FolderKanban className="h-5 w-5 text-muted-foreground"/>
+                    <Select value={activeProjectId ?? ""} onValueChange={setActiveProjectId}>
                         <SelectTrigger className="w-full sm:w-[280px]">
-                            <SelectValue placeholder="Chọn một nhóm..." />
+                            <SelectValue placeholder="Chọn một dự án..." />
                         </SelectTrigger>
                         <SelectContent>
-                            {userGroups.map(group => (
-                                <SelectItem key={group.id} value={group.id}>{group.name}</SelectItem>
+                            {userProjects.map(project => (
+                                <SelectItem key={project.id} value={project.id}>{project.name}</SelectItem>
                             ))}
                         </SelectContent>
                     </Select>
@@ -182,7 +182,7 @@ export default function Home() {
             )}
           </CardHeader>
           <CardContent>
-             {activeGroupId ? (
+             {activeProjectId ? (
               <div className="space-y-6">
                 <TaskFilters onFilterChange={setFilters} />
                 <TaskList
@@ -198,9 +198,9 @@ export default function Home() {
               </div>
             ) : (
                  <div className="flex flex-col items-center justify-center gap-4 text-center text-muted-foreground py-16">
-                    <Users className="h-12 w-12" />
-                    <h3 className="text-lg font-semibold">Không có nhóm nào được hiển thị</h3>
-                    <p className="text-sm">Bạn có thể không phải là thành viên của nhóm nào, hoặc cần chọn một nhóm để xem.</p>
+                    <FolderKanban className="h-12 w-12" />
+                    <h3 className="text-lg font-semibold">Không có dự án nào được hiển thị</h3>
+                    <p className="text-sm">Bạn có thể không phải là thành viên của dự án nào, hoặc cần chọn một dự án để xem.</p>
                 </div>
             )}
           </CardContent>

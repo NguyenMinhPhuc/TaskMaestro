@@ -20,11 +20,11 @@ export interface User {
   avatar: string;
   // Password is now handled by Firebase Auth and not stored in the user document.
   role: Role;
-  managedGroupIds?: string[]; // For managers
-  groupIds: string[]; // For all users to know which groups they belong to
+  managedProjectIds?: string[]; // For managers
+  projectIds: string[]; // For all users to know which projects they belong to
 }
 
-export interface Group {
+export interface Project {
   id: string;
   name:string;
   userIds: string[];
@@ -37,7 +37,7 @@ export interface Task {
   dueDate: string | null;
   status: Status;
   assigneeId?: string | null;
-  groupId: string;
+  projectId: string;
   creatorId: string;
   createdAt: string; // ISO string
   comments: Comment[];

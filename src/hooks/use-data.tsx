@@ -2,8 +2,8 @@
 "use client";
 
 import { useState, useEffect, createContext, useContext, ReactNode, useCallback } from 'react';
-import type { User, Group, Task, Comment } from '@/lib/types';
-import { initialUsers, initialGroups } from '@/lib/data';
+import type { User, Project, Task, Comment } from '@/lib/types';
+import { initialUsers, initialProjects } from '@/lib/data';
 import { v4 as uuidv4 } from 'uuid';
 import { db, auth } from '@/lib/firebase';
 import { 
@@ -30,7 +30,7 @@ const demoUsers = initialUsers.map(u => ({ email: `${u.username}@example.com`, .
 
 interface DataContextType {
     users: User[];
-    groups: Group[];
+    projects: Project[];
     tasks: Task[];
     demoUsers: User[];
     loading: boolean;
@@ -47,14 +47,14 @@ interface DataContextType {
     editTask: (taskId: string, taskData: Partial<Omit<Task, 'id'| 'createdAt' | 'comments'>>) => Promise<void>;
     deleteTask: (taskId: string) => Promise<void>;
     addCommentToTask: (taskId: string, commentData: Omit<Comment, 'id' | 'createdAt'>) => Promise<void>;
-    listenToTasks: (groupId: string) => () => void;
+    listenToTasks: (projectId: string) => () => void;
 }
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
 
 export function DataProvider({ children }: { children: ReactNode }) {
     const [users, setUsers] = useState<User[]>([]);
-    const [groups, setGroups] = useState<Group[]>([]);
+    const [projects, setProjects] = useState<Project[]>([]);
     const [tasks, setTasks] = useState<Task[]>([]);
     const [loading, setLoading] = useState(true);
 
@@ -62,10 +62,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
         setLoading(true);
 
         const usersQuery = collection(db, "users");
-        const groupsQuery = collection(db, "groups");
+        const projectsQuery = collection(db, "projects");
         
         let initialLoads = 0;
-        const requiredLoads = 2; // users and groups
+        const requiredLoads = 2; // users and projects
 
         const checkLoadingDone = () => {
             initialLoads++;
@@ -83,18 +83,18 @@ export function DataProvider({ children }: { children: ReactNode }) {
             if (initialLoads < requiredLoads) checkLoadingDone();
         });
 
-        const unsubscribeGroups = onSnapshot(groupsQuery, (snapshot) => {
-            const groupsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Group));
-            setGroups(groupsData);
+        const unsubscribeProjects = onSnapshot(projectsQuery, (snapshot) => {
+            const projectsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Project));
+            setProjects(projectsData);
             if (initialLoads < requiredLoads) checkLoadingDone();
         }, (error) => {
-            console.error("Error fetching groups:", error);
+            console.error("Error fetching projects:", error);
             if (initialLoads < requiredLoads) checkLoadingDone();
         });
 
         return () => {
             unsubscribeUsers();
-            unsubscribeGroups();
+            unsubscribeProjects();
         };
     }, []);
 
@@ -108,8 +108,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
         fetchData();
     }, [fetchData]);
 
-    const listenToTasks = useCallback((groupId: string) => {
-        const tasksQuery = query(collection(db, "tasks"), where("groupId", "==", groupId));
+    const listenToTasks = useCallback((projectId: string) => {
+        const tasksQuery = query(collection(db, "tasks"), where("projectId", "==", projectId));
 
         const unsubscribeTasks = onSnapshot(tasksQuery, (snapshot) => {
             const tasksData = snapshot.docs.map(doc => {
@@ -127,7 +127,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
             });
             setTasks(tasksData);
         }, (error) => {
-            console.error(`Error fetching tasks for group ${groupId}:`, error);
+            console.error(`Error fetching tasks for project ${projectId}:`, error);
         });
 
         return unsubscribeTasks;
@@ -162,7 +162,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
                 const finalUserData = {
                     ...userDataForFirestore,
                     id: firebaseUid, // Ensure ID is set
-                    managedGroupIds: user.managedGroupIds || [],
+                    managedProjectIds: user.managedProjectIds || [],
                 };
                 
                 batch.set(userDocRef, finalUserData);
@@ -190,16 +190,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
             }
         }
         
-        // Seed groups and correctly map userIds
-        initialGroups.forEach(group => {
-            const groupDocRef = doc(db, "groups", group.id);
-            // Map usernames to the newly created UIDs for the group's user list
-            const userIdsForGroup = initialUsers
-                .filter(u => u.groupIds.includes(group.id))
+        // Seed projects and correctly map userIds
+        initialProjects.forEach(project => {
+            const projectDocRef = doc(db, "projects", project.id);
+            // Map usernames to the newly created UIDs for the project's user list
+            const userIdsForProject = initialUsers
+                .filter(u => u.projectIds.includes(project.id))
                 .map(u => seededUserIds[u.username])
                 .filter(Boolean); // Filter out any undefineds if a user failed to create
 
-            batch.set(groupDocRef, { ...group, userIds: userIdsForGroup });
+            batch.set(projectDocRef, { ...project, userIds: userIdsForProject });
         });
 
         try {
@@ -237,18 +237,18 @@ export function DataProvider({ children }: { children: ReactNode }) {
             const finalUserData = {
                 ...userDataForFirestore,
                 id: firebaseUid, // Ensure ID is the UID from Auth
-                managedGroupIds: userData.role === 'manager' ? userData.managedGroupIds : [],
+                managedProjectIds: userData.role === 'manager' ? userData.managedProjectIds : [],
             };
 
-            // 3. Create user document in Firestore and update groups in a batch
+            // 3. Create user document in Firestore and update projects in a batch
             const batch = writeBatch(db);
             const userDocRef = doc(db, "users", firebaseUid);
             batch.set(userDocRef, finalUserData);
 
-            // Update groups
-            userData.groupIds.forEach(groupId => {
-                const groupDocRef = doc(db, "groups", groupId);
-                batch.update(groupDocRef, { userIds: arrayUnion(firebaseUid) });
+            // Update projects
+            userData.projectIds.forEach(projectId => {
+                const projectDocRef = doc(db, "projects", projectId);
+                batch.update(projectDocRef, { userIds: arrayUnion(firebaseUid) });
             });
 
             await batch.commit();
@@ -277,21 +277,21 @@ export function DataProvider({ children }: { children: ReactNode }) {
         // Update the user document
         await updateDoc(userDocRef, userData);
         
-        // Update group memberships if they've changed
+        // Update project memberships if they've changed
         const batch = writeBatch(db);
-        const originalGroupIds = new Set(originalUser.groupIds || []);
-        const newGroupIds = new Set(userData.groupIds || []);
+        const originalProjectIds = new Set(originalUser.projectIds || []);
+        const newProjectIds = new Set(userData.projectIds || []);
 
-        groups.forEach(group => {
-            const wasMember = originalGroupIds.has(group.id);
-            const isMember = newGroupIds.has(group.id);
-            const groupDocRef = doc(db, "groups", group.id);
+        projects.forEach(project => {
+            const wasMember = originalProjectIds.has(project.id);
+            const isMember = newProjectIds.has(project.id);
+            const projectDocRef = doc(db, "projects", project.id);
 
             if (wasMember && !isMember) {
-                 batch.update(groupDocRef, { userIds: arrayRemove(userId) });
+                 batch.update(projectDocRef, { userIds: arrayRemove(userId) });
             }
             if (!wasMember && isMember) {
-                 batch.update(groupDocRef, { userIds: arrayUnion(userId) });
+                 batch.update(projectDocRef, { userIds: arrayUnion(userId) });
             }
         });
         await batch.commit();
@@ -306,12 +306,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
         // Delete user from Firestore
         await deleteDoc(doc(db, "users", userId));
 
-        // Remove user from all groups they were a member of
+        // Remove user from all projects they were a member of
         const batch = writeBatch(db);
-        groups.forEach(group => {
-            if (group.userIds.includes(userId)) {
-                const groupDocRef = doc(db, "groups", group.id);
-                batch.update(groupDocRef, { userIds: arrayRemove(userId) });
+        projects.forEach(project => {
+            if (project.userIds.includes(userId)) {
+                const projectDocRef = doc(db, "projects", project.id);
+                batch.update(projectDocRef, { userIds: arrayRemove(userId) });
             }
         });
         await batch.commit();
@@ -371,7 +371,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
     const value = { 
         users, 
-        groups, 
+        projects, 
         tasks,
         demoUsers, 
         loading, 

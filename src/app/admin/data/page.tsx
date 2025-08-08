@@ -14,7 +14,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 export default function DataViewerPage() {
     const router = useRouter();
     const { user, loading: authLoading } = useAuth();
-    const { users, groups, tasks, loading: dataLoading, refreshData } = useData();
+    const { users, projects, tasks, loading: dataLoading, refreshData } = useData();
     const [isLoading, setIsLoading] = useState(true);
     
     useEffect(() => {
@@ -67,9 +67,9 @@ export default function DataViewerPage() {
                                     </pre>
                                 </div>
                                  <div>
-                                    <h3 className="text-xl font-semibold mb-2">Nhóm ({groups.length || 0})</h3>
+                                    <h3 className="text-xl font-semibold mb-2">Dự án ({projects.length || 0})</h3>
                                     <pre className="p-4 rounded-md bg-muted text-muted-foreground text-sm overflow-x-auto h-96">
-                                        {JSON.stringify(groups, null, 2)}
+                                        {JSON.stringify(projects, null, 2)}
                                     </pre>
                                 </div>
                                 <div>
