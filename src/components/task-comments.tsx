@@ -68,13 +68,13 @@ export function TaskComments({ taskId, comments, loggedInUser, onCommentSubmit }
                                     )}
                                     <div className={cn(
                                         "flex-grow-0 max-w-[80%] rounded-md px-3 py-2",
-                                        isOwnComment ? "bg-accent text-accent-foreground" : "bg-secondary"
+                                        isOwnComment ? "bg-accent text-accent-foreground" : "bg-secondary text-secondary-foreground"
                                     )}>
                                         <div className={cn(
                                             "flex items-center gap-4",
                                             isOwnComment && "justify-end"
                                         )}>
-                                            <p className="text-xs text-muted-foreground/80">
+                                            <p className="text-xs opacity-80">
                                                 {formatDistanceToNow(new Date(comment.createdAt), { addSuffix: true, locale: vi })}
                                             </p>
                                         </div>
@@ -133,3 +133,4 @@ export function TaskComments({ taskId, comments, loggedInUser, onCommentSubmit }
         </div>
     );
 }
+
