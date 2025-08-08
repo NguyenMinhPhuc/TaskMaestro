@@ -86,11 +86,11 @@ export default function Home() {
     
     let tasksForProject = tasks.filter(task => task.projectId === activeProjectId);
 
-    // Filter tasks based on role
+    // If the user is a member, they only see tasks assigned to them.
+    // Admins and Managers see all tasks in their accessible projects.
     if(loggedInUser.role === 'member') {
         tasksForProject = tasksForProject.filter(task => task.assigneeId === loggedInUser.id);
     }
-    // Admins and Managers see all tasks in the project
 
     return tasksForProject.filter(task => {
       const keywordMatch = task.text
