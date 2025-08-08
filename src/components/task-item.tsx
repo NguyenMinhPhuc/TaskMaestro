@@ -42,16 +42,16 @@ export function TaskItem({ task, assignees, canModify, onStatusChange, onDelete,
     try {
       onStatusChange(status);
     } catch {
-      toast({ title: "Error", description: "Failed to update task status.", variant: "destructive" });
+      toast({ title: "Lỗi", description: "Không thể cập nhật trạng thái công việc.", variant: "destructive" });
     }
   };
 
   const handleDelete = () => {
     try {
       onDelete();
-      toast({ title: "Success", description: "Task deleted successfully." });
+      toast({ title: "Thành công", description: "Công việc đã được xóa." });
     } catch {
-      toast({ title: "Error", description: "Failed to delete task.", variant: "destructive" });
+      toast({ title: "Lỗi", description: "Không thể xóa công việc.", variant: "destructive" });
     }
   };
 
@@ -64,7 +64,7 @@ export function TaskItem({ task, assignees, canModify, onStatusChange, onDelete,
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" className={cn("h-6 w-6", statusConfig[task.status].color)}>
               <CurrentStatusIcon className={cn("h-5 w-5", task.status === "in-progress" && "animate-spin")} />
-              <span className="sr-only">Change status</span>
+              <span className="sr-only">Đổi trạng thái</span>
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
@@ -91,6 +91,20 @@ export function TaskItem({ task, assignees, canModify, onStatusChange, onDelete,
                 >
                     {task.text}
                 </p>
+                 {task.description && (
+                  <TooltipProvider delayDuration={100}>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                         <p className="text-sm text-muted-foreground mt-1 truncate max-w-xs sm:max-w-sm md:max-w-md">
+                           {task.description}
+                         </p>
+                      </TooltipTrigger>
+                      <TooltipContent className="max-w-xs sm:max-w-sm md:max-w-md">
+                        <p className="whitespace-pre-wrap">{task.description}</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                )}
                 {task.dueDate && (
                     <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-1">
                     <Calendar className="h-3.5 w-3.5" />
@@ -159,24 +173,42 @@ export function TaskItem({ task, assignees, canModify, onStatusChange, onDelete,
 
           {canModify && (
             <div className="flex items-center opacity-0 group-hover:opacity-100 transition-opacity">
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 text-muted-foreground hover:bg-blue-500/10 hover:text-blue-600"
-                    onClick={onEdit}
-                    aria-label={`Edit task "${task.text}"`}
-                >
-                    <Edit className="h-4 w-4" />
-                </Button>
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                    onClick={handleDelete}
-                    aria-label={`Delete task "${task.text}"`}
-                >
-                    <Trash2 className="h-4 w-4" />
-                </Button>
+                <TooltipProvider>
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 text-muted-foreground hover:bg-blue-500/10 hover:text-blue-600"
+                                onClick={onEdit}
+                                aria-label={`Chỉnh sửa công việc "${task.text}"`}
+                            >
+                                <Edit className="h-4 w-4" />
+                            </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                            <p>Chỉnh sửa công việc</p>
+                        </TooltipContent>
+                    </Tooltip>
+                </TooltipProvider>
+                 <TooltipProvider>
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                                onClick={handleDelete}
+                                aria-label={`Xóa công việc "${task.text}"`}
+                            >
+                                <Trash2 className="h-4 w-4" />
+                            </Button>
+                        </TooltipTrigger>
+                         <TooltipContent>
+                            <p>Xóa công việc</p>
+                        </TooltipContent>
+                    </Tooltip>
+                </TooltipProvider>
             </div>
           )}
         </div>

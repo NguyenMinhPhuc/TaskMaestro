@@ -347,6 +347,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const addTask = async (taskData: Omit<Task, 'id' | 'createdAt' | 'comments'>) => {
         const newTask = {
             ...taskData,
+            description: taskData.description || "",
             dueDate: taskData.dueDate ? Timestamp.fromDate(new Date(taskData.dueDate)) : null,
             createdAt: Timestamp.now(),
             comments: [],

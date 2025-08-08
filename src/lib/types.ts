@@ -33,6 +33,7 @@ export interface Project {
 export interface Task {
   id: string;
   text: string;
+  description?: string; // Optional detailed description
   priority: Priority;
   dueDate: string | null;
   status: Status;
