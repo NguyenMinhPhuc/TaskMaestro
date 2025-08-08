@@ -4,9 +4,10 @@ import next from '@genkit-ai/next';
 
 export const ai = genkit({
   plugins: [
-    next({
-      plugins: [googleAI({apiKey: process.env.GEMINI_API_KEY})],
-    }),
+    googleAI({apiKey: process.env.GEMINI_API_KEY}),
+    next(),
   ],
   model: 'googleai/gemini-2.0-flash',
+  logLevel: 'debug',
+  enableTracingAndMetrics: true,
 });
