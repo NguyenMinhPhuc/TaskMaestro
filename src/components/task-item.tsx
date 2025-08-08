@@ -1,6 +1,7 @@
+
 "use client";
 
-import type { Task, Priority, User, Status } from "@/lib/types";
+import type { Task, Priority, User, Status, Role } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Trash2, Calendar, User as UserIcon, CheckCircle, CircleDashed, Loader, MessageSquare } from "lucide-react";

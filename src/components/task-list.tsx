@@ -13,14 +13,12 @@ import { TaskComments } from "./task-comments";
 interface TaskListProps {
   tasks: Task[];
   users: Record<string, User>;
-  canDelete: boolean;
   onTaskStatusChange: (taskId: string, status: Status) => void;
   onTaskDelete: (taskId: string) => void;
 }
 
-export function TaskList({ tasks, users, canDelete, onTaskStatusChange, onTaskDelete }: TaskListProps) {
+export function TaskList({ tasks, users, onTaskStatusChange, onTaskDelete }: TaskListProps) {
   const { user: loggedInUser } = useAuth();
-  const { addCommentToTask } = useData();
 
   if (!loggedInUser) return null;
 
@@ -33,6 +31,8 @@ export function TaskList({ tasks, users, canDelete, onTaskStatusChange, onTaskDe
       </div>
     );
   }
+  
+  const canDelete = loggedInUser.role === 'admin' || loggedInUser.role === 'manager';
 
   return (
      <Accordion type="single" collapsible className="w-full space-y-3">

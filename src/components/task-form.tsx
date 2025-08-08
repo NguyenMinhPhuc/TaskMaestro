@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -49,14 +49,16 @@ type TaskFormValues = z.infer<typeof formSchema>;
 interface TaskFormProps {
   users: User[];
   groupId: string;
-  creatorId: string;
+  loggedInUser: User;
   onTaskCreate: (task: Omit<Task, 'id' | 'createdAt' | 'comments'>) => Promise<void>;
 }
 
-export function TaskForm({ users, groupId, creatorId, onTaskCreate }: TaskFormProps) {
+export function TaskForm({ users, groupId, loggedInUser, onTaskCreate }: TaskFormProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isSuggesting, setIsSuggesting] = useState(false);
   const { toast } = useToast();
+
+  const isMember = loggedInUser.role === 'member';
 
   const form = useForm<TaskFormValues>({
     resolver: zodResolver(formSchema),
@@ -64,9 +66,15 @@ export function TaskForm({ users, groupId, creatorId, onTaskCreate }: TaskFormPr
       text: "",
       priority: "medium",
       dueDate: null,
-      assigneeId: null,
+      assigneeId: isMember ? loggedInUser.id : null,
     },
   });
+
+   useEffect(() => {
+    if (isMember) {
+      form.setValue('assigneeId', loggedInUser.id);
+    }
+  }, [isMember, loggedInUser.id, form]);
 
   const handleSuggestDueDate = async () => {
     const taskDescription = form.getValues("text");
@@ -108,7 +116,7 @@ export function TaskForm({ users, groupId, creatorId, onTaskCreate }: TaskFormPr
             assigneeId: assignee,
             priority: data.priority as "low" | "medium" | "high", 
             groupId, 
-            creatorId,
+            creatorId: loggedInUser.id,
             status: 'pending',
         };
         await onTaskCreate(newTask);
@@ -222,22 +230,31 @@ export function TaskForm({ users, groupId, creatorId, onTaskCreate }: TaskFormPr
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Giao cho</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value ?? undefined}>
+                    <Select onValueChange={field.onChange} value={field.value ?? undefined} disabled={isMember}>
                       <FormControl>
                         <SelectTrigger>
                            <SelectValue placeholder="Chọn một thành viên trong nhóm" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="null">Không giao</SelectItem>
-                        {users.map((user) => (
-                          <SelectItem key={user.id} value={user.id}>
-                            <div className="flex items-center gap-2">
-                              <img src={user.avatar} alt={user.name} className="w-5 h-5 rounded-full" />
-                              <span>{user.name}</span>
-                            </div>
-                          </SelectItem>
-                        ))}
+                        {!isMember && <SelectItem value="null">Không giao</SelectItem>}
+                        {isMember ? (
+                            <SelectItem key={loggedInUser.id} value={loggedInUser.id}>
+                               <div className="flex items-center gap-2">
+                                <img src={loggedInUser.avatar} alt={loggedInUser.name} className="w-5 h-5 rounded-full" />
+                                <span>{loggedInUser.name}</span>
+                               </div>
+                            </SelectItem>
+                        ) : (
+                            users.map((user) => (
+                                <SelectItem key={user.id} value={user.id}>
+                                    <div className="flex items-center gap-2">
+                                    <img src={user.avatar} alt={user.name} className="w-5 h-5 rounded-full" />
+                                    <span>{user.name}</span>
+                                    </div>
+                                </SelectItem>
+                            ))
+                        )}
                       </SelectContent>
                     </Select>
                     <FormMessage />

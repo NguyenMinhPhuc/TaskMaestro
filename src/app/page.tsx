@@ -101,7 +101,7 @@ export default function Home() {
 
     // Filter tasks based on role
     if(loggedInUser.role === 'member') {
-        tasksForGroup = tasksForGroup.filter(task => task.assigneeId === loggedInUser.id || !task.assigneeId);
+        tasksForGroup = tasksForGroup.filter(task => task.assigneeId === loggedInUser.id);
     }
     // Admins and Managers see all tasks in the group
 
@@ -162,7 +162,7 @@ export default function Home() {
                         <TaskForm 
                             users={usersInActiveGroup} 
                             groupId={activeGroupId} 
-                            creatorId={loggedInUser.id}
+                            loggedInUser={loggedInUser}
                             onTaskCreate={addTask}
                         />
                     )}
@@ -194,7 +194,6 @@ export default function Home() {
                 <TaskList
                   tasks={filteredTasks}
                   users={allUsersMap}
-                  canDelete={loggedInUser.role !== 'member'}
                   onTaskStatusChange={(taskId, status) => {
                       const task = tasks.find(t => t.id === taskId);
                       if (task) editTask(taskId, { status });
