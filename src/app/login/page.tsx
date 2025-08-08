@@ -11,8 +11,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { LogIn, Users } from 'lucide-react';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { LogIn } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import { useData } from '@/hooks/use-data';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -24,62 +23,12 @@ const formSchema = z.object({
 
 type LoginFormValues = z.infer<typeof formSchema>;
 
-const DemoAccounts = ({ onSelect, onSeed, isSeeding }: { onSelect: (email: string) => void, onSeed: () => void, isSeeding: boolean }) => {
-    const { demoUsers, dataLoading } = useData();
-    
-    // This derived state will be false until data is loaded and demo users are confirmed to exist.
-    const hasDemoUsers = !dataLoading && demoUsers.some(u => u.email.endsWith('@example.com'));
-
-    if (dataLoading) {
-        return (
-            <Alert>
-                <Users className="h-4 w-4" />
-                <AlertTitle>Đang tải tài khoản Demo...</AlertTitle>
-                <AlertDescription>
-                     <div className="space-y-2 mt-2">
-                        <Skeleton className="h-4 w-4/5" />
-                        <Skeleton className="h-4 w-full" />
-                    </div>
-                </AlertDescription>
-            </Alert>
-        );
-    }
-
-    return (
-        <Alert>
-            <Users className="h-4 w-4" />
-            <AlertTitle>Tài khoản Demo</AlertTitle>
-            <AlertDescription>
-                {hasDemoUsers ? (
-                     <>
-                        <p className="mb-2">Mật khẩu cho tất cả tài khoản là: <strong>password</strong></p>
-                        <ul className="list-disc pl-5 space-y-1">
-                            {demoUsers.filter(u => u.email.endsWith('@example.com')).map(user => (
-                                <li key={user.username}>
-                                <button onClick={() => onSelect(user.email)} className="underline hover:text-primary">
-                                    {user.email}
-                                </button>
-                                <span className="text-muted-foreground ml-2 capitalize">({user.role})</span>
-                                </li>
-                            ))}
-                        </ul>
-                    </>
-                ) : (
-                    <p className="text-sm text-muted-foreground">Không tìm thấy dữ liệu mẫu.</p>
-                )}
-                <Button onClick={onSeed} size="sm" variant="link" className="mt-2 p-0 h-auto" disabled={isSeeding}>
-                    {isSeeding ? 'Đang tạo dữ liệu...' : 'Không thấy tài khoản? Nhấn vào đây để tạo dữ liệu mẫu.'}
-                </Button>
-            </AlertDescription>
-        </Alert>
-    );
-}
 
 export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
   const { authLoading, signIn } = useAuth();
-  const { loggedInUser, seedData, isSeeding, dataLoading } = useData();
+  const { loggedInUser, dataLoading } = useData();
   const [isSigningIn, setIsSigningIn] = useState(false);
   
   useEffect(() => {
@@ -98,27 +47,6 @@ export default function LoginPage() {
     },
   });
 
-  const handleSelectUser = (email: string) => {
-    form.setValue("email", email);
-    form.setValue("password", "password");
-  };
-
-  const handleSeedData = async () => {
-    try {
-      await seedData();
-      toast({
-        title: "Thành công",
-        description: "Dữ liệu mẫu đã được tạo. Vui lòng thử đăng nhập.",
-      });
-    } catch (error: any) {
-        toast({
-            title: "Lỗi",
-            description: error.message || "Không thể tạo dữ liệu mẫu.",
-            variant: "destructive"
-        });
-    }
-  }
-
   const onSubmit = async (data: LoginFormValues) => {
     setIsSigningIn(true);
     try {
@@ -127,7 +55,7 @@ export default function LoginPage() {
         title: "Đăng nhập thành công!",
         description: `Chào mừng trở lại.`,
       });
-      // The useEffect will handle the redirect
+      router.replace('/');
     } catch (error: any) {
       toast({
         title: "Đăng nhập thất bại",
@@ -202,15 +130,13 @@ export default function LoginPage() {
                         />
                     </CardContent>
                     <CardFooter>
-                    <Button type="submit" className="w-full" disabled={isSigningIn || isSeeding}>
+                    <Button type="submit" className="w-full" disabled={isSigningIn}>
                         {isSigningIn ? "Đang đăng nhập..." : "Đăng nhập"}
                     </Button>
                     </CardFooter>
                 </form>
             </Form>
         </Card>
-
-        <DemoAccounts onSelect={handleSelectUser} onSeed={handleSeedData} isSeeding={isSeeding} />
       </div>
     </main>
   );

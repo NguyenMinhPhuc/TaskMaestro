@@ -27,17 +27,12 @@ import {
 } from 'firebase/firestore';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 
-const demoUsers = initialUsers.map(u => ({ email: `${u.username}@example.com`, ...u }));
-
 interface DataContextType {
     loggedInUser: User | null;
     users: User[];
     projects: Project[];
     tasks: Task[];
-    demoUsers: User[];
     dataLoading: boolean;
-    isSeeding: boolean;
-    seedData: () => Promise<void>;
     refreshData: () => void;
     
     // User actions
@@ -67,7 +62,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const [projects, setProjects] = useState<Project[]>([]);
     const [tasks, setTasks] = useState<Task[]>([]);
     const [dataLoading, setDataLoading] = useState(true);
-    const [isSeeding, setIsSeeding] = useState(false);
 
     // This effect handles the entire data loading and user hydration flow.
     useEffect(() => {
@@ -176,79 +170,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
         return unsubscribeTasks;
     }, []);
     
-    const seedData = async () => {
-        setIsSeeding(true);
-        try {
-            console.log("Checking if seeding is needed...");
-            const usersQuerySnapshot = await getDocs(collection(db, "users"));
-            if (!usersQuerySnapshot.empty) {
-                console.log("Database already has users. Skipping seed.");
-                throw new Error("Dữ liệu mẫu đã tồn tại. Vui lòng đăng nhập.");
-            }
-            
-            console.log("Seeding database...");
-            const batch = writeBatch(db);
-            const seededUsersMap = new Map<string, User>(); // Maps username to full User object with new UID
-
-            // Step 1: Create all Auth users and build a map of their new UIDs
-            for (const user of demoUsers) {
-                try {
-                    const userCredential = await createUserWithEmailAndPassword(auth, user.email, user.password as string);
-                    const firebaseUid = userCredential.user.uid;
-                    
-                    const { password, ...userDataForFirestore } = user;
-                    const newUser: User = {
-                        ...userDataForFirestore,
-                        id: firebaseUid,
-                        managedProjectIds: user.managedProjectIds || [],
-                        projectIds: user.projectIds || [],
-                    };
-                    seededUsersMap.set(user.username, newUser);
-
-                    // Add user to the batch
-                    const userDocRef = doc(db, "users", firebaseUid);
-                    batch.set(userDocRef, newUser);
-
-                } catch (error: any) {
-                    if (error.code === 'auth/email-already-in-use') {
-                        console.warn(`Auth user ${user.email} already exists. This should not happen on a clean DB.`);
-                    } else {
-                        console.error(`Error creating auth user ${user.email}:`, error);
-                        throw new Error("Không thể tạo người dùng mẫu trong Quản lý Xác thực.");
-                    }
-                }
-            }
-            
-            // Step 2: Create projects and update userIds based on the map
-            initialProjects.forEach(project => {
-                const projectDocRef = doc(db, "projects", project.id);
-                
-                // Find all users from the original data that belong to this project
-                const usernamesInProject = initialUsers
-                    .filter(u => u.projectIds.includes(project.id))
-                    .map(u => u.username);
-
-                // Get the new UIDs for those users
-                const userIdsForProject = usernamesInProject
-                    .map(username => seededUsersMap.get(username)?.id)
-                    .filter((id): id is string => !!id); // Filter out any undefined IDs
-
-                batch.set(projectDocRef, { ...project, userIds: userIdsForProject });
-            });
-
-            // Step 3: Commit the entire batch
-            await batch.commit();
-            console.log("Database seeded successfully!");
-            // Manually trigger a refresh to fetch the newly created data
-            await refreshData();
-        } catch (error) {
-            console.error("Error during seeding:", error);
-            // Rethrow the error so it can be caught in the component and displayed to the user
-            throw error;
-        } finally {
-           setIsSeeding(false);
-        }
-    };
     
     // --- User Actions ---
     const addUser = async (userData: Omit<User, 'id'>) => {
@@ -529,10 +450,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         users, 
         projects, 
         tasks,
-        demoUsers, 
         dataLoading,
-        isSeeding, 
-        seedData, 
         refreshData,
         addUser,
         editUser,
