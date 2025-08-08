@@ -3,9 +3,9 @@
 
 import { useState, useEffect, createContext, useContext, ReactNode } from 'react';
 import type { User } from '@/lib/types';
-import { initialUsers } from '@/lib/data';
 
 const AUTH_STORAGE_KEY = 'taskmaestro-user';
+const USERS_STORAGE_KEY = 'taskmaestro-data-users'; // Key to access the user list
 
 interface AuthContextType {
   user: User | null;
@@ -34,9 +34,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signIn = async (email: string, password: string) => {
-    // In a real app, you'd fetch users from an API. Here, we use the initial data.
-    const usersWithEmail = initialUsers.map(u => ({ email: `${u.username}@example.com`, ...u }));
-    const foundUser = usersWithEmail.find(u => u.email === email);
+    // CRITICAL FIX: Read the user list directly from Local Storage, not from initial data.
+    const storedUsers = localStorage.getItem(USERS_STORAGE_KEY);
+    const allUsers: User[] = storedUsers ? JSON.parse(storedUsers) : [];
+    
+    const foundUser = allUsers.find(u => u.email === email);
 
     if (!foundUser) {
         throw new Error("Tên đăng nhập hoặc mật khẩu không đúng.");
