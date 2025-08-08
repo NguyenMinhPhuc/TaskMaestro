@@ -105,7 +105,7 @@ export default function LoginPage() {
         title: "Đăng nhập thành công!",
         description: `Chào mừng trở lại. Đang chuyển hướng...`,
       });
-      // The useEffect hook will handle the redirect once user is populated.
+      router.push('/');
     } catch (error: any) {
       toast({
         title: "Đăng nhập thất bại",
