@@ -31,59 +31,39 @@ interface ProjectFormProps {
   onProjectUpdate: (isNew: boolean, data: Pick<Project, 'name' | 'userIds'>, managerIds: string[], id?: string) => void;
 }
 
-export function ProjectForm({
-  isOpen,
-  onOpenChange,
-  project,
-  allUsers,
-  onProjectUpdate,
-}: ProjectFormProps) {
-  const isNewProject = project === null;
-
-  const managers = useMemo(() => allUsers.filter(u => u.role === 'manager'), [allUsers]);
-
-  const form = useForm<ProjectFormValues>({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      name: '',
-      userIds: [],
-      managerIds: [],
-    },
-  });
-
-  useEffect(() => {
-    if (isOpen) {
-      if (project) {
-        const managersOfProject = managers.filter(m => m.managedProjectIds?.includes(project.id)).map(m => m.id);
-        form.reset({
-          name: project.name || '',
-          userIds: project.userIds || [],
-          managerIds: managersOfProject,
-        });
-      } else {
-        form.reset({
-          name: '',
-          userIds: [],
-          managerIds: [],
-        });
-      }
-    }
-  }, [isOpen, project, managers, form]);
+interface ProjectFormContentProps extends Omit<ProjectFormProps, 'isOpen'> {}
 
 
-  const handleFormSubmit = (data: ProjectFormValues) => {
-    onProjectUpdate(isNewProject, { name: data.name, userIds: data.userIds || [] }, data.managerIds || [], project?.id);
-  };
+function ProjectFormContent({ onOpenChange, project, allUsers, onProjectUpdate }: ProjectFormContentProps) {
+    const isNewProject = project === null;
+    const managers = useMemo(() => allUsers.filter(u => u.role === 'manager'), [allUsers]);
 
-  return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{project ? 'Chỉnh sửa dự án' : 'Tạo dự án mới'}</DialogTitle>
-          <DialogDescription>
-            Đặt tên cho dự án, chỉ định người quản lý và thêm thành viên.
-          </DialogDescription>
-        </DialogHeader>
+    const defaultValues = useMemo(() => {
+        if (project) {
+            const managersOfProject = managers.filter(m => m.managedProjectIds?.includes(project.id)).map(m => m.id);
+            return {
+                name: project.name || '',
+                userIds: project.userIds || [],
+                managerIds: managersOfProject,
+            };
+        }
+        return {
+            name: '',
+            userIds: [],
+            managerIds: [],
+        };
+    }, [project, managers]);
+
+    const form = useForm<ProjectFormValues>({
+        resolver: zodResolver(formSchema),
+        defaultValues,
+    });
+
+    const handleFormSubmit = (data: ProjectFormValues) => {
+        onProjectUpdate(isNewProject, { name: data.name, userIds: data.userIds || [] }, data.managerIds || [], project?.id);
+    };
+
+    return (
         <Form {...form}>
           <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-4">
             <ScrollArea className="max-h-[60vh] p-1">
@@ -210,6 +190,20 @@ export function ProjectForm({
             </DialogFooter>
           </form>
         </Form>
+    );
+}
+
+export function ProjectForm({ isOpen, onOpenChange, ...props }: ProjectFormProps) {
+  return (
+    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{props.project ? 'Chỉnh sửa dự án' : 'Tạo dự án mới'}</DialogTitle>
+          <DialogDescription>
+            Đặt tên cho dự án, chỉ định người quản lý và thêm thành viên.
+          </DialogDescription>
+        </DialogHeader>
+        {isOpen && <ProjectFormContent onOpenChange={onOpenChange} {...props} />}
       </DialogContent>
     </Dialog>
   );
