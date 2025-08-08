@@ -1,15 +1,12 @@
 
-import type {Metadata} from 'next';
+'use client'
+
 import { Inter } from 'next/font/google'
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
+import { AuthProvider } from '@/hooks/use-auth';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
-
-export const metadata: Metadata = {
-  title: 'TaskMaestro',
-  description: 'A beautiful and intuitive to-do list application.',
-};
 
 export default function RootLayout({
   children,
@@ -19,8 +16,10 @@ export default function RootLayout({
   return (
     <html lang="en" className={inter.variable}>
       <body className="font-sans antialiased">
-        {children}
-        <Toaster />
+        <AuthProvider>
+          {children}
+          <Toaster />
+        </AuthProvider>
       </body>
     </html>
   );

@@ -11,6 +11,9 @@ import Link from 'next/link';
 import { Home, Users, UserCog } from 'lucide-react';
 import { TaskStats } from '@/components/task-stats';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useAuth } from '@/hooks/use-auth';
+import { collection, onSnapshot, query, where } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 
 export interface UserStats {
     name: string;
@@ -23,83 +26,94 @@ export interface UserStats {
 
 export default function DashboardPage() {
     const router = useRouter();
+    const { appUser: loggedInUser, loading } = useAuth();
+    
     const [tasks, setTasks] = useState<Task[]>([]);
     const [users, setUsers] = useState<User[]>([]);
     const [groups, setGroups] = useState<Group[]>([]);
-    const [loggedInUser, setLoggedInUser] = useState<User | null>(null);
     const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
-    const [isMounted, setIsMounted] = useState(false);
-
-    useEffect(() => {
-        try {
-            const currentLoggedInUserId = localStorage.getItem("loggedInUserId");
-            if (!currentLoggedInUserId) {
-                router.push('/login');
-                return;
-            }
-            
-            const storedUsers = localStorage.getItem("users");
-            const allUsers = storedUsers ? JSON.parse(storedUsers) : [];
-            setUsers(allUsers);
-            
-            const user = allUsers.find((u: User) => u.id === currentLoggedInUserId);
-            if (!user || (user.role !== 'admin' && user.role !== 'manager')) {
-                 router.push('/'); // Redirect if not authorized
-                 return;
-            }
-            setLoggedInUser(user);
-
-            const storedTasks = localStorage.getItem("tasks");
-            if (storedTasks) setTasks(JSON.parse(storedTasks));
-            
-            const storedGroups = localStorage.getItem("groups");
-            const allGroups = storedGroups ? JSON.parse(storedGroups) : [];
-            
-            // Determine visible groups based on role
-            let userGroups: Group[] = [];
-            if (user.role === 'admin') {
-                userGroups = allGroups;
-            } else if (user.role === 'manager') {
-                userGroups = allGroups.filter((g: Group) => user.managedGroupIds?.includes(g.id));
-            }
-            setGroups(userGroups);
-
-            if (userGroups.length > 0) {
-                const storedActiveGroupId = localStorage.getItem(`activeGroupId_${currentLoggedInUserId}`);
-                setSelectedGroupId(storedActiveGroupId && userGroups.some(g => g.id === storedActiveGroupId) ? storedActiveGroupId : userGroups[0].id);
-            }
-        } catch (error) {
-            console.error("Failed to parse from localStorage", error);
-            router.push('/login');
-        }
-        setIsMounted(true);
-    }, [router]);
+    const [isLoadingData, setIsLoadingData] = useState(true);
 
      useEffect(() => {
-        if (isMounted && loggedInUser && selectedGroupId) {
-            localStorage.setItem(`activeGroupId_${loggedInUser.id}`, selectedGroupId);
+        if (!loading && (!loggedInUser || (loggedInUser.role !== 'admin' && loggedInUser.role !== 'manager'))) {
+            router.push('/');
         }
-    }, [selectedGroupId, loggedInUser, isMounted]);
+    }, [loggedInUser, loading, router]);
 
-    const selectedGroup = useMemo(() => {
-        return groups.find(g => g.id === selectedGroupId);
-    }, [groups, selectedGroupId]);
+
+    useEffect(() => {
+        if (!loggedInUser) return;
+        setIsLoadingData(true);
+
+        // Determine which groups to listen to based on role
+        let groupsQuery;
+        if (loggedInUser.role === 'admin') {
+            groupsQuery = query(collection(db, "groups"));
+        } else if (loggedInUser.role === 'manager') {
+            const groupIds = loggedInUser.managedGroupIds || [];
+            groupsQuery = query(collection(db, "groups"), where('id', 'in', groupIds.length > 0 ? groupIds : ['dummyId']));
+        } else {
+             setGroups([]);
+             setIsLoadingData(false);
+             return;
+        }
+        
+        const unsubscribeGroups = onSnapshot(groupsQuery, (snapshot) => {
+            const fetchedGroups = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Group));
+            setGroups(fetchedGroups);
+            
+             if (fetchedGroups.length > 0 && !fetchedGroups.some(g => g.id === selectedGroupId)) {
+                const storedActiveGroupId = localStorage.getItem(`dashboard_activeGroupId_${loggedInUser.id}`);
+                 if (storedActiveGroupId && fetchedGroups.some(g => g.id === storedActiveGroupId)) {
+                    setSelectedGroupId(storedActiveGroupId);
+                } else {
+                    setSelectedGroupId(fetchedGroups[0].id);
+                }
+            } else if (fetchedGroups.length === 0) {
+                setSelectedGroupId(null);
+            }
+             setIsLoadingData(false);
+        });
+        
+        const unsubscribeUsers = onSnapshot(collection(db, "users"), (snapshot) => {
+            setUsers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User)));
+        });
+
+        return () => {
+            unsubscribeGroups();
+            unsubscribeUsers();
+        };
+    }, [loggedInUser, selectedGroupId]);
+
+    useEffect(() => {
+        if (!selectedGroupId) {
+            setTasks([]);
+            return;
+        }
+        const tasksQuery = query(collection(db, "tasks"), where("groupId", "==", selectedGroupId));
+        const unsubscribeTasks = onSnapshot(tasksQuery, (snapshot) => {
+            setTasks(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Task)));
+        });
+        return () => unsubscribeTasks();
+    }, [selectedGroupId]);
+
+     useEffect(() => {
+        if (loggedInUser && selectedGroupId) {
+            localStorage.setItem(`dashboard_activeGroupId_${loggedInUser.id}`, selectedGroupId);
+        }
+    }, [selectedGroupId, loggedInUser]);
 
     const usersInGroup = useMemo(() => {
+        const selectedGroup = groups.find(g => g.id === selectedGroupId);
         if (!selectedGroup) return [];
         return users.filter(u => selectedGroup.userIds.includes(u.id));
-    }, [users, selectedGroup]);
+    }, [users, groups, selectedGroupId]);
     
-    const tasksInGroup = useMemo(() => {
-        if (!selectedGroupId) return [];
-        return tasks.filter(t => t.groupId === selectedGroupId);
-    }, [tasks, selectedGroupId]);
-
     const userStats: UserStats[] = useMemo(() => {
         if (!usersInGroup.length) return [];
 
         const stats: UserStats[] = usersInGroup.map(user => {
-            const userTasks = tasksInGroup.filter(task => task.assigneeId === user.id);
+            const userTasks = tasks.filter(task => task.assigneeId === user.id);
             return {
                 name: user.name,
                 tasks: {
@@ -110,7 +124,7 @@ export default function DashboardPage() {
             };
         });
 
-        const unassignedTasks = tasksInGroup.filter(task => !task.assigneeId);
+        const unassignedTasks = tasks.filter(task => !task.assigneeId);
         if (unassignedTasks.length > 0) {
             stats.push({
                 name: 'Không giao',
@@ -124,10 +138,9 @@ export default function DashboardPage() {
         
         return stats.filter(s => s.tasks.pending > 0 || s.tasks['in-progress'] > 0 || s.tasks.completed > 0);
 
-    }, [tasksInGroup, usersInGroup]);
+    }, [tasks, usersInGroup]);
 
-
-    if (!isMounted || !loggedInUser) {
+    if (loading || isLoadingData || !loggedInUser) {
         return (
             <div className="min-h-screen bg-background p-4 sm:p-6 md:p-8 flex items-center justify-center">
                  <div className="mx-auto max-w-4xl w-full">
@@ -179,7 +192,7 @@ export default function DashboardPage() {
                              <div className="flex flex-col items-center justify-center gap-4 text-center text-muted-foreground py-16">
                                 <Users className="h-12 w-12" />
                                 <h3 className="text-lg font-semibold">Không có dữ liệu</h3>
-                                <p className="text-sm">{selectedGroupId ? "Không có công việc nào được giao trong nhóm này." : "Bạn không quản lý nhóm nào."}</p>
+                                <p className="text-sm">{groups.length > 0 ? "Không có công việc nào được giao trong nhóm này." : "Bạn không quản lý nhóm nào."}</p>
                             </div>
                         )}
                     </CardContent>

@@ -11,99 +11,118 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import type { User } from '@/lib/types';
 import { LogIn, Users } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { initialUsers, initialGroups } from '@/lib/data';
+import { seedInitialData, signInWithEmail, demoUsers } from '../actions';
+import { auth } from '@/lib/firebase';
+import { useAuthState } from 'react-firebase-hooks/auth';
 
 const formSchema = z.object({
-  username: z.string().min(1, "Tên đăng nhập không được để trống."),
+  email: z.string().email("Email không hợp lệ."),
   password: z.string().min(1, "Mật khẩu không được để trống."),
 });
 
 type LoginFormValues = z.infer<typeof formSchema>;
 
-const DemoAccounts = ({ users, onSelect }: { users: User[], onSelect: (username: string) => void }) => (
+const DemoAccounts = ({ onSelect, onSeed }: { onSelect: (email: string) => void, onSeed: () => void }) => (
     <Alert>
         <Users className="h-4 w-4" />
         <AlertTitle>Tài khoản Demo</AlertTitle>
         <AlertDescription>
             <p className="mb-2">Mật khẩu cho tất cả tài khoản là: <strong>password</strong></p>
             <ul className="list-disc pl-5 space-y-1">
-                {users.map(user => (
-                    <li key={user.id}>
-                       <button onClick={() => onSelect(user.username)} className="underline hover:text-primary">
-                           {user.username}
+                {demoUsers.map(user => (
+                    <li key={user.username}>
+                       <button onClick={() => onSelect(user.email)} className="underline hover:text-primary">
+                           {user.email}
                        </button>
                        <span className="text-muted-foreground ml-2 capitalize">({user.role})</span>
                     </li>
                 ))}
             </ul>
+             <Button onClick={onSeed} size="sm" variant="link" className="mt-2 p-0 h-auto">
+                Không thấy tài khoản? Nhấn vào đây để tạo dữ liệu mẫu.
+            </Button>
         </AlertDescription>
     </Alert>
 );
 
-
 export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const [users, setUsers] = useState<User[]>([]);
-  const [isMounted, setIsMounted] = useState(false);
+  const [user, loading, error] = useAuthState(auth);
+  const [isSeeding, setIsSeeding] = useState(false);
 
   useEffect(() => {
-    // In a real app, you would fetch users from an API.
-    // Here we use localStorage to persist user data for the demo.
-    if (typeof window !== 'undefined') {
-        if (!localStorage.getItem("users")) {
-            localStorage.setItem("users", JSON.stringify(initialUsers));
-            localStorage.setItem("groups", JSON.stringify(initialGroups));
-        }
-
-        const storedUsers = localStorage.getItem("users");
-        if (storedUsers) {
-            setUsers(JSON.parse(storedUsers));
-        }
+    if (user) {
+      router.push('/');
     }
-    setIsMounted(true);
-  }, []);
+  }, [user, router]);
+
 
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      username: "",
+      email: "",
       password: "",
     },
   });
 
-  const handleSelectUser = (username: string) => {
-    form.setValue("username", username);
+  const handleSelectUser = (email: string) => {
+    form.setValue("email", email);
     form.setValue("password", "password");
   };
 
-  const onSubmit = (data: LoginFormValues) => {
-    // Read the latest users from localStorage directly on submit
-    const storedUsers = localStorage.getItem("users");
-    const allUsers = storedUsers ? JSON.parse(storedUsers) : [];
-    const user = allUsers.find((u: User) => u.username === data.username && u.password === data.password);
-    
-    if (user) {
-      localStorage.setItem('loggedInUserId', user.id);
+  const handleSeedData = async () => {
+    setIsSeeding(true);
+    try {
+      await seedInitialData();
       toast({
-        title: "Đăng nhập thành công",
-        description: `Chào mừng trở lại, ${user.name}!`,
+        title: "Thành công",
+        description: "Dữ liệu mẫu đã được tạo. Vui lòng thử đăng nhập.",
       });
-      router.push('/');
-    } else {
-      toast({
-        title: "Đăng nhập thất bại",
-        description: "Tên đăng nhập hoặc mật khẩu không đúng.",
+    } catch (error: any) {
+        toast({
+            title: "Lỗi",
+            description: error.message || "Không thể tạo dữ liệu mẫu.",
+            variant: "destructive"
+        });
+    } finally {
+        setIsSeeding(false);
+    }
+  }
+
+  const onSubmit = async (data: LoginFormValues) => {
+    try {
+      const result = await signInWithEmail(data.email, data.password);
+      if (result.success) {
+        toast({
+          title: "Đăng nhập thành công",
+          description: `Chào mừng trở lại!`,
+        });
+        router.push('/');
+      } else {
+        toast({
+          title: "Đăng nhập thất bại",
+          description: result.error || "Tên đăng nhập hoặc mật khẩu không đúng.",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+       toast({
+        title: "Lỗi đăng nhập",
+        description: "Đã xảy ra lỗi không mong muốn.",
         variant: "destructive",
       });
     }
   };
   
-  if (!isMounted) {
+  if (loading) {
     return <div className="min-h-screen flex items-center justify-center"><p>Đang tải...</p></div>;
+  }
+  
+  if (user) {
+    return null; // Redirecting
   }
 
   return (
@@ -121,12 +140,12 @@ export default function LoginPage() {
                     <CardContent className="space-y-4">
                         <FormField
                         control={form.control}
-                        name="username"
+                        name="email"
                         render={({ field }) => (
                             <FormItem>
-                            <FormLabel>Tên đăng nhập</FormLabel>
+                            <FormLabel>Email</FormLabel>
                             <FormControl>
-                                <Input placeholder="e.g., admin" {...field} />
+                                <Input placeholder="e.g., admin@example.com" {...field} />
                             </FormControl>
                             <FormMessage />
                             </FormItem>
@@ -155,8 +174,7 @@ export default function LoginPage() {
             </Form>
         </Card>
 
-        {users.length > 0 && <DemoAccounts users={users} onSelect={handleSelectUser} />}
-
+        <DemoAccounts onSelect={handleSelectUser} onSeed={handleSeedData} />
       </div>
     </main>
   );

@@ -14,135 +14,122 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { BarChart2, Users, LogOut, UserCog } from 'lucide-react';
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import { useAuth } from "@/hooks/use-auth";
+import { collection, onSnapshot, query, where, getDocs } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 
 export default function Home() {
+  const { appUser: loggedInUser, signOut, loading } = useAuth();
   const router = useRouter();
+  
   const [tasks, setTasks] = useState<Task[]>([]);
-  const [users, setUsers] = useState<User[]>([]);
+  const [allUsers, setAllUsers] = useState<Record<string, User>>({});
   const [groups, setGroups] = useState<Group[]>([]);
-  const [loggedInUser, setLoggedInUser] = useState<User | null>(null);
   const [activeGroupId, setActiveGroupId] = useState<string | null>(null);
-  const [isMounted, setIsMounted] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+
   const [filters, setFilters] = useState<FilterState>({
     keyword: "",
     status: "all",
   });
 
-  // Initial data setup and user auth check
+  // Redirect if not logged in
   useEffect(() => {
-    // This effect runs only on the client
-    if (typeof window !== 'undefined') {
-        try {
-            const loggedInUserId = localStorage.getItem("loggedInUserId");
-            if (!loggedInUserId) {
-                router.push('/login');
-                return;
-            }
+    if (!loading && !loggedInUser) {
+      router.push('/login');
+    }
+  }, [loggedInUser, loading, router]);
 
-            const storedUsers = localStorage.getItem("users");
-            const currentUsers = storedUsers ? JSON.parse(storedUsers) : [];
-            setUsers(currentUsers);
 
-            const user = currentUsers.find((u: User) => u.id === loggedInUserId);
-            setLoggedInUser(user || null);
-            if (!user) {
-                router.push('/login');
-                return;
-            }
+  // Fetch groups and users
+  useEffect(() => {
+    if (!loggedInUser) return;
+    setIsLoading(true);
 
-            const storedTasks = localStorage.getItem("tasks");
-            if (storedTasks) setTasks(JSON.parse(storedTasks));
-            else setTasks([]); // Initialize as empty array if no tasks are stored
+    const fetchInitialData = async () => {
+        // Fetch all users once
+        const usersQuery = query(collection(db, "users"));
+        const usersSnapshot = await getDocs(usersQuery);
+        const usersData = Object.fromEntries(usersSnapshot.docs.map(doc => [doc.id, { id: doc.id, ...doc.data() } as User]));
+        setAllUsers(usersData);
 
-            const storedGroups = localStorage.getItem("groups");
-            const allGroups = storedGroups ? JSON.parse(storedGroups) : [];
-
-            // Determine visible groups based on role
-            let userGroups: Group[] = [];
-            if(user.role === 'admin') {
-                userGroups = allGroups;
-            } else if (user.role === 'manager') {
-                userGroups = allGroups.filter((g: Group) => user.managedGroupIds?.includes(g.id) || user.groupIds?.includes(g.id));
-            } else { // member
-                userGroups = allGroups.filter((g: Group) => user.groupIds?.includes(g.id));
-            }
-            setGroups(userGroups);
-            
-            const storedActiveGroupId = localStorage.getItem(`activeGroupId_${loggedInUserId}`);
-            if (storedActiveGroupId && userGroups.some((g: Group) => g.id === storedActiveGroupId)) {
-                setActiveGroupId(storedActiveGroupId);
-            } else if (userGroups.length > 0) {
-                setActiveGroupId(userGroups[0].id);
-            }
-
-        } catch (error) {
-            console.error("Failed to access localStorage", error);
-            router.push('/login');
-        } finally {
-            setIsMounted(true);
+        // Determine which groups to listen to based on user role
+        let groupsQuery;
+        if (loggedInUser.role === 'admin') {
+            groupsQuery = query(collection(db, "groups"));
+        } else if (loggedInUser.role === 'manager') {
+            const visibleGroupIds = [...(loggedInUser.managedGroupIds || []), ...(loggedInUser.groupIds || [])];
+             groupsQuery = query(collection(db, "groups"), where('id', 'in', visibleGroupIds.length > 0 ? visibleGroupIds : ['dummyId']));
+        } else { // member
+             groupsQuery = query(collection(db, "groups"), where('id', 'in', loggedInUser.groupIds.length > 0 ? loggedInUser.groupIds : ['dummyId']));
         }
-    }
-  }, [router]);
+        
+        const unsubscribeGroups = onSnapshot(groupsQuery, (snapshot) => {
+            const fetchedGroups = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Group));
+            setGroups(fetchedGroups);
+            
+            // Set active group
+            const storedActiveGroupId = localStorage.getItem(`activeGroupId_${loggedInUser.id}`);
+            if (storedActiveGroupId && fetchedGroups.some((g: Group) => g.id === storedActiveGroupId)) {
+                setActiveGroupId(storedActiveGroupId);
+            } else if (fetchedGroups.length > 0) {
+                setActiveGroupId(fetchedGroups[0].id);
+            } else {
+                setActiveGroupId(null);
+            }
+            setIsLoading(false);
+        });
 
+        return () => {
+            unsubscribeGroups();
+        };
+    }
+    
+    fetchInitialData();
+
+  }, [loggedInUser]);
+
+  // Fetch tasks for the active group
+   useEffect(() => {
+    if (!activeGroupId) {
+        setTasks([]);
+        return;
+    };
+
+    let tasksQuery = query(collection(db, "tasks"), where("groupId", "==", activeGroupId));
+
+    const unsubscribe = onSnapshot(tasksQuery, (snapshot) => {
+        const fetchedTasks = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Task));
+        setTasks(fetchedTasks);
+    });
+
+    return () => unsubscribe();
+  }, [activeGroupId]);
+
+
+  // Persist active group ID
   useEffect(() => {
-    if (isMounted) {
-      localStorage.setItem("tasks", JSON.stringify(tasks));
-      if (activeGroupId && loggedInUser) {
-        localStorage.setItem(`activeGroupId_${loggedInUser.id}`, activeGroupId);
-      }
+    if (activeGroupId && loggedInUser) {
+      localStorage.setItem(`activeGroupId_${loggedInUser.id}`, activeGroupId);
     }
-  }, [tasks, activeGroupId, loggedInUser, isMounted]);
+  }, [activeGroupId, loggedInUser]);
 
-  const handleLogout = () => {
-    localStorage.removeItem('loggedInUserId');
+  const handleLogout = async () => {
+    await signOut();
     router.push('/login');
   };
 
-  const addTask = useCallback((task: Omit<Task, 'id' | 'status'>) => {
-    setTasks(prevTasks => [
-      { ...task, id: crypto.randomUUID(), status: 'pending' },
-      ...prevTasks,
-    ]);
-  }, []);
-
-  const updateTaskStatus = useCallback((taskId: string, status: Status) => {
-    setTasks(prevTasks =>
-      prevTasks.map(task =>
-        task.id === taskId ? { ...task, status: status } : task
-      )
-    );
-  }, []);
-
-  const deleteTask = useCallback((id: string) => {
-    setTasks(prevTasks => prevTasks.filter(task => task.id !== id));
-  }, []);
-
-  const activeGroup = useMemo(() => {
-      if (!isMounted) return undefined;
-    return groups.find(g => g.id === activeGroupId);
-  }, [groups, activeGroupId, isMounted]);
-
   const usersInActiveGroup = useMemo(() => {
-    if (!activeGroup || !isMounted) return [];
-    
-    const allSystemUsers = JSON.parse(localStorage.getItem("users") || "[]");
-    return allSystemUsers.filter((u: User) => activeGroup.userIds.includes(u.id));
+    const activeGroup = groups.find(g => g.id === activeGroupId);
+    if (!activeGroup) return [];
+    return activeGroup.userIds.map(id => allUsers[id]).filter(Boolean);
+  }, [groups, activeGroupId, allUsers]);
 
-  }, [activeGroup, isMounted]);
-
-  const usersById = useMemo(() => {
-    if (!isMounted) return {};
-    const allSystemUsers = JSON.parse(localStorage.getItem("users") || "[]");
-    return allSystemUsers.reduce((acc: Record<string, User>, user: User) => {
-      acc[user.id] = user;
-      return acc;
-    }, {} as Record<string, User>);
-  }, [isMounted]);
 
   const filteredTasks = useMemo(() => {
-    if (!activeGroupId || !loggedInUser || !isMounted) return [];
+    if (!activeGroupId || !loggedInUser) return [];
     
-    let tasksForGroup = tasks.filter(task => task.groupId === activeGroupId);
+    let tasksForGroup = tasks;
 
     // Filter tasks based on role
     if(loggedInUser.role === 'member') {
@@ -157,10 +144,10 @@ export default function Home() {
       const statusMatch = filters.status === "all" || filters.status === task.status;
       return keywordMatch && statusMatch;
     });
-  }, [tasks, filters, activeGroupId, loggedInUser, isMounted]);
+  }, [tasks, filters, activeGroupId, loggedInUser]);
 
   
-  if (!isMounted || !loggedInUser) {
+  if (loading || isLoading || !loggedInUser) {
     return (
       <div className="min-h-screen bg-background p-4 sm:p-6 md:p-8 flex items-center justify-center">
         <div className="mx-auto max-w-4xl w-full">
@@ -203,9 +190,8 @@ export default function Home() {
                             </Button>
                         </Link>
                     )}
-                    {activeGroupId && activeGroup && (loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
+                    {activeGroupId && (loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
                         <TaskForm 
-                            onAddTask={addTask} 
                             users={usersInActiveGroup} 
                             groupId={activeGroupId} 
                             creatorId={loggedInUser.id}
@@ -238,9 +224,7 @@ export default function Home() {
                 <TaskFilters onFilterChange={setFilters} />
                 <TaskList
                   tasks={filteredTasks}
-                  users={usersById}
-                  onUpdateTaskStatus={updateTaskStatus}
-                  onDeleteTask={deleteTask}
+                  users={allUsers}
                   canDelete={loggedInUser.role !== 'member'}
                 />
               </div>

@@ -4,11 +4,12 @@ export type Status = "pending" | "in-progress" | "completed";
 export type Role = "admin" | "manager" | "member";
 
 export interface User {
-  id: string;
+  id: string; // This will be the Firebase Auth UID
+  email: string;
   username: string;
   name: string;
   avatar: string;
-  password?: string; // In a real app, this should be a hash
+  password?: string; // Only used for initial creation, never stored in DB
   role: Role;
   managedGroupIds?: string[]; // For managers
   groupIds: string[]; // For all users to know which groups they belong to

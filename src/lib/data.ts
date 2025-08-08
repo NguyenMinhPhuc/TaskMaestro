@@ -1,7 +1,10 @@
 
 import type { User, Group } from './types';
 
-export const initialUsers: User[] = [
+// NOTE: This data is now only used for the initial database seeding.
+// The live data will be read from Firestore.
+
+export const initialUsers: Omit<User, 'email'>[] = [
     // Super Admin
     { id: "user-1", username: "admin", name: "Quản trị viên", avatar: "https://placehold.co/32x32.png", password: "password", role: "admin", groupIds: ['group-1', 'group-2', 'group-3'] },
     // Group Managers

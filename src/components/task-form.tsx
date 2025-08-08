@@ -36,6 +36,8 @@ import { useToast } from "@/hooks/use-toast";
 import { getSuggestedDueDate } from "@/app/actions";
 import { Plus, Sparkles, Loader2 } from "lucide-react";
 import type { Task, User } from "@/lib/types";
+import { collection, addDoc } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 
 const formSchema = z.object({
   text: z.string().min(1, "Task description cannot be empty.").max(200),
@@ -47,13 +49,12 @@ const formSchema = z.object({
 type TaskFormValues = z.infer<typeof formSchema>;
 
 interface TaskFormProps {
-  onAddTask: (task: Omit<Task, 'id' | 'status'>) => void;
   users: User[];
   groupId: string;
   creatorId: string;
 }
 
-export function TaskForm({ onAddTask, users, groupId, creatorId }: TaskFormProps) {
+export function TaskForm({ users, groupId, creatorId }: TaskFormProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isSuggesting, setIsSuggesting] = useState(false);
   const { toast } = useToast();
@@ -99,14 +100,31 @@ export function TaskForm({ onAddTask, users, groupId, creatorId }: TaskFormProps
     }
   };
 
-  const onSubmit = (data: TaskFormValues) => {
-    onAddTask({ ...data, priority: data.priority as "low" | "medium" | "high", groupId, creatorId });
-    form.reset();
-    setIsOpen(false);
-    toast({
-      title: "Task Added",
-      description: "Your new task has been successfully created.",
-    });
+  const onSubmit = async (data: TaskFormValues) => {
+    try {
+        const newTask = { 
+            ...data, 
+            priority: data.priority as "low" | "medium" | "high", 
+            groupId, 
+            creatorId,
+            status: 'pending' 
+        };
+        await addDoc(collection(db, "tasks"), newTask);
+        
+        form.reset();
+        setIsOpen(false);
+        toast({
+          title: "Task Added",
+          description: "Your new task has been successfully created.",
+        });
+
+    } catch (error) {
+         toast({
+          title: "Error adding task",
+          description: "Could not create the new task. Please try again.",
+          variant: "destructive"
+        });
+    }
   };
 
   return (

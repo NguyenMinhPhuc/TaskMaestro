@@ -9,12 +9,13 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { doc, updateDoc, deleteDoc } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { toast } from "@/hooks/use-toast";
 
 interface TaskItemProps {
   task: Task;
   assignee?: User;
-  onUpdateStatus: (id: string, status: Status) => void;
-  onDelete: (id: string) => void;
   canDelete: boolean;
 }
 
@@ -30,15 +31,35 @@ const statusConfig: Record<Status, { label: string; icon: React.ElementType; col
   completed: { label: "Completed", icon: CheckCircle, color: "text-green-500" },
 };
 
-export function TaskItem({ task, assignee, onUpdateStatus, onDelete, canDelete }: TaskItemProps) {
+export function TaskItem({ task, assignee, canDelete }: TaskItemProps) {
   const CurrentStatusIcon = statusConfig[task.status].icon;
+
+  const handleUpdateStatus = async (status: Status) => {
+    const taskRef = doc(db, "tasks", task.id);
+    try {
+      await updateDoc(taskRef, { status });
+    } catch (error) {
+      toast({ title: "Error", description: "Failed to update task status.", variant: "destructive" });
+    }
+  };
+
+  const handleDelete = async () => {
+    const taskRef = doc(db, "tasks", task.id);
+    try {
+      await deleteDoc(taskRef);
+      toast({ title: "Success", description: "Task deleted successfully." });
+    } catch (error) {
+       toast({ title: "Error", description: "Failed to delete task.", variant: "destructive" });
+    }
+  };
+
 
   return (
     <div className="flex items-center gap-4 p-4 rounded-lg bg-card hover:bg-secondary/50 transition-colors duration-200 group">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="icon" className={cn("h-6 w-6", statusConfig[task.status].color)}>
-            <CurrentStatusIcon className="h-5 w-5" />
+            <CurrentStatusIcon className={cn("h-5 w-5", task.status === 'in-progress' && 'animate-spin')} />
             <span className="sr-only">Change status</span>
           </Button>
         </DropdownMenuTrigger>
@@ -46,7 +67,7 @@ export function TaskItem({ task, assignee, onUpdateStatus, onDelete, canDelete }
           {(Object.keys(statusConfig) as Status[]).map(status => {
             const StatusIcon = statusConfig[status].icon;
             return (
-              <DropdownMenuItem key={status} onSelect={() => onUpdateStatus(task.id, status)}>
+              <DropdownMenuItem key={status} onSelect={() => handleUpdateStatus(status)}>
                 <StatusIcon className={cn("mr-2 h-4 w-4", statusConfig[status].color)} />
                 <span>{statusConfig[status].label}</span>
               </DropdownMenuItem>
@@ -94,7 +115,7 @@ export function TaskItem({ task, assignee, onUpdateStatus, onDelete, canDelete }
                 variant="ghost"
                 size="icon"
                 className="h-8 w-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
-                onClick={() => onDelete(task.id)}
+                onClick={handleDelete}
                 aria-label={`Delete task "${task.text}"`}
             >
                 <Trash2 className="h-4 w-4" />
