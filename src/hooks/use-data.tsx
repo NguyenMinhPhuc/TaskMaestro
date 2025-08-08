@@ -70,10 +70,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
         const usersQuery = collection(db, "users");
         const groupsQuery = collection(db, "groups");
         
-        let userCount = -1, groupCount = -1;
+        let initialLoads = 0;
+        const requiredLoads = 2; // users and groups
 
         const checkLoadingDone = () => {
-            if (userCount !== -1 && groupCount !== -1) {
+            initialLoads++;
+            if (initialLoads >= requiredLoads) {
                 setLoading(false);
             }
         }
@@ -81,21 +83,19 @@ export function DataProvider({ children }: { children: ReactNode }) {
         const unsubscribeUsers = onSnapshot(usersQuery, (snapshot) => {
             const usersData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
             setUsers(usersData);
-            userCount = snapshot.size;
-            checkLoadingDone();
+            if (initialLoads < requiredLoads) checkLoadingDone();
         }, (error) => {
             console.error("Error fetching users:", error);
-            setLoading(false);
+            if (initialLoads < requiredLoads) checkLoadingDone();
         });
 
         const unsubscribeGroups = onSnapshot(groupsQuery, (snapshot) => {
             const groupsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Group));
             setGroups(groupsData);
-            groupCount = snapshot.size;
-            checkLoadingDone();
+            if (initialLoads < requiredLoads) checkLoadingDone();
         }, (error) => {
             console.error("Error fetching groups:", error);
-            setLoading(false);
+            if (initialLoads < requiredLoads) checkLoadingDone();
         });
 
         return () => {
@@ -205,7 +205,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
             console.error("Error committing seed batch:", error);
             throw new Error("Failed to write seed data to the database.");
         } finally {
-            setLoading(false);
+            // No need to setLoading(false) here, as onSnapshot will handle it.
         }
     };
     
@@ -361,3 +361,5 @@ export function useData() {
   }
   return context;
 }
+
+    
