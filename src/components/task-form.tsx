@@ -33,22 +33,24 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { getSuggestedDueDate } from "@/app/actions";
-import { Plus, Sparkles, Loader2 } from "lucide-react";
-import type { Task } from "@/lib/types";
+import { Plus, Sparkles, Loader2, User as UserIcon } from "lucide-react";
+import type { Task, User } from "@/lib/types";
 
 const formSchema = z.object({
   text: z.string().min(1, "Task description cannot be empty.").max(200),
   priority: z.enum(["low", "medium", "high"]),
   dueDate: z.string().nullable(),
+  assigneeId: z.string().nullable(),
 });
 
 type TaskFormValues = z.infer<typeof formSchema>;
 
 interface TaskFormProps {
   onAddTask: (task: Omit<Task, 'id' | 'completed'>) => void;
+  users: User[];
 }
 
-export function TaskForm({ onAddTask }: TaskFormProps) {
+export function TaskForm({ onAddTask, users }: TaskFormProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isSuggesting, setIsSuggesting] = useState(false);
   const { toast } = useToast();
@@ -59,6 +61,7 @@ export function TaskForm({ onAddTask }: TaskFormProps) {
       text: "",
       priority: "medium",
       dueDate: null,
+      assigneeId: null,
     },
   });
 
@@ -189,6 +192,34 @@ export function TaskForm({ onAddTask }: TaskFormProps) {
                 )}
               />
             </div>
+             <FormField
+                control={form.control}
+                name="assigneeId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Assign To</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value ?? undefined}>
+                      <FormControl>
+                        <SelectTrigger>
+                           <SelectValue placeholder="Select a team member" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="null">Unassigned</SelectItem>
+                        {users.map((user) => (
+                          <SelectItem key={user.id} value={user.id}>
+                            <div className="flex items-center gap-2">
+                              <img src={user.avatar} alt={user.name} className="w-5 h-5 rounded-full" />
+                              <span>{user.name}</span>
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             <DialogFooter>
               <DialogClose asChild>
                 <Button type="button" variant="secondary">Cancel</Button>

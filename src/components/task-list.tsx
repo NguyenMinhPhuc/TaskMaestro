@@ -1,16 +1,17 @@
 "use client";
 
-import type { Task } from "@/lib/types";
+import type { Task, User } from "@/lib/types";
 import { TaskItem } from "./task-item";
 import { FileText } from "lucide-react";
 
 interface TaskListProps {
   tasks: Task[];
+  users: Record<string, User>;
   onToggleTask: (id: string) => void;
   onDeleteTask: (id: string) => void;
 }
 
-export function TaskList({ tasks, onToggleTask, onDeleteTask }: TaskListProps) {
+export function TaskList({ tasks, users, onToggleTask, onDeleteTask }: TaskListProps) {
   if (tasks.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center gap-4 text-center text-muted-foreground py-16">
@@ -27,6 +28,7 @@ export function TaskList({ tasks, onToggleTask, onDeleteTask }: TaskListProps) {
         <TaskItem
           key={task.id}
           task={task}
+          assignee={task.assigneeId ? users[task.assigneeId] : undefined}
           onToggle={onToggleTask}
           onDelete={onDeleteTask}
         />

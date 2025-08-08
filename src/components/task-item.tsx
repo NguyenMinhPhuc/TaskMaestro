@@ -1,14 +1,17 @@
 "use client";
 
-import type { Task, Priority } from "@/lib/types";
+import type { Task, Priority, User } from "@/lib/types";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Trash2, Calendar } from "lucide-react";
+import { Trash2, Calendar, User as UserIcon } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 interface TaskItemProps {
   task: Task;
+  assignee?: User;
   onToggle: (id: string) => void;
   onDelete: (id: string) => void;
 }
@@ -19,7 +22,7 @@ const priorityStyles: Record<Priority, string> = {
   low: "bg-blue-500/20 text-blue-700 border-blue-500/50 hover:bg-blue-500/30 dark:text-blue-300",
 };
 
-export function TaskItem({ task, onToggle, onDelete }: TaskItemProps) {
+export function TaskItem({ task, assignee, onToggle, onDelete }: TaskItemProps) {
   return (
     <div className="flex items-center gap-4 p-4 rounded-lg bg-card hover:bg-secondary/50 transition-colors duration-200 group">
       <Checkbox
@@ -44,9 +47,25 @@ export function TaskItem({ task, onToggle, onDelete }: TaskItemProps) {
         )}
       </div>
       <div className="flex items-center gap-2">
-         <Badge variant="outline" className={cn("hidden sm:inline-flex", priorityStyles[task.priority])}>
+        <Badge variant="outline" className={cn("hidden sm:inline-flex capitalize", priorityStyles[task.priority])}>
           {task.priority}
         </Badge>
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Avatar className="h-8 w-8">
+                {assignee?.avatar && <AvatarImage src={assignee.avatar} alt={assignee.name} />}
+                <AvatarFallback>
+                  {assignee ? assignee.name.charAt(0).toUpperCase() : <UserIcon className="h-4 w-4 text-muted-foreground" />}
+                </AvatarFallback>
+              </Avatar>
+            </TooltipTrigger>
+            <TooltipContent>
+              <p>{assignee ? `Assigned to ${assignee.name}`: "Unassigned"}</p>
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+
         <Button
           variant="ghost"
           size="icon"

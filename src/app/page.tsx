@@ -1,15 +1,23 @@
 "use client";
 
 import { useState, useEffect, useMemo, useCallback } from "react";
-import type { Task, Priority } from "@/lib/types";
+import type { Task, User } from "@/lib/types";
 import { TaskList } from "@/components/task-list";
 import { TaskForm } from "@/components/task-form";
 import { TaskFilters, type FilterState } from "@/components/task-filters";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
+const initialUsers: User[] = [
+  { id: "user-1", name: "Thành viên 1", avatar: "https://placehold.co/32x32.png" },
+  { id: "user-2", name: "Thành viên 2", avatar: "https://placehold.co/32x32.png" },
+  { id: "user-3", name: "Thành viên 3", avatar: "https://placehold.co/32x32.png" },
+];
+
+
 export default function Home() {
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [users, setUsers] = useState<User[]>([]);
   const [isMounted, setIsMounted] = useState(false);
   const [filters, setFilters] = useState<FilterState>({
     keyword: "",
@@ -22,8 +30,14 @@ export default function Home() {
       if (storedTasks) {
         setTasks(JSON.parse(storedTasks));
       }
+      const storedUsers = localStorage.getItem("users");
+      if (storedUsers) {
+        setUsers(JSON.parse(storedUsers));
+      } else {
+        setUsers(initialUsers);
+      }
     } catch (error) {
-      console.error("Failed to parse tasks from localStorage", error);
+      console.error("Failed to parse from localStorage", error);
     }
     setIsMounted(true);
   }, []);
@@ -31,8 +45,9 @@ export default function Home() {
   useEffect(() => {
     if (isMounted) {
       localStorage.setItem("tasks", JSON.stringify(tasks));
+      localStorage.setItem("users", JSON.stringify(users));
     }
-  }, [tasks, isMounted]);
+  }, [tasks, users, isMounted]);
 
   const addTask = useCallback((task: Omit<Task, 'id' | 'completed'>) => {
     setTasks(prevTasks => [
@@ -72,6 +87,13 @@ export default function Home() {
     });
   }, [tasks, filters]);
 
+  const usersById = useMemo(() => {
+    return users.reduce((acc, user) => {
+      acc[user.id] = user;
+      return acc;
+    }, {} as Record<string, User>);
+  }, [users]);
+
   if (!isMounted) {
     return (
       <div className="min-h-screen bg-background p-4 sm:p-6 md:p-8">
@@ -103,13 +125,14 @@ export default function Home() {
         <Card className="shadow-lg border-2 border-transparent hover:border-primary/20 transition-all duration-300">
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle className="text-3xl font-bold text-primary">TaskMaestro</CardTitle>
-            <TaskForm onAddTask={addTask} />
+            <TaskForm onAddTask={addTask} users={users} />
           </CardHeader>
           <CardContent>
             <div className="space-y-6">
               <TaskFilters onFilterChange={setFilters} />
               <TaskList
                 tasks={filteredTasks}
+                users={usersById}
                 onToggleTask={toggleTaskCompletion}
                 onDeleteTask={deleteTask}
               />
