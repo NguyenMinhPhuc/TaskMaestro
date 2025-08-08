@@ -64,7 +64,7 @@ export function TaskComments({ taskId, comments, loggedInUser, onCommentSubmit, 
                                 >
                                     {!isOwnComment && (
                                         <Avatar className="h-8 w-8">
-                                            <AvatarImage src={comment.userAvatar} alt={comment.userName} />
+                                            <AvatarImage src={comment.userAvatar} />
                                             <AvatarFallback>{comment.userName.charAt(0)}</AvatarFallback>
                                         </Avatar>
                                     )}
@@ -75,10 +75,10 @@ export function TaskComments({ taskId, comments, loggedInUser, onCommentSubmit, 
                                         )}>
                                             <p className="text-sm whitespace-pre-wrap">{comment.text}</p>
                                         </div>
-                                        <div className="px-2 pt-1 flex items-center justify-end gap-3">
-                                             <span className={cn("text-xs", isOwnComment ? "text-accent-foreground/80" : "text-secondary-foreground/80")}>
-                                                {formatDistanceToNow(new Date(comment.createdAt), { addSuffix: true, locale: vi })}
-                                            </span>
+                                        <div className={cn(
+                                            "px-2 pt-1 flex items-center justify-between",
+                                             isOwnComment ? "flex-row-reverse" : ""
+                                             )}>
                                             <div className="flex items-center gap-1">
                                                 <Button
                                                     variant="ghost"
@@ -92,11 +92,14 @@ export function TaskComments({ taskId, comments, loggedInUser, onCommentSubmit, 
                                                     {comment.likes?.length || 0}
                                                 </span>
                                             </div>
+                                             <span className={cn("text-xs", isOwnComment ? "text-accent-foreground/80" : "text-secondary-foreground/80")}>
+                                                {formatDistanceToNow(new Date(comment.createdAt), { addSuffix: true, locale: vi })}
+                                            </span>
                                         </div>
                                     </div>
                                     {isOwnComment && (
                                         <Avatar className="h-8 w-8">
-                                            <AvatarImage src={comment.userAvatar} alt={comment.userName} />
+                                            <AvatarImage src={comment.userAvatar} />
                                             <AvatarFallback>{comment.userName.charAt(0)}</AvatarFallback>
                                         </Avatar>
                                     )}
