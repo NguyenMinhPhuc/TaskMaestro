@@ -23,23 +23,19 @@ export default function Home() {
   const router = useRouter();
   
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
 
   const [filters, setFilters] = useState<FilterState>({
     keyword: "",
     status: "all",
   });
-
-  useEffect(() => {
-    setIsLoading(authLoading || dataLoading);
-  }, [authLoading, dataLoading]);
   
   // Redirect if not logged in
   useEffect(() => {
-    if (!isLoading && !loggedInUser) {
+    // Only redirect when auth has finished loading and there's no user
+    if (!authLoading && !loggedInUser) {
       router.push('/login');
     }
-  }, [loggedInUser, isLoading, router]);
+  }, [loggedInUser, authLoading, router]);
 
 
   const userProjects = useMemo(() => {
@@ -108,7 +104,7 @@ export default function Home() {
   }, [tasks, filters, activeProjectId, loggedInUser]);
 
   
-  if (isLoading || !loggedInUser) {
+  if (authLoading || dataLoading || !loggedInUser) {
     return (
       <div className="min-h-screen bg-background p-4 sm:p-6 md:p-8 flex items-center justify-center">
         <div className="mx-auto max-w-4xl w-full">

@@ -66,18 +66,13 @@ export default function LoginPage() {
   const { seedData, loading: dataLoading } = useData();
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [isSeeding, setIsSeeding] = useState(false);
-  const [isLoadingClient, setIsLoadingClient] = useState(true);
-
-  useEffect(() => {
-    setIsLoadingClient(authLoading);
-  }, [authLoading]);
 
   // This effect handles redirection if the user is already logged in when visiting the page
   useEffect(() => {
-    if (!isLoadingClient && user) {
+    if (!authLoading && user) {
       router.replace('/');
     }
-  }, [user, isLoadingClient, router]);
+  }, [user, authLoading, router]);
 
 
   const form = useForm<LoginFormValues>({
@@ -120,7 +115,7 @@ export default function LoginPage() {
         title: "Đăng nhập thành công!",
         description: `Chào mừng trở lại. Đang chuyển hướng...`,
       });
-      router.push('/');
+      router.replace('/');
     } catch (error: any) {
       toast({
         title: "Đăng nhập thất bại",
@@ -132,7 +127,7 @@ export default function LoginPage() {
     }
   };
   
-  if (isLoadingClient || user) {
+  if (authLoading || user) {
     return (
         <div className="min-h-screen flex items-center justify-center bg-background">
             <div className="w-full max-w-sm space-y-6">
