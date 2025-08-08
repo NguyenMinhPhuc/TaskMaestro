@@ -1,4 +1,3 @@
-
 "use client";
 
 import type { Task, Priority, User, Status } from "@/lib/types";
@@ -24,9 +23,9 @@ const priorityStyles: Record<Priority, string> = {
 };
 
 const statusConfig: Record<Status, { label: string; icon: React.ElementType; color: string }> = {
-    pending: { label: "Pending", icon: CircleDashed, color: "text-gray-500" },
-    'in-progress': { label: "In Progress", icon: Loader, color: "text-blue-500" },
-    completed: { label: "Completed", icon: CheckCircle, color: "text-green-500" },
+  pending: { label: "Pending", icon: CircleDashed, color: "text-gray-500" },
+  'in-progress': { label: "In Progress", icon: Loader, color: "text-blue-500" },
+  completed: { label: "Completed", icon: CheckCircle, color: "text-green-500" },
 };
 
 export function TaskItem({ task, assignee, onUpdateStatus, onDelete }: TaskItemProps) {
@@ -34,22 +33,25 @@ export function TaskItem({ task, assignee, onUpdateStatus, onDelete }: TaskItemP
 
   return (
     <div className="flex items-center gap-4 p-4 rounded-lg bg-card hover:bg-secondary/50 transition-colors duration-200 group">
-       <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className={cn("h-6 w-6", statusConfig[task.status].color)}>
-                    <CurrentStatusIcon className="h-5 w-5" />
-                    <span className="sr-only">Change status</span>
-                </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
-                {(Object.keys(statusConfig) as Status[]).map(status => (
-                    <DropdownMenuItem key={status} onSelect={() => onUpdateStatus(task.id, status)}>
-                        <statusConfig[status].icon className={cn("mr-2 h-4 w-4", statusConfig[status].color)} />
-                        <span>{statusConfig[status].label}</span>
-                    </DropdownMenuItem>
-                ))}
-            </DropdownMenuContent>
-        </DropdownMenu>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon" className={cn("h-6 w-6", statusConfig[task.status].color)}>
+            <CurrentStatusIcon className="h-5 w-5" />
+            <span className="sr-only">Change status</span>
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start">
+          {(Object.keys(statusConfig) as Status[]).map(status => {
+            const StatusIcon = statusConfig[status].icon;
+            return (
+              <DropdownMenuItem key={status} onSelect={() => onUpdateStatus(task.id, status)}>
+                <StatusIcon className={cn("mr-2 h-4 w-4", statusConfig[status].color)} />
+                <span>{statusConfig[status].label}</span>
+              </DropdownMenuItem>
+            );
+          })}
+        </DropdownMenuContent>
+      </DropdownMenu>
 
       <div className="flex-grow">
         <p className={cn(
@@ -80,7 +82,7 @@ export function TaskItem({ task, assignee, onUpdateStatus, onDelete }: TaskItemP
               </Avatar>
             </TooltipTrigger>
             <TooltipContent>
-              <p>{assignee ? `Assigned to ${assignee.name}`: "Unassigned"}</p>
+              <p>{assignee ? `Assigned to ${assignee.name}` : "Unassigned"}</p>
             </TooltipContent>
           </Tooltip>
         </TooltipProvider>

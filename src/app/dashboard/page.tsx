@@ -2,6 +2,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import type { Task, User, Group, Status } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -9,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Home, Users } from 'lucide-react';
 import { TaskStats } from '@/components/task-stats';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export interface UserStats {
     name: string;
@@ -20,14 +22,23 @@ export interface UserStats {
 }
 
 export default function DashboardPage() {
+    const router = useRouter();
     const [tasks, setTasks] = useState<Task[]>([]);
     const [users, setUsers] = useState<User[]>([]);
     const [groups, setGroups] = useState<Group[]>([]);
+    const [loggedInUserId, setLoggedInUserId] = useState<string | null>(null);
     const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
     const [isMounted, setIsMounted] = useState(false);
 
     useEffect(() => {
         try {
+            const currentLoggedInUserId = localStorage.getItem("loggedInUserId");
+            if (!currentLoggedInUserId) {
+                router.push('/login');
+                return;
+            }
+            setLoggedInUserId(currentLoggedInUserId);
+
             const storedTasks = localStorage.getItem("tasks");
             if (storedTasks) setTasks(JSON.parse(storedTasks));
 
@@ -35,18 +46,27 @@ export default function DashboardPage() {
             if (storedUsers) setUsers(JSON.parse(storedUsers));
             
             const storedGroups = localStorage.getItem("groups");
-            const currentGroups = storedGroups ? JSON.parse(storedGroups) : [];
-            setGroups(currentGroups);
+            const allGroups = storedGroups ? JSON.parse(storedGroups) : [];
 
-            if (currentGroups.length > 0) {
-                const storedActiveGroupId = localStorage.getItem("activeGroupId");
-                setSelectedGroupId(storedActiveGroupId && storedActiveGroupId !== 'null' ? storedActiveGroupId : currentGroups[0].id);
+            const userGroups = allGroups.filter((g: Group) => g.userIds.includes(currentLoggedInUserId));
+            setGroups(userGroups);
+
+            if (userGroups.length > 0) {
+                const storedActiveGroupId = localStorage.getItem(`activeGroupId_${currentLoggedInUserId}`);
+                setSelectedGroupId(storedActiveGroupId && userGroups.some(g => g.id === storedActiveGroupId) ? storedActiveGroupId : userGroups[0].id);
             }
         } catch (error) {
             console.error("Failed to parse from localStorage", error);
+            router.push('/login');
         }
         setIsMounted(true);
-    }, []);
+    }, [router]);
+
+     useEffect(() => {
+        if (isMounted && loggedInUserId && selectedGroupId) {
+            localStorage.setItem(`activeGroupId_${loggedInUserId}`, selectedGroupId);
+        }
+    }, [selectedGroupId, loggedInUserId, isMounted]);
 
     const selectedGroup = useMemo(() => {
         return groups.find(g => g.id === selectedGroupId);
@@ -97,7 +117,9 @@ export default function DashboardPage() {
     if (!isMounted) {
         return (
             <div className="min-h-screen bg-background p-4 sm:p-6 md:p-8 flex items-center justify-center">
-                <p>Đang tải bảng điều khiển...</p>
+                 <div className="mx-auto max-w-4xl w-full">
+                    <Skeleton className="h-[500px] w-full" />
+                </div>
             </div>
         );
     }
@@ -138,7 +160,7 @@ export default function DashboardPage() {
                              <div className="flex flex-col items-center justify-center gap-4 text-center text-muted-foreground py-16">
                                 <Users className="h-12 w-12" />
                                 <h3 className="text-lg font-semibold">Không có dữ liệu</h3>
-                                <p className="text-sm">{selectedGroupId ? "Không có công việc nào được giao trong nhóm này." : "Vui lòng chọn một nhóm để xem thống kê."}</p>
+                                <p className="text-sm">{selectedGroupId ? "Không có công việc nào được giao trong nhóm này." : "Bạn không thuộc nhóm nào. Hãy liên hệ quản trị viên."}</p>
                             </div>
                         )}
                     </CardContent>

@@ -2,6 +2,7 @@
 "use client";
 
 import { useState, useEffect, useMemo, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import type { Task, User, Group, Status } from "@/lib/types";
 import { TaskList } from "@/components/task-list";
 import { TaskForm } from "@/components/task-form";
@@ -11,7 +12,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { BarChart2, Users } from 'lucide-react';
+import { BarChart2, Users, LogOut } from 'lucide-react';
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 
 const initialUsers: User[] = [
   { id: "user-1", name: "Thành viên 1", avatar: "https://placehold.co/32x32.png" },
@@ -28,9 +30,11 @@ const initialGroups: Group[] = [
 ];
 
 export default function Home() {
+  const router = useRouter();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [users, setUsers] = useState<User[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);
+  const [loggedInUser, setLoggedInUser] = useState<User | null>(null);
   const [activeGroupId, setActiveGroupId] = useState<string | null>(null);
   const [isMounted, setIsMounted] = useState(false);
   const [filters, setFilters] = useState<FilterState>({
@@ -40,41 +44,60 @@ export default function Home() {
 
   useEffect(() => {
     try {
+      const loggedInUserId = localStorage.getItem("loggedInUserId");
+      if (!loggedInUserId) {
+        router.push('/login');
+        return;
+      }
+
+      const storedUsers = localStorage.getItem("users");
+      const currentUsers = storedUsers ? JSON.parse(storedUsers) : initialUsers;
+      setUsers(currentUsers);
+
+      const user = currentUsers.find((u: User) => u.id === loggedInUserId);
+      setLoggedInUser(user || null);
+      if (!user) {
+         router.push('/login');
+         return;
+      }
+
       const storedTasks = localStorage.getItem("tasks");
       if (storedTasks) setTasks(JSON.parse(storedTasks));
-      
-      const storedUsers = localStorage.getItem("users");
-      setUsers(storedUsers ? JSON.parse(storedUsers) : initialUsers);
 
       const storedGroups = localStorage.getItem("groups");
-      const currentGroups = storedGroups ? JSON.parse(storedGroups) : initialGroups;
-      setGroups(currentGroups);
+      const allGroups = storedGroups ? JSON.parse(storedGroups) : initialGroups;
+
+      const userGroups = allGroups.filter((g: Group) => g.userIds.includes(loggedInUserId));
+      setGroups(userGroups);
       
-      const storedActiveGroupId = localStorage.getItem("activeGroupId");
-      if (storedActiveGroupId && storedActiveGroupId !== 'null') {
+      const storedActiveGroupId = localStorage.getItem(`activeGroupId_${loggedInUserId}`);
+      if (storedActiveGroupId && userGroups.some((g: Group) => g.id === storedActiveGroupId)) {
         setActiveGroupId(storedActiveGroupId);
-      } else if (currentGroups.length > 0) {
-        setActiveGroupId(currentGroups[0].id);
+      } else if (userGroups.length > 0) {
+        setActiveGroupId(userGroups[0].id);
       }
 
     } catch (error) {
-      console.error("Failed to parse from localStorage", error);
-      setUsers(initialUsers);
-      setGroups(initialGroups);
+      console.error("Failed to access localStorage", error);
+      router.push('/login');
     }
     setIsMounted(true);
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     if (isMounted) {
       localStorage.setItem("tasks", JSON.stringify(tasks));
-      localStorage.setItem("users", JSON.stringify(users));
-      localStorage.setItem("groups", JSON.stringify(groups));
-      if (activeGroupId) {
-        localStorage.setItem("activeGroupId", activeGroupId);
+      // Users and Groups are set on login page now
+      if (activeGroupId && loggedInUser) {
+        localStorage.setItem(`activeGroupId_${loggedInUser.id}`, activeGroupId);
       }
     }
-  }, [tasks, users, groups, activeGroupId, isMounted]);
+  }, [tasks, activeGroupId, loggedInUser, isMounted]);
+
+  const handleLogout = () => {
+    localStorage.removeItem('loggedInUserId');
+    router.push('/login');
+  };
 
   const addTask = useCallback((task: Omit<Task, 'id' | 'status'>) => {
     setTasks(prevTasks => [
@@ -91,12 +114,10 @@ export default function Home() {
     );
   }, []);
 
-
   const deleteTask = useCallback((id: string) => {
     setTasks(prevTasks => prevTasks.filter(task => task.id !== id));
   }, []);
 
-  
   const activeGroup = useMemo(() => {
     return groups.find(g => g.id === activeGroupId);
   }, [groups, activeGroupId]);
@@ -124,11 +145,11 @@ export default function Home() {
       return acc;
     }, {} as Record<string, User>);
   }, [users]);
-
-  if (!isMounted) {
+  
+  if (!isMounted || !loggedInUser) {
     return (
-      <div className="min-h-screen bg-background p-4 sm:p-6 md:p-8">
-        <div className="mx-auto max-w-4xl">
+      <div className="min-h-screen bg-background p-4 sm:p-6 md:p-8 flex items-center justify-center">
+        <div className="mx-auto max-w-4xl w-full">
           <Skeleton className="h-48 w-full" />
         </div>
       </div>
@@ -141,9 +162,15 @@ export default function Home() {
         <Card className="shadow-lg border-2 border-transparent hover:border-primary/20 transition-all duration-300">
           <CardHeader>
              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                <div>
-                    <CardTitle className="text-3xl font-bold text-primary">TaskMaestro</CardTitle>
-                    <CardDescription>Quản lý công việc cho các nhóm của bạn.</CardDescription>
+                <div className="flex items-center gap-4">
+                    <Avatar className="h-12 w-12">
+                        <AvatarImage src={loggedInUser.avatar} alt={loggedInUser.name} />
+                        <AvatarFallback>{loggedInUser.name.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                    <div>
+                        <CardTitle className="text-3xl font-bold text-primary">Chào mừng, {loggedInUser.name}!</CardTitle>
+                        <CardDescription>Quản lý công việc cho các nhóm của bạn.</CardDescription>
+                    </div>
                 </div>
                 <div className="flex items-center gap-2">
                     <Link href="/dashboard" passHref>
@@ -153,6 +180,9 @@ export default function Home() {
                         </Button>
                     </Link>
                     {activeGroupId && activeGroup && <TaskForm onAddTask={addTask} users={usersInActiveGroup} groupId={activeGroupId} />}
+                    <Button variant="ghost" size="icon" onClick={handleLogout} aria-label="Đăng xuất">
+                        <LogOut />
+                    </Button>
                 </div>
             </div>
             <div className="mt-6 flex items-center gap-3">
@@ -183,8 +213,8 @@ export default function Home() {
             ) : (
                  <div className="flex flex-col items-center justify-center gap-4 text-center text-muted-foreground py-16">
                     <Users className="h-12 w-12" />
-                    <h3 className="text-lg font-semibold">Chưa chọn nhóm</h3>
-                    <p className="text-sm">Vui lòng chọn một nhóm từ danh sách thả xuống để xem các công việc.</p>
+                    <h3 className="text-lg font-semibold">Không có nhóm nào</h3>
+                    <p className="text-sm">Bạn không phải là thành viên của bất kỳ nhóm nào.</p>
                 </div>
             )}
           </CardContent>
