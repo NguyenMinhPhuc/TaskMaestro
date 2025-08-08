@@ -58,13 +58,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const [tasks, setTasks] = useState<Task[]>([]);
     const [loading, setLoading] = useState(true);
 
-    const refreshData = useCallback(() => {
-        // This function will now be implicitly handled by onSnapshot listeners.
-        // We can keep it for manual refresh triggers if needed in the UI.
-        console.log("Real-time listeners are active. Data is always fresh.");
-    }, []);
-
-    useEffect(() => {
+    const fetchData = useCallback(() => {
         setLoading(true);
 
         const usersQuery = collection(db, "users");
@@ -104,6 +98,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
         };
     }, []);
 
+    useEffect(() => {
+        const unsubscribe = fetchData();
+        return () => unsubscribe();
+    }, [fetchData]);
+
+    const refreshData = useCallback(() => {
+        // This will re-trigger the useEffect
+        fetchData();
+    }, [fetchData]);
+
     const listenToTasks = useCallback((groupId: string) => {
         const tasksQuery = query(collection(db, "tasks"), where("groupId", "==", groupId));
 
@@ -130,13 +134,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }, []);
     
     const seedData = async () => {
-        setLoading(true);
         console.log("Checking if seeding is needed...");
 
         const usersQuerySnapshot = await getDocs(collection(db, "users"));
         if (!usersQuerySnapshot.empty) {
             console.log("Database already seeded.");
-            setLoading(false);
             return;
         }
         
@@ -201,11 +203,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
         try {
             await batch.commit();
             console.log("Database seeded successfully!");
+            // Manually trigger a data refresh to ensure components re-render with seeded data
+            refreshData();
         } catch (error) {
             console.error("Error committing seed batch:", error);
             throw new Error("Failed to write seed data to the database.");
-        } finally {
-            // No need to setLoading(false) here, as onSnapshot will handle it.
         }
     };
     
