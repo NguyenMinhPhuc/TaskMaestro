@@ -7,7 +7,6 @@ import { Toaster } from '@/components/ui/toaster';
 import { AuthProvider } from '@/hooks/use-auth';
 import { DataProvider } from '@/hooks/use-data';
 import { cn } from '@/lib/utils';
-import { GateKeeper } from './gate-keeper';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
 
@@ -21,9 +20,7 @@ export default function RootLayout({
       <body className={cn("font-sans antialiased", inter.variable)}>
         <AuthProvider>
           <DataProvider>
-            <GateKeeper>
-              {children}
-            </GateKeeper>
+            {children}
             <Toaster />
           </DataProvider>
         </AuthProvider>
