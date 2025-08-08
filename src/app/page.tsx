@@ -15,24 +15,6 @@ import { Button } from '@/components/ui/button';
 import { BarChart2, Users, LogOut, UserCog } from 'lucide-react';
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 
-const initialUsers: User[] = [
-    // Super Admin
-    { id: "user-1", username: "admin", name: "Quản trị viên", avatar: "https://placehold.co/32x32.png", password: "password", role: "admin", groupIds: ['group-1', 'group-2', 'group-3'] },
-    // Group Managers
-    { id: "user-2", username: "manager1", name: "Quản lý Marketing", avatar: "https://placehold.co/32x32.png", password: "password", role: "manager", managedGroupIds: ['group-1'], groupIds: ['group-1'] },
-    { id: "user-3", username: "manager2", name: "Quản lý Kỹ thuật", avatar: "https://placehold.co/32x32.png", password: "password", role: "manager", managedGroupIds: ['group-2'], groupIds: ['group-2'] },
-    // Members
-    { id: "user-4", username: "member1", name: "Thành viên 1", avatar: "https://placehold.co/32x32.png", password: "password", role: "member", groupIds: ['group-1'] },
-    { id: "user-5", username: "member2", name: "Thành viên 2", avatar: "https://placehold.co/32x32.png", password: "password", role: "member", groupIds: ['group-2', 'group-3'] },
-    { id: "user-6", username: "member3", name: "Thành viên 3", avatar: "https://placehold.co/32x32.png", password: "password", role: "member", groupIds: ['group-2'] },
-];
-
-const initialGroups: Group[] = [
-  { id: 'group-1', name: 'Nhóm Marketing', userIds: ['user-1', 'user-2', 'user-4'] },
-  { id: 'group-2', name: 'Nhóm Kỹ thuật', userIds: ['user-1', 'user-3', 'user-5', 'user-6'] },
-  { id: 'group-3', name: 'Nhóm Thiết kế', userIds: ['user-1', 'user-5'] },
-];
-
 export default function Home() {
   const router = useRouter();
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -49,61 +31,53 @@ export default function Home() {
   // Initial data setup and user auth check
   useEffect(() => {
     // This effect runs only on the client
-    
-
     if (typeof window !== 'undefined') {
-        if (!localStorage.getItem("users")) {
-            localStorage.setItem("users", JSON.stringify(initialUsers));
-        }
-        if (!localStorage.getItem("groups")) {
-            localStorage.setItem("groups", JSON.stringify(initialGroups));
-        }
-        
         try {
-        const loggedInUserId = localStorage.getItem("loggedInUserId");
-        if (!loggedInUserId) {
-            router.push('/login');
-            return;
-        }
+            const loggedInUserId = localStorage.getItem("loggedInUserId");
+            if (!loggedInUserId) {
+                router.push('/login');
+                return;
+            }
 
-        const storedUsers = localStorage.getItem("users");
-        const currentUsers = storedUsers ? JSON.parse(storedUsers) : [];
-        setUsers(currentUsers);
+            const storedUsers = localStorage.getItem("users");
+            const currentUsers = storedUsers ? JSON.parse(storedUsers) : [];
+            setUsers(currentUsers);
 
-        const user = currentUsers.find((u: User) => u.id === loggedInUserId);
-        setLoggedInUser(user || null);
-        if (!user) {
-            router.push('/login');
-            return;
-        }
+            const user = currentUsers.find((u: User) => u.id === loggedInUserId);
+            setLoggedInUser(user || null);
+            if (!user) {
+                router.push('/login');
+                return;
+            }
 
-        const storedTasks = localStorage.getItem("tasks");
-        if (storedTasks) setTasks(JSON.parse(storedTasks));
+            const storedTasks = localStorage.getItem("tasks");
+            if (storedTasks) setTasks(JSON.parse(storedTasks));
+            else setTasks([]); // Initialize as empty array if no tasks are stored
 
-        const storedGroups = localStorage.getItem("groups");
-        const allGroups = storedGroups ? JSON.parse(storedGroups) : [];
+            const storedGroups = localStorage.getItem("groups");
+            const allGroups = storedGroups ? JSON.parse(storedGroups) : [];
 
-        // Determine visible groups based on role
-        let userGroups: Group[] = [];
-        if(user.role === 'admin') {
-            userGroups = allGroups;
-        } else if (user.role === 'manager') {
-            userGroups = allGroups.filter((g: Group) => user.managedGroupIds?.includes(g.id) || user.groupIds?.includes(g.id));
-        } else { // member
-            userGroups = allGroups.filter((g: Group) => user.groupIds?.includes(g.id));
-        }
-        setGroups(userGroups);
-        
-        const storedActiveGroupId = localStorage.getItem(`activeGroupId_${loggedInUserId}`);
-        if (storedActiveGroupId && userGroups.some((g: Group) => g.id === storedActiveGroupId)) {
-            setActiveGroupId(storedActiveGroupId);
-        } else if (userGroups.length > 0) {
-            setActiveGroupId(userGroups[0].id);
-        }
+            // Determine visible groups based on role
+            let userGroups: Group[] = [];
+            if(user.role === 'admin') {
+                userGroups = allGroups;
+            } else if (user.role === 'manager') {
+                userGroups = allGroups.filter((g: Group) => user.managedGroupIds?.includes(g.id) || user.groupIds?.includes(g.id));
+            } else { // member
+                userGroups = allGroups.filter((g: Group) => user.groupIds?.includes(g.id));
+            }
+            setGroups(userGroups);
+            
+            const storedActiveGroupId = localStorage.getItem(`activeGroupId_${loggedInUserId}`);
+            if (storedActiveGroupId && userGroups.some((g: Group) => g.id === storedActiveGroupId)) {
+                setActiveGroupId(storedActiveGroupId);
+            } else if (userGroups.length > 0) {
+                setActiveGroupId(userGroups[0].id);
+            }
 
         } catch (error) {
-        console.error("Failed to access localStorage", error);
-        router.push('/login');
+            console.error("Failed to access localStorage", error);
+            router.push('/login');
         } finally {
             setIsMounted(true);
         }

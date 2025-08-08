@@ -14,6 +14,7 @@ import { useToast } from '@/hooks/use-toast';
 import type { User } from '@/lib/types';
 import { LogIn, Users } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { initialUsers, initialGroups } from '@/lib/data';
 
 const formSchema = z.object({
   username: z.string().min(1, "Tên đăng nhập không được để trống."),
@@ -52,9 +53,16 @@ export default function LoginPage() {
   useEffect(() => {
     // In a real app, you would fetch users from an API.
     // Here we use localStorage to persist user data for the demo.
-    const storedUsers = localStorage.getItem("users");
-    if (storedUsers) {
-        setUsers(JSON.parse(storedUsers));
+    if (typeof window !== 'undefined') {
+        if (!localStorage.getItem("users")) {
+            localStorage.setItem("users", JSON.stringify(initialUsers));
+            localStorage.setItem("groups", JSON.stringify(initialGroups));
+        }
+
+        const storedUsers = localStorage.getItem("users");
+        if (storedUsers) {
+            setUsers(JSON.parse(storedUsers));
+        }
     }
     setIsMounted(true);
   }, []);
