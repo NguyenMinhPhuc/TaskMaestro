@@ -42,6 +42,11 @@ interface DataContextType {
     editUser: (userId: string, userData: Partial<Omit<User, 'id'>>) => Promise<void>;
     deleteUser: (userId: string) => Promise<void>;
     
+    // Project actions
+    addProject: (projectData: Pick<Project, 'name' | 'userIds'>) => Promise<void>;
+    editProject: (projectId: string, projectData: Pick<Project, 'name' | 'userIds'>) => Promise<void>;
+    deleteProject: (projectId: string) => Promise<void>;
+
     // Task actions
     addTask: (taskData: Omit<Task, 'id' | 'createdAt' | 'comments'>) => Promise<void>;
     editTask: (taskId: string, taskData: Partial<Omit<Task, 'id'| 'createdAt' | 'comments'>>) => Promise<void>;
@@ -274,26 +279,29 @@ export function DataProvider({ children }: { children: ReactNode }) {
         }
         const originalUser = originalUserDoc.data() as User;
 
-        // Update the user document
-        await updateDoc(userDocRef, userData);
+        const batch = writeBatch(db);
+        
+        // Update user document
+        batch.update(userDocRef, userData);
         
         // Update project memberships if they've changed
-        const batch = writeBatch(db);
-        const originalProjectIds = new Set(originalUser.projectIds || []);
-        const newProjectIds = new Set(userData.projectIds || []);
+        if (userData.projectIds) {
+            const originalProjectIds = new Set(originalUser.projectIds || []);
+            const newProjectIds = new Set(userData.projectIds || []);
 
-        projects.forEach(project => {
-            const wasMember = originalProjectIds.has(project.id);
-            const isMember = newProjectIds.has(project.id);
-            const projectDocRef = doc(db, "projects", project.id);
+            projects.forEach(project => {
+                const wasMember = originalProjectIds.has(project.id);
+                const isMember = newProjectIds.has(project.id);
+                const projectDocRef = doc(db, "projects", project.id);
 
-            if (wasMember && !isMember) {
-                 batch.update(projectDocRef, { userIds: arrayRemove(userId) });
-            }
-            if (!wasMember && isMember) {
-                 batch.update(projectDocRef, { userIds: arrayUnion(userId) });
-            }
-        });
+                if (wasMember && !isMember) {
+                    batch.update(projectDocRef, { userIds: arrayRemove(userId) });
+                }
+                if (!wasMember && isMember) {
+                    batch.update(projectDocRef, { userIds: arrayUnion(userId) });
+                }
+            });
+        }
         await batch.commit();
     };
     
@@ -328,6 +336,90 @@ export function DataProvider({ children }: { children: ReactNode }) {
         // Deleting the user from Firebase Auth requires admin privileges and should be
         // handled by a backend/Cloud Function. We cannot do it securely on the client.
         console.error("User deletion from Firebase Auth must be handled by a backend/Cloud Function.");
+    };
+
+    // --- Project Actions ---
+    const addProject = async (projectData: Pick<Project, 'name' | 'userIds'>) => {
+        const batch = writeBatch(db);
+
+        // 1. Create the new project
+        const newProjectRef = doc(collection(db, "projects"));
+        batch.set(newProjectRef, { ...projectData, id: newProjectRef.id });
+
+        // 2. Update each selected user to add the new project ID
+        projectData.userIds.forEach(userId => {
+            const userRef = doc(db, "users", userId);
+            batch.update(userRef, {
+                projectIds: arrayUnion(newProjectRef.id)
+            });
+        });
+
+        await batch.commit();
+    };
+
+    const editProject = async (projectId: string, projectData: Pick<Project, 'name' | 'userIds'>) => {
+        const batch = writeBatch(db);
+        const projectRef = doc(db, "projects", projectId);
+
+        // 1. Get original project to find out which users were added/removed
+        const originalProjectDoc = await getDoc(projectRef);
+        if (!originalProjectDoc.exists()) throw new Error("Project not found.");
+        const originalProject = originalProjectDoc.data() as Project;
+
+        const originalUserIds = new Set(originalProject.userIds);
+        const newUserIds = new Set(projectData.userIds);
+
+        // 2. Update the project document itself
+        batch.update(projectRef, projectData);
+
+        // 3. Find users to remove from project
+        originalUserIds.forEach(userId => {
+            if (!newUserIds.has(userId)) {
+                const userRef = doc(db, "users", userId);
+                batch.update(userRef, { projectIds: arrayRemove(projectId) });
+            }
+        });
+
+        // 4. Find users to add to project
+        newUserIds.forEach(userId => {
+            if (!originalUserIds.has(userId)) {
+                const userRef = doc(db, "users", userId);
+                batch.update(userRef, { projectIds: arrayUnion(projectId) });
+            }
+        });
+
+        await batch.commit();
+    };
+
+    const deleteProject = async (projectId: string) => {
+        const batch = writeBatch(db);
+        const projectRef = doc(db, "projects", projectId);
+
+        // 1. Get project to find members
+        const projectDoc = await getDoc(projectRef);
+        if (!projectDoc.exists()) throw new Error("Project not found.");
+        const project = projectDoc.data() as Project;
+
+        // 2. Remove project ID from all its members
+        project.userIds.forEach(userId => {
+            const userRef = doc(db, "users", userId);
+            batch.update(userRef, { projectIds: arrayRemove(projectId) });
+        });
+        
+        // 3. Delete all tasks associated with the project
+        const tasksQuery = query(collection(db, "tasks"), where("projectId", "==", projectId));
+        const tasksSnapshot = await getDocs(tasksQuery);
+        if(tasksSnapshot.empty && project.userIds.length === 0){
+             // Safe to delete, no tasks or users are associated
+        } else if (!tasksSnapshot.empty) {
+            throw new Error("Không thể xóa dự án vì vẫn còn công việc. Vui lòng xóa hết công việc trước.");
+        }
+
+
+        // 4. Delete the project itself
+        batch.delete(projectRef);
+
+        await batch.commit();
     };
     
     // --- Task Actions ---
@@ -380,6 +472,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
         addUser,
         editUser,
         deleteUser,
+        addProject,
+        editProject,
+        deleteProject,
         addTask,
         editTask,
         deleteTask,

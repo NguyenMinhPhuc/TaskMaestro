@@ -1,0 +1,134 @@
+
+"use client";
+
+import { useEffect } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import type { User, Project } from '@/lib/types';
+import { ScrollArea } from './ui/scroll-area';
+import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
+
+const formSchema = z.object({
+  name: z.string().min(1, "Tên dự án không được để trống."),
+  userIds: z.array(z.string()).optional(),
+});
+
+type ProjectFormValues = z.infer<typeof formSchema>;
+
+interface ProjectFormProps {
+  isOpen: boolean;
+  onOpenChange: (isOpen: boolean) => void;
+  project: Project | null;
+  allUsers: User[];
+  onProjectUpdate: (isNew: boolean, data: Pick<Project, 'name' | 'userIds'>, id?: string) => void;
+}
+
+export function ProjectForm({
+  isOpen,
+  onOpenChange,
+  project,
+  allUsers,
+  onProjectUpdate,
+}: ProjectFormProps) {
+  const isNewProject = project === null;
+
+  const form = useForm<ProjectFormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      name: '',
+      userIds: [],
+    },
+  });
+
+  useEffect(() => {
+    if (isOpen) {
+      if (project) {
+        form.reset({
+          name: project.name,
+          userIds: project.userIds || [],
+        });
+      } else {
+        form.reset({
+          name: '',
+          userIds: [],
+        });
+      }
+    }
+  }, [project, form, isOpen]);
+
+  const handleFormSubmit = (data: ProjectFormValues) => {
+    onProjectUpdate(isNewProject, { name: data.name, userIds: data.userIds || [] }, project?.id);
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{project ? 'Chỉnh sửa dự án' : 'Tạo dự án mới'}</DialogTitle>
+          <DialogDescription>
+            Đặt tên cho dự án của bạn và chỉ định thành viên sẽ làm việc trong đó.
+          </DialogDescription>
+        </DialogHeader>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-4">
+            <FormField control={form.control} name="name" render={({ field }) => (
+              <FormItem>
+                <FormLabel>Tên dự án</FormLabel>
+                <FormControl><Input placeholder="e.g., Chiến dịch Marketing Quý 4" {...field} /></FormControl>
+                <FormMessage />
+              </FormItem>
+            )} />
+
+            <FormField control={form.control} name="userIds" render={() => (
+              <FormItem>
+                <FormLabel>Thành viên</FormLabel>
+                <ScrollArea className="h-60 rounded-md border">
+                  <div className="p-4 space-y-2">
+                  {allUsers.map((user) => (
+                    <FormField key={user.id} control={form.control} name="userIds" render={({ field }) => (
+                      <FormItem className="flex flex-row items-center space-x-3 space-y-0 p-2 rounded-md hover:bg-secondary">
+                        <FormControl>
+                          <Checkbox
+                            checked={field.value?.includes(user.id)}
+                            onCheckedChange={(checked) =>
+                              checked
+                                ? field.onChange([...(field.value || []), user.id])
+                                : field.onChange(field.value?.filter((value) => value !== user.id))
+                            }
+                          />
+                        </FormControl>
+                        <FormLabel className="font-normal flex-1 cursor-pointer">
+                            <div className="flex items-center gap-2">
+                                <Avatar className="h-6 w-6">
+                                    <AvatarImage src={user.avatar} alt={user.name} />
+                                    <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
+                                </Avatar>
+                                <span>{user.name}</span>
+                                <span className="text-xs text-muted-foreground capitalize">({user.role})</span>
+                            </div>
+                        </FormLabel>
+                      </FormItem>
+                    )} />
+                  ))}
+                  </div>
+                </ScrollArea>
+                <FormMessage />
+              </FormItem>
+            )} />
+
+            <DialogFooter>
+              <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>Hủy</Button>
+              <Button type="submit">Lưu dự án</Button>
+            </DialogFooter>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
+  );
+}

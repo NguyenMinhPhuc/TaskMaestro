@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, Trash2, Edit, Home, Database } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Edit, Home, Database, FolderKanban } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { UserForm } from '@/components/user-form';
@@ -150,6 +150,12 @@ export default function UserManagementPage() {
                                 </Button>
                             </Link>
                          )}
+                         <Link href="/admin/projects" passHref>
+                            <Button variant="outline">
+                                <FolderKanban className="mr-2" />
+                                Quản lý dự án
+                            </Button>
+                        </Link>
                         <Link href="/" passHref>
                             <Button variant="outline">
                                 <Home className="mr-2" />
@@ -186,7 +192,7 @@ export default function UserManagementPage() {
                                 <Table>
                                     <TableHeader>
                                         <TableRow>
-                                            <TableHead>Người dùng</TableHead>
+                                            <TableHead className="w-[40%] sm:w-auto">Người dùng</TableHead>
                                             <TableHead>Vai trò</TableHead>
                                             <TableHead className="hidden md:table-cell">Dự án</TableHead>
                                             <TableHead><span className="sr-only">Hành động</span></TableHead>
@@ -204,7 +210,7 @@ export default function UserManagementPage() {
                                                             </Avatar>
                                                             <div>
                                                                 <p className="font-semibold">{user.name}</p>
-                                                                <p className="text-sm text-muted-foreground">{user.email}</p>
+                                                                <p className="text-sm text-muted-foreground truncate">{user.email}</p>
                                                             </div>
                                                         </div>
                                                     </TableCell>
