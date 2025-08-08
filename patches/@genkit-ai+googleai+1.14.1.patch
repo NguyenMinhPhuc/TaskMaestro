@@ -1,0 +1,13 @@
+diff --git a/node_modules/@genkit-ai/googleai/lib/index.js b/node_modules/@genkit-ai/googleai/lib/index.js
+index 92e3a8e..f9a2e6e 100644
+--- a/node_modules/@genkit-ai/googleai/lib/index.js
++++ b/node_modules/@genkit-ai/googleai/lib/index.js
+@@ -107,7 +107,7 @@
+     name,
+     type: 'googleai',
+     configSchema,
+-    initalizer: (config) => {
++    initializer: (config) => {
+         (0, logger_1.log)('info', `Initializing Google AI plugin with config: ${JSON.stringify(config)}`);
+         return new GoogleAI(name, config);
+     },
