@@ -8,7 +8,6 @@ import { TaskList } from "@/components/task-list";
 import { TaskForm } from "@/components/task-form";
 import { TaskFilters, type FilterState } from "@/components/task-filters";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -33,7 +32,7 @@ export default function Home() {
   // It will only run after the data state has been determined.
   useEffect(() => {
     if (!dataLoading && !loggedInUser) {
-      router.push('/login');
+      router.replace('/login');
     }
   }, [loggedInUser, dataLoading, router]);
 
@@ -72,7 +71,7 @@ export default function Home() {
 
   const handleLogout = async () => {
     await signOut();
-    router.push('/login');
+    router.replace('/login');
   };
   
   const allUsersMap = useMemo(() => {
@@ -105,15 +104,21 @@ export default function Home() {
 
   
   // Show a skeleton while data is loading or we don't have a user yet.
-  if (dataLoading || !loggedInUser) {
+  if (dataLoading) {
     return (
       <div className="min-h-screen bg-background p-4 sm:p-6 md:p-8 flex items-center justify-center">
-        <div className="mx-auto max-w-4xl w-full">
-          <Skeleton className="h-[500px] w-full" />
+         <div className="flex flex-col items-center gap-4">
+            <svg className="animate-spin h-8 w-8 text-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <p className="text-muted-foreground">Đang tải dữ liệu...</p>
         </div>
       </div>
     );
   }
+
+  if (!loggedInUser) return null; // Should be redirected by useEffect, but as a safeguard.
 
   return (
     <main className="min-h-screen bg-background p-4 sm:p-6 md:p-8 font-sans">

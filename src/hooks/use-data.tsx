@@ -66,16 +66,32 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const [tasks, setTasks] = useState<Task[]>([]);
     const [firestoreLoading, setFirestoreLoading] = useState(true);
 
-    // This is the single source of truth for the loading state of the app.
-    // It's true if we're waiting for auth OR waiting for initial firestore data.
     const dataLoading = authLoading || firestoreLoading;
 
-    const fetchData = useCallback(() => {
+    // This effect handles the logic of fetching data AFTER authentication is settled.
+    useEffect(() => {
+        // Don't do anything if auth is still loading
+        if (authLoading) {
+            setFirestoreLoading(true);
+            return;
+        }
+
+        // If auth is done, but there's no user, we can stop loading.
+        if (!firebaseUser) {
+            setLoggedInUser(null);
+            setUsers([]);
+            setProjects([]);
+            setTasks([]);
+            setFirestoreLoading(false);
+            return;
+        }
+        
+        // If we reach here, user is logged in. Start fetching data.
         setFirestoreLoading(true);
 
         const usersQuery = collection(db, "users");
         const projectsQuery = collection(db, "projects");
-        
+
         let initialLoads = 0;
         const requiredLoads = 2; // users and projects
 
@@ -89,49 +105,56 @@ export function DataProvider({ children }: { children: ReactNode }) {
         const unsubscribeUsers = onSnapshot(usersQuery, (snapshot) => {
             const usersData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
             setUsers(usersData);
-            if (!snapshot.metadata.fromCache || initialLoads < requiredLoads) checkLoadingDone();
+            
+            // Find the logged-in user's profile from the fresh data
+            const currentUser = usersData.find(u => u.id === firebaseUser.uid);
+            setLoggedInUser(currentUser || null);
+
+            checkLoadingDone();
         }, (error) => {
             console.error("Error fetching users:", error);
-            if (initialLoads < requiredLoads) checkLoadingDone();
+            checkLoadingDone();
         });
 
         const unsubscribeProjects = onSnapshot(projectsQuery, (snapshot) => {
             const projectsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Project));
             setProjects(projectsData);
-            if (!snapshot.metadata.fromCache || initialLoads < requiredLoads) checkLoadingDone();
+            checkLoadingDone();
         }, (error) => {
             console.error("Error fetching projects:", error);
-            if (initialLoads < requiredLoads) checkLoadingDone();
+            checkLoadingDone();
         });
 
+        // Cleanup function
         return () => {
             unsubscribeUsers();
             unsubscribeProjects();
         };
-    }, []);
 
-    useEffect(() => {
-        const unsubscribe = fetchData();
-        return () => unsubscribe();
-    }, [fetchData]);
-
-    // Effect to find the detailed user profile when firebaseUser or users list changes
-    useEffect(() => {
-        // We only proceed if both auth and firestore are done loading
-        if (!dataLoading) {
-            if (firebaseUser) {
-                const matchedUser = users.find(u => u.id === firebaseUser.uid);
-                setLoggedInUser(matchedUser || null);
-            } else {
-                setLoggedInUser(null);
-            }
-        }
-    }, [firebaseUser, users, dataLoading]);
+    }, [firebaseUser, authLoading]); // Rerun this whole logic when auth state changes
 
 
-    const refreshData = useCallback(() => {
-        fetchData();
-    }, [fetchData]);
+    const refreshData = useCallback(async () => {
+        if (!firebaseUser) return;
+        setFirestoreLoading(true);
+
+        const usersQuery = collection(db, "users");
+        const projectsQuery = collection(db, "projects");
+
+        const userDocs = await getDocs(usersQuery);
+        const projectDocs = await getDocs(projectsQuery);
+
+        const usersData = userDocs.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
+        const projectsData = projectDocs.docs.map(doc => ({ id: doc.id, ...doc.data() } as Project));
+        
+        setUsers(usersData);
+        setProjects(projectsData);
+        
+        const currentUser = usersData.find(u => u.id === firebaseUser.uid);
+        setLoggedInUser(currentUser || null);
+        
+        setFirestoreLoading(false);
+    }, [firebaseUser]);
 
     const listenToTasks = useCallback((projectId: string) => {
         const tasksQuery = query(collection(db, "tasks"), where("projectId", "==", projectId));
@@ -231,12 +254,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
             await batch.commit();
             console.log("Database seeded successfully!");
             // Manually trigger a data refresh to ensure components re-render with seeded data
-            refreshData();
+            await refreshData();
         } catch (error) {
             console.error("Error committing seed batch:", error);
             throw new Error("Failed to write seed data to the database.");
         } finally {
-            // Firestore loading is handled by the onSnapshot listener, no need to set here
+           setFirestoreLoading(false);
         }
     };
     

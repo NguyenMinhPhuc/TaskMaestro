@@ -29,11 +29,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []); 
 
   const signIn = async (email: string, password: string) => {
-    // Let the onAuthStateChanged listener handle the loading state changes
+    setAuthLoading(true);
     try {
         await signInWithEmailAndPassword(auth, email, password);
-        // onAuthStateChanged will handle setting the user
+        // onAuthStateChanged will handle setting the user and authLoading to false
     } catch(error: any) {
+         setAuthLoading(false); // Ensure loading is stopped on error
          if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
             throw new Error("Tên đăng nhập hoặc mật khẩu không đúng.");
         }
@@ -42,8 +43,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signOut = async () => {
+    setAuthLoading(true);
     await firebaseSignOut(auth);
-    // onAuthStateChanged will set the user to null
+     // onAuthStateChanged will set the user to null and authLoading to false
   };
 
   const value = { firebaseUser, authLoading, signIn, signOut };
