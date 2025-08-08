@@ -19,37 +19,36 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true); // Always start as true
+  const [loading, setLoading] = useState(true);
   const { users, loading: dataLoading } = useData();
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
       if (firebaseUser) {
-        // User is signed in, but we need to wait for Firestore data
-        if (!dataLoading && users.length > 0) {
-          const matchedUser = users.find(u => u.email === firebaseUser.email);
-          setUser(matchedUser || null);
-          if (!matchedUser) {
-             console.error("User authenticated with Firebase, but not found in Firestore user list.");
-          }
-          setLoading(false); // Stop loading only after user data is processed
+        // If user data is still loading, do nothing yet. Wait for the next effect trigger.
+        if (dataLoading) {
+          return;
         }
-        // If data is still loading, the `dataLoading` change will trigger the other useEffect
+        const matchedUser = users.find(u => u.email === firebaseUser.email);
+        setUser(matchedUser || null);
+        if (!matchedUser) {
+           console.error("User authenticated with Firebase, but not found in Firestore user list.");
+        }
       } else {
-        // User is signed out
         setUser(null);
-        setLoading(false);
       }
+      // Combined loading state depends on both auth and data.
+      setLoading(dataLoading);
     });
 
     return () => unsubscribe();
-  }, [dataLoading, users]); // Depend on dataLoading and users to re-evaluate
+  }, [dataLoading, users]); // Rerun when data loading state changes or users array is updated
 
   const signIn = async (email: string, password: string) => {
+    setLoading(true);
     try {
-        setLoading(true);
         await signInWithEmailAndPassword(auth, email, password);
-        // The onAuthStateChanged listener will handle setting the user state and final loading state
+        // onAuthStateChanged will handle the rest
     } catch(error: any) {
          setLoading(false);
          if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
@@ -66,12 +65,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value = { user, loading, signIn, signOut };
   
-  // Show a loading screen while either Firebase auth is initializing or our data is loading.
-  const showLoadingScreen = loading || dataLoading;
-
-  return <AuthContext.Provider value={value}>
-    {showLoadingScreen ? (
-       <div className="min-h-screen flex items-center justify-center bg-background">
+  if (loading) {
+       return (
+         <div className="min-h-screen flex items-center justify-center bg-background">
             <div className="flex flex-col items-center gap-4">
                 <svg className="animate-spin h-8 w-8 text-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
@@ -80,8 +76,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 <p className="text-muted-foreground">Đang tải dữ liệu...</p>
             </div>
         </div>
-    ) : children}
-  </AuthContext.Provider>;
+      );
+  }
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {
