@@ -14,6 +14,8 @@ import { Send } from 'lucide-react';
 import { ScrollArea } from './ui/scroll-area';
 import { formatDistanceToNow } from 'date-fns';
 import { vi } from 'date-fns/locale';
+import { cn } from '@/lib/utils';
+
 
 interface TaskCommentsProps {
     taskId: string;
@@ -48,23 +50,46 @@ export function TaskComments({ taskId, comments, loggedInUser, onCommentSubmit }
             <ScrollArea className="h-48 pr-4">
                  <div className="space-y-4">
                     {sortedComments.length > 0 ? (
-                        sortedComments.map(comment => (
-                            <div key={comment.id} className="flex items-start gap-3">
-                                <Avatar className="h-8 w-8">
-                                    <AvatarImage src={comment.userAvatar} alt={comment.userName} />
-                                    <AvatarFallback>{comment.userName.charAt(0)}</AvatarFallback>
-                                </Avatar>
-                                <div className="flex-1 rounded-md bg-secondary/50 px-3 py-2">
-                                    <div className="flex items-center justify-between">
-                                        <p className="text-sm font-semibold">{comment.userName}</p>
-                                        <p className="text-xs text-muted-foreground">
-                                            {formatDistanceToNow(new Date(comment.createdAt), { addSuffix: true, locale: vi })}
-                                        </p>
+                        sortedComments.map(comment => {
+                             const isOwnComment = comment.userId === loggedInUser.id;
+                             return (
+                                <div 
+                                    key={comment.id} 
+                                    className={cn(
+                                        "flex items-start gap-3 w-full",
+                                        isOwnComment && "justify-end"
+                                    )}
+                                >
+                                    {!isOwnComment && (
+                                        <Avatar className="h-8 w-8">
+                                            <AvatarImage src={comment.userAvatar} alt={comment.userName} />
+                                            <AvatarFallback>{comment.userName.charAt(0)}</AvatarFallback>
+                                        </Avatar>
+                                    )}
+                                    <div className={cn(
+                                        "flex-grow-0 max-w-[80%] rounded-md px-3 py-2",
+                                        isOwnComment ? "bg-accent text-accent-foreground" : "bg-secondary"
+                                    )}>
+                                        <div className={cn(
+                                            "flex items-center gap-4",
+                                            isOwnComment && "justify-end"
+                                        )}>
+                                            <p className="text-sm font-semibold">{comment.userName}</p>
+                                            <p className="text-xs text-muted-foreground/80">
+                                                {formatDistanceToNow(new Date(comment.createdAt), { addSuffix: true, locale: vi })}
+                                            </p>
+                                        </div>
+                                        <p className="text-sm whitespace-pre-wrap">{comment.text}</p>
                                     </div>
-                                    <p className="text-sm text-foreground/80 whitespace-pre-wrap">{comment.text}</p>
+                                    {isOwnComment && (
+                                        <Avatar className="h-8 w-8">
+                                            <AvatarImage src={comment.userAvatar} alt={comment.userName} />
+                                            <AvatarFallback>{comment.userName.charAt(0)}</AvatarFallback>
+                                        </Avatar>
+                                    )}
                                 </div>
-                            </div>
-                        ))
+                            )
+                        })
                     ) : (
                         <p className="text-sm text-center text-muted-foreground py-4">Chưa có bình luận nào. Hãy bắt đầu cuộc thảo luận!</p>
                     )}
