@@ -75,16 +75,16 @@ const DemoAccounts = ({ onSelect, onSeed, isSeeding }: { onSelect: (email: strin
 export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { firebaseUser, authLoading, signIn } = useAuth();
-  const { seedData, isSeeding } = useData();
+  const { authLoading, signIn } = useAuth();
+  const { loggedInUser, seedData, isSeeding } = useData();
   const [isSigningIn, setIsSigningIn] = useState(false);
   
   useEffect(() => {
     // Redirect if user is already logged in
-    if (!authLoading && firebaseUser) {
+    if (!authLoading && loggedInUser) {
       router.replace('/');
     }
-  }, [firebaseUser, authLoading, router]);
+  }, [loggedInUser, authLoading, router]);
 
 
   const form = useForm<LoginFormValues>({
@@ -124,7 +124,7 @@ export default function LoginPage() {
         title: "Đăng nhập thành công!",
         description: `Chào mừng trở lại.`,
       });
-      router.replace('/'); // Redirect after successful sign in
+      // The useEffect will handle the redirect
     } catch (error: any) {
       toast({
         title: "Đăng nhập thất bại",
@@ -136,7 +136,6 @@ export default function LoginPage() {
     }
   };
   
-  // If auth is loading, show a spinner. The useEffect will handle the redirect.
   if (authLoading) {
     return (
         <div className="min-h-screen bg-background flex items-center justify-center p-4">
@@ -151,9 +150,7 @@ export default function LoginPage() {
     );
   }
   
-  // If user is already logged in (e.g. they hit the back button),
-  // this will be null and the useEffect will redirect them.
-  if(firebaseUser) return null;
+  if(loggedInUser) return null; // Should be redirected by useEffect, but as a safeguard.
 
   return (
     <main className="min-h-screen bg-background flex items-center justify-center p-4">
@@ -209,3 +206,5 @@ export default function LoginPage() {
     </main>
   );
 }
+
+    
