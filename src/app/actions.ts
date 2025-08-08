@@ -9,40 +9,25 @@ import { demoUsers, initialGroups } from '@/lib/data';
 const initializeFirebaseAdmin = () => {
     if (!admin.apps.length) {
         try {
-            admin.initializeApp({
-                projectId: process.env.FIREBASE_PROJECT_ID || 'taskmaestro-zgqm5',
-            });
+            // Check if the environment is Firebase Hosting, which automatically sets credentials
+            if (process.env.FIREBASE_CONFIG) {
+                 admin.initializeApp();
+            } else {
+                // For local development, you might need to specify credentials manually
+                // but for this project, we'll rely on the project ID.
+                 admin.initializeApp({
+                    projectId: process.env.FIREBASE_PROJECT_ID || 'taskmaestro-zgqm5',
+                });
+            }
         } catch (error) {
             console.error('Firebase admin initialization error', error);
         }
     }
 }
 
-// --- Authentication Actions ---
-export async function signInWithEmail(email: string, password: string): Promise<{ success: boolean; error?: string; token?: string }> {
-  initializeFirebaseAdmin();
-  const auth = admin.auth();
-  // This is a simplified "server-side" sign-in for the sake of the demo.
-  // In a real app, you'd use the client-side Firebase SDK to sign in
-  // and then send the ID token to the server to create a session cookie.
-  try {
-    const userRecord = await auth.getUserByEmail(email);
-    // WARNING: This is NOT a real password check.
-    // In a real app, you would never handle passwords directly on the server.
-    // This is just to complete the demo flow.
-    const customToken = await auth.createCustomToken(userRecord.uid);
-    // The client would now use this custom token to sign in with the client SDK.
-    return { success: true, token: customToken };
-  } catch (error: any) {
-    if (error.code === 'auth/user-not-found') {
-        return { success: false, error: 'Tên đăng nhập hoặc mật khẩu không đúng.' };
-    }
-    console.error("SignIn Error:", error);
-    return { success: false, error: 'Đã xảy ra lỗi không mong muốn khi đăng nhập.' };
-  }
-}
 
 // --- Data Seeding Action ---
+// This action is designed to be run once to populate the database.
 export async function seedInitialData() {
   initializeFirebaseAdmin();
   const auth = admin.auth();
@@ -52,8 +37,9 @@ export async function seedInitialData() {
   const groupsCollection = db.collection('groups');
 
   const usersSnapshot = await usersCollection.limit(1).get();
+  // Simple check to see if data might already exist.
   if (!usersSnapshot.empty) {
-    throw new Error("Dữ liệu đã tồn tại. Không cần tạo lại.");
+    throw new Error("Dữ liệu có vẻ đã tồn tại. Không cần tạo lại.");
   }
   
   const batch = db.batch();
@@ -76,13 +62,14 @@ export async function seedInitialData() {
       batch.set(userDocRef, { ...userData, email: user.email });
 
     } catch (error: any) {
+      // If the user already exists in Auth, we can still try to set the Firestore doc.
       if (error.code === 'auth/email-already-exists' || error.code === 'auth/uid-already-exists') {
-        console.log(`User ${user.email} already exists, skipping creation.`);
-        // Also set the user doc in case auth user exists but firestore doc doesn't
+        console.log(`User ${user.email} already exists, skipping auth creation.`);
         const userDocRef = usersCollection.doc(user.id);
         const { password, ...userData } = user;
         batch.set(userDocRef, { ...userData, email: user.email }, { merge: true });
       } else {
+        // For other errors, we should stop and report.
         console.error("Error creating user:", user.email, error);
         throw error;
       }

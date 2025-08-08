@@ -3,11 +3,9 @@
 
 import { useState, useEffect, createContext, useContext, ReactNode } from 'react';
 import { auth, db } from '@/lib/firebase';
-import { User as FirebaseAuthUser, onIdTokenChanged } from 'firebase/auth';
+import { User as FirebaseAuthUser, onIdTokenChanged, signInWithEmailAndPassword } from 'firebase/auth';
 import { doc, getDoc, onSnapshot } from 'firebase/firestore';
 import type { User as AppUser } from '@/lib/types';
-import { signInWithCustomToken } from 'firebase/auth';
-import { signInWithEmail as serverSignIn } from '@/app/actions';
 
 interface AuthContextType {
   firebaseUser: FirebaseAuthUser | null;
@@ -31,52 +29,52 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // User is signed in, see docs for a list of available properties
         // https://firebase.google.com/docs/reference/js/firebase.User
         const userRef = doc(db, 'users', user.uid);
-        const userSnap = await getDoc(userRef);
-        if (userSnap.exists()) {
-          setAppUser({ id: userSnap.id, ...userSnap.data() } as AppUser);
-        } else {
-            console.log("No such user document!");
-            setAppUser(null); // No app user profile found
-        }
+        // Using onSnapshot to keep user data fresh
+        const unsubUser = onSnapshot(userRef, (doc) => {
+             if (doc.exists()) {
+                setAppUser({ id: doc.id, ...doc.data() } as AppUser);
+            } else {
+                console.log("No such user document!");
+                setAppUser(null); // No app user profile found
+            }
+        });
+        setLoading(false);
+        return () => unsubUser();
+
       } else {
         // User is signed out
         setAppUser(null);
+        setLoading(false);
       }
-      setLoading(false);
     });
 
     return () => unsubscribe();
   }, []);
 
-  // Listen for changes to the user's profile document in real-time
-  useEffect(() => {
-      if(firebaseUser?.uid) {
-          const unsub = onSnapshot(doc(db, "users", firebaseUser.uid), (doc) => {
-              if (doc.exists()) {
-                 setAppUser({ id: doc.id, ...doc.data() } as AppUser);
-              }
-          });
-          return () => unsub();
-      }
-  }, [firebaseUser?.uid]);
-
 
   const signIn = async (email: string, password: string) => {
     setLoading(true);
-    // This is a workaround for the demo to sign in using a server-side check
-    // In a real app, you would use signInWithEmailAndPassword from the client SDK.
     try {
-        const result = await serverSignIn(email, password);
-        if(result.success && result.token) {
-            await signInWithCustomToken(auth, result.token);
-            // onIdTokenChanged will handle setting the user state
-            return { success: true };
+        await signInWithEmailAndPassword(auth, email, password);
+        // onIdTokenChanged will handle setting the user state upon successful sign-in
+        return { success: true };
+    } catch(error: any) {
+        let errorMessage = 'Đã xảy ra lỗi không mong muốn.';
+        switch (error.code) {
+            case 'auth/user-not-found':
+            case 'auth/wrong-password':
+            case 'auth/invalid-credential':
+                errorMessage = 'Tên đăng nhập hoặc mật khẩu không đúng.';
+                break;
+            case 'auth/invalid-email':
+                errorMessage = 'Địa chỉ email không hợp lệ.';
+                break;
+            case 'auth/user-disabled':
+                errorMessage = 'Tài khoản này đã bị vô hiệu hóa.';
+                break;
         }
         setLoading(false);
-        return { success: false, error: result.error };
-    } catch(e) {
-        setLoading(false);
-        return { success: false, error: "An unexpected error occurred." };
+        return { success: false, error: errorMessage };
     }
   };
 
