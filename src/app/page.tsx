@@ -10,14 +10,14 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { BarChart2, FolderKanban, LogOut, UserCog } from 'lucide-react';
+import { BarChart2, FolderKanban, LogOut, UserCog, PlusCircle } from 'lucide-react';
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { useAuth } from "@/hooks/use-auth";
 import { useData } from "@/hooks/use-data";
 
 export default function Home() {
   const { signOut } = useAuth();
-  const { loggedInUser, tasks, users, projects, addTask, editTask, deleteTask, listenToTasks, dataLoading } = useData();
+  const { loggedInUser, tasks, users, projects, addTask, editTask, deleteTask, addCommentToTask, listenToTasks, dataLoading } = useData();
   
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
 
@@ -167,11 +167,18 @@ export default function Home() {
                             ))}
                         </SelectContent>
                     </Select>
+                     {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
+                         <Link href="/admin/projects" passHref>
+                            <Button variant="outline" size="icon">
+                                <PlusCircle />
+                            </Button>
+                        </Link>
+                    )}
                 </div>
             )}
           </CardHeader>
           <CardContent>
-             {activeProjectId ? (
+             {userProjects.length > 0 && activeProjectId ? (
               <div className="space-y-6">
                 <TaskFilters onFilterChange={setFilters} />
                 <TaskList

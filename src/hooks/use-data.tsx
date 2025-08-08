@@ -30,6 +30,7 @@ interface DataContextType {
     projects: Project[];
     tasks: Task[];
     dataLoading: boolean;
+    refreshData: () => void;
     
     // User actions
     addUser: (userData: Omit<User, 'id'>) => Promise<void>;
@@ -60,17 +61,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
     // dataLoading is true if auth is loading OR if we are fetching Firestore data.
     const [dataLoading, setDataLoading] = useState(true);
 
-    useEffect(() => {
-        // This effect orchestrates data loading based on auth state.
-        if (authLoading) {
-            // If Firebase Auth is still figuring out the user, we are in a loading state.
-            setDataLoading(true);
-            return;
-        }
-
-        if (!firebaseUser) {
-            // Auth is resolved, but no user is signed in.
-            // Clear all data and set loading to false. The app is ready to show the login page.
+    const fetchData = useCallback(async (currentFirebaseUser) => {
+        if (!currentFirebaseUser) {
             setLoggedInUser(null);
             setUsers([]);
             setProjects([]);
@@ -79,39 +71,67 @@ export function DataProvider({ children }: { children: ReactNode }) {
             return;
         }
 
-        // Auth is resolved, and a user is signed in.
-        // Set up real-time listeners for live updates.
         setDataLoading(true);
-        const usersQuery = collection(db, "users");
-        const projectsQuery = collection(db, "projects");
 
-        const unsubscribeUsers = onSnapshot(usersQuery, (snapshot) => {
+        try {
+            const usersQuery = collection(db, "users");
+            const projectsQuery = collection(db, "projects");
+
+            const usersPromise = getDocs(usersQuery);
+            const projectsPromise = getDocs(projectsQuery);
+
+            const [usersSnapshot, projectsSnapshot] = await Promise.all([usersPromise, projectsPromise]);
+
+            const usersData = usersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
+            setUsers(usersData);
+            
+            const currentUser = usersData.find(u => u.id === currentFirebaseUser.uid) || null;
+            setLoggedInUser(currentUser);
+            
+            const projectsData = projectsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Project));
+            setProjects(projectsData);
+        } catch (error) {
+            console.error("Error fetching initial data:", error);
+            // Clear data on error to avoid inconsistent states
+            setLoggedInUser(null);
+            setUsers([]);
+            setProjects([]);
+        } finally {
+            setDataLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        if (authLoading) {
+            setDataLoading(true);
+            return;
+        }
+        fetchData(firebaseUser);
+    }, [firebaseUser, authLoading, fetchData]);
+
+    // This sets up the real-time listeners AFTER the initial data load
+    useEffect(() => {
+        if (!firebaseUser) {
+            return;
+        }
+
+        const usersUnsub = onSnapshot(collection(db, "users"), (snapshot) => {
             const usersData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
             setUsers(usersData);
-            const currentUser = usersData.find(u => u.id === firebaseUser.uid);
-            setLoggedInUser(currentUser || null);
-            // We set loading to false here after users AND projects are loaded
-        }, (error) => {
-            console.error("Error fetching users:", error);
-            setDataLoading(false); // Stop loading even on error
+            const currentUser = usersData.find(u => u.id === firebaseUser.uid) || null;
+            setLoggedInUser(currentUser);
         });
 
-        const unsubscribeProjects = onSnapshot(projectsQuery, (snapshot) => {
+        const projectsUnsub = onSnapshot(collection(db, "projects"), (snapshot) => {
             const projectsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Project));
             setProjects(projectsData);
-            setDataLoading(false); // Data loading is finished after projects are fetched
-        }, (error) => {
-            console.error("Error fetching projects:", error);
-            setDataLoading(false); // Stop loading even on error
         });
 
-        // Return a cleanup function to unsubscribe from listeners when the user logs out.
         return () => {
-            unsubscribeUsers();
-            unsubscribeProjects();
+            usersUnsub();
+            projectsUnsub();
         };
-
-    }, [firebaseUser, authLoading]);
+    }, [firebaseUser]);
 
 
     const listenToTasks = useCallback((projectId: string) => {
@@ -146,7 +166,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
             throw new Error("Người dùng với email này đã tồn tại.");
         }
         const { password, ...userDataForFirestore } = userData as any;
-        await addDoc(collection(db, "users"), userDataForFirestore);
+        const newUserDocRef = doc(db, 'users', uuidv4());
+        await setDoc(newUserDocRef, { ...userDataForFirestore, id: newUserDocRef.id });
     };
 
     const editUser = async (userId: string, userData: Partial<Omit<User, 'id'>>) => {
@@ -301,7 +322,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
         const tasksQuery = query(collection(db, "tasks"), where("projectId", "==", projectId));
         const tasksSnapshot = await getDocs(tasksQuery);
         if(!tasksSnapshot.empty){
-            throw new Error("Không thể xóa dự án vì vẫn còn công việc. Vui lòng xóa hết công việc trước.");
+            tasksSnapshot.forEach(taskDoc => {
+                batch.delete(taskDoc.ref);
+            });
         }
 
         project.userIds.forEach(userId => {
@@ -366,6 +389,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         projects, 
         tasks,
         dataLoading,
+        refreshData: () => fetchData(firebaseUser),
         addUser,
         editUser,
         deleteUser,
