@@ -31,7 +31,7 @@ const statusConfig: Record<Status, { label: string; icon: React.ElementType; col
 
 
 export function TaskItem({ task, assignee, onUpdateStatus, onDelete }: TaskItemProps) {
-    const CurrentStatusIcon = statusConfig[task.status].icon;
+  const CurrentStatusIcon = statusConfig[task.status].icon;
 
   return (
     <div className="flex items-center gap-4 p-4 rounded-lg bg-card hover:bg-secondary/50 transition-colors duration-200 group">
