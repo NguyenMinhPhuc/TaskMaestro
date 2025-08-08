@@ -43,7 +43,9 @@ export default function DashboardPage() {
 
     const manageableGroups = useMemo(() => {
         if (!loggedInUser) return [];
+        // Admin can see all groups
         if (loggedInUser.role === 'admin') return groups;
+        // Manager sees groups they manage
         if (loggedInUser.role === 'manager') {
             return groups.filter(g => loggedInUser.managedGroupIds?.includes(g.id));
         }
@@ -160,7 +162,7 @@ export default function DashboardPage() {
                              <div className="flex flex-col items-center justify-center gap-4 text-center text-muted-foreground py-16">
                                 <Users className="h-12 w-12" />
                                 <h3 className="text-lg font-semibold">{manageableGroups.length > 0 ? "Không có dữ liệu công việc" : "Không có nhóm để hiển thị"}</h3>
-                                <p className="text-sm">{manageableGroups.length > 0 ? "Không có công việc nào được giao trong nhóm này." : "Bạn không quản lý nhóm nào hoặc cần được thêm vào một nhóm."}</p>
+                                <p className="text-sm">{manageableGroups.length > 0 ? "Không có công việc nào được giao trong nhóm này." : (loggedInUser.role === 'manager' ? "Bạn không quản lý nhóm nào." : "Bạn cần được thêm vào một nhóm.")}</p>
                             </div>
                         )}
                     </CardContent>
@@ -169,3 +171,5 @@ export default function DashboardPage() {
         </main>
     );
 }
+
+    

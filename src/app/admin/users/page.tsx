@@ -91,8 +91,12 @@ export default function UserManagementPage() {
         if (!loggedInUser) return [];
 
         let manageableUsers = users;
+        // Admins see everyone.
+        if (loggedInUser.role === 'admin') {
+             manageableUsers = users;
+        }
         // A manager can only see users within the groups they manage.
-        if (loggedInUser.role === 'manager') {
+        else if (loggedInUser.role === 'manager') {
             const managedGroupIds = loggedInUser.managedGroupIds || [];
             const managedGroups = groups.filter(g => managedGroupIds.includes(g.id));
             const managedUserIds = new Set<string>();
@@ -112,9 +116,10 @@ export default function UserManagementPage() {
 
     const manageableGroupsForFiltering = useMemo(() => {
         if (!loggedInUser) return [];
+        // Admin can filter by any group
         if (loggedInUser.role === 'admin') return groups;
+        // A manager can filter by the groups they manage.
         if (loggedInUser.role === 'manager') {
-            // A manager can filter by the groups they manage.
             return groups.filter(g => loggedInUser.managedGroupIds?.includes(g.id));
         }
         return [];
@@ -137,12 +142,14 @@ export default function UserManagementPage() {
             <main className="min-h-screen bg-background p-4 sm:p-6 md:p-8 font-sans">
                 <div className="mx-auto max-w-4xl">
                     <div className="flex justify-end gap-2 mb-4">
-                         <Link href="/admin/data" passHref>
-                            <Button variant="outline">
-                                <Database className="mr-2" />
-                                Xem dữ liệu
-                            </Button>
-                        </Link>
+                         {loggedInUser.role === 'admin' && (
+                            <Link href="/admin/data" passHref>
+                                <Button variant="outline">
+                                    <Database className="mr-2" />
+                                    Xem dữ liệu
+                                </Button>
+                            </Link>
+                         )}
                         <Link href="/" passHref>
                             <Button variant="outline">
                                 <Home className="mr-2" />
@@ -281,3 +288,5 @@ export default function UserManagementPage() {
         </>
     );
 }
+
+    
