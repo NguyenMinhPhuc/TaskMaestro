@@ -5,24 +5,23 @@ import { suggestDueDate as suggestDueDateFlow } from "@/ai/flows/suggest-due-dat
 import * as admin from 'firebase-admin';
 import { demoUsers, initialGroups } from '@/lib/data';
 
-// Initialize Firebase Admin SDK - This should be done carefully.
-// A common pattern is to initialize it only once.
-if (!admin.apps.length) {
-  try {
-    admin.initializeApp({
-      projectId: process.env.FIREBASE_PROJECT_ID || 'taskmaestro-zgqm5',
-    });
-  } catch (error) {
-    console.error('Firebase admin initialization error', error);
-  }
+// A function to initialize Firebase Admin SDK if not already done.
+const initializeFirebaseAdmin = () => {
+    if (!admin.apps.length) {
+        try {
+            admin.initializeApp({
+                projectId: process.env.FIREBASE_PROJECT_ID || 'taskmaestro-zgqm5',
+            });
+        } catch (error) {
+            console.error('Firebase admin initialization error', error);
+        }
+    }
 }
-
-const auth = admin.auth();
-const db = admin.firestore();
-
 
 // --- Authentication Actions ---
 export async function signInWithEmail(email: string, password: string): Promise<{ success: boolean; error?: string; token?: string }> {
+  initializeFirebaseAdmin();
+  const auth = admin.auth();
   // This is a simplified "server-side" sign-in for the sake of the demo.
   // In a real app, you'd use the client-side Firebase SDK to sign in
   // and then send the ID token to the server to create a session cookie.
@@ -45,6 +44,10 @@ export async function signInWithEmail(email: string, password: string): Promise<
 
 // --- Data Seeding Action ---
 export async function seedInitialData() {
+  initializeFirebaseAdmin();
+  const auth = admin.auth();
+  const db = admin.firestore();
+  
   const usersCollection = db.collection('users');
   const groupsCollection = db.collection('groups');
 
