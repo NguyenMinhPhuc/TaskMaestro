@@ -79,6 +79,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const [dataLoading, setDataLoading] = useState(true);
 
     const fetchData = useCallback(async (currentFirebaseUser: import('firebase/auth').User | null) => {
+        setDataLoading(true);
         if (!currentFirebaseUser) {
             setLoggedInUser(null);
             setUsers([]);
@@ -100,6 +101,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
             }
             setLoggedInUser(currentUser);
 
+            // Fetch other data only after user is confirmed
             const usersQuery = collection(db, "users");
             const projectsQuery = collection(db, "projects");
 
@@ -122,15 +124,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }, []);
 
     useEffect(() => {
-        setDataLoading(true);
-        const unsubscribe = onAuthStateChanged(auth, (user) => {
-            fetchData(user);
-        });
-        return () => unsubscribe();
-    }, [fetchData]);
+        // This effect should only react to the auth state loading, not the user object itself.
+        if (!authLoading) {
+            fetchData(firebaseUser);
+        }
+    }, [firebaseUser, authLoading, fetchData]);
 
 
-    // This sets up the real-time listeners AFTER the initial data load
+    // This sets up the real-time listeners AFTER the initial data load and user is logged in
     useEffect(() => {
         if (!firebaseUser || !loggedInUser) {
             return;
@@ -152,7 +153,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
             usersUnsub();
             projectsUnsub();
         };
-    }, [firebaseUser?.uid, loggedInUser?.id]); // Rerun if user ID changes
+    }, [firebaseUser, loggedInUser?.id]); // Rerun if user ID changes
 
 
     const listenToTasks = useCallback((projectId: string) => {
@@ -203,10 +204,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
         
         batch.update(userDocRef, userData);
         
-        // This logic is complex and might be better handled in a batch update function.
-        // For now, let's proceed with careful updates.
-        
-        const allProjects = (await getDocs(collection(db, "projects"))).docs.map(d => d.data() as Project);
+        const allProjectsQuery = collection(db, "projects");
+        const allProjectsSnapshot = await getDocs(allProjectsQuery);
+        const allProjects = allProjectsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Project));
 
         // Update project memberships
         const originalProjectIds = new Set(originalUser.projectIds || []);
@@ -223,24 +223,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
                 batch.update(projectDocRef, { userIds: arrayUnion(userId) });
             }
         });
-
-        // Update managed projects
-        const originalManagedIds = new Set(originalUser.managedProjectIds || []);
-        const newManagedIds = new Set(userData.role === 'manager' ? (userData.managedProjectIds || []) : []);
-        allProjects.forEach(project => {
-            const projectRef = doc(db, "projects", project.id);
-            const wasManager = originalManagedIds.has(project.id);
-            const isManager = newManagedIds.has(project.id);
-            
-            // This logic is slightly flawed as it doesn't know about project.managerIds. Assuming it's on the user.
-            if (wasManager && !isManager) {
-                // Logic to remove from managed projects
-            }
-            if (!wasManager && isManager) {
-                // Logic to add to managed projects
-            }
-        });
-
 
         await batch.commit();
     };
@@ -313,7 +295,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
             }
         });
 
-        const allManagers = users.filter(u => u.role === 'manager');
+        const allManagersQuery = query(collection(db, "users"), where("role", "==", "manager"));
+        const allManagersSnapshot = await getDocs(allManagersQuery);
+        const allManagers = allManagersSnapshot.docs.map(d => d.data() as User);
+
         const originalManagerIds = new Set(
             allManagers.filter(m => m.managedProjectIds?.includes(projectId)).map(m => m.id)
         );
@@ -355,9 +340,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
             batch.update(userRef, { projectIds: arrayRemove(projectId) });
         });
 
-        const managers = users.filter(u => u.role === 'manager' && u.managedProjectIds?.includes(projectId));
-        managers.forEach(manager => {
-            const managerRef = doc(db, "users", manager.id);
+        const managersQuery = query(collection(db, "users"), where("role", "==", "manager"), where("managedProjectIds", "array-contains", projectId));
+        const managersSnapshot = await getDocs(managersQuery);
+        managersSnapshot.forEach(managerDoc => {
+            const managerRef = doc(db, "users", managerDoc.id);
             batch.update(managerRef, { managedProjectIds: arrayRemove(projectId) });
         });
         
@@ -436,3 +422,5 @@ export function useData() {
   }
   return context;
 }
+
+    
