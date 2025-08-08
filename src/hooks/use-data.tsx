@@ -33,7 +33,6 @@ interface DataContextType {
     refreshData: () => void;
     
     // User actions
-    addUser: (userData: Omit<User, 'id'>) => Promise<void>;
     editUser: (userId: string, userData: Partial<Omit<User, 'id'>>) => Promise<void>;
     deleteUser: (userId: string) => Promise<void>;
     
@@ -79,6 +78,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const [dataLoading, setDataLoading] = useState(true);
 
     const fetchData = useCallback(async (currentFirebaseUser: import('firebase/auth').User | null) => {
+        setDataLoading(true);
         if (!currentFirebaseUser) {
             setLoggedInUser(null);
             setUsers([]);
@@ -119,16 +119,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
             console.error("Error fetching initial data:", error);
             setLoggedInUser(null); // Reset on error
         } finally {
-            // This is crucial: set loading to false AFTER all async operations are done.
             setDataLoading(false);
         }
     }, []);
 
-    // This effect now correctly depends on `authLoading`.
-    // When Firebase Auth is done loading, it will trigger `fetchData`.
     useEffect(() => {
         if (!authLoading) {
-            setDataLoading(true); // Set loading to true before fetching
             fetchData(firebaseUser);
         }
     }, [firebaseUser, authLoading, fetchData]);
@@ -156,7 +152,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
             usersUnsub();
             projectsUnsub();
         };
-    }, [firebaseUser, loggedInUser?.id]); // Rerun if user ID changes
+    }, [firebaseUser?.uid, loggedInUser?.id]);
 
 
     const listenToTasks = useCallback((projectId: string) => {
@@ -186,15 +182,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
     
     
     // --- User Actions ---
-    const addUser = async (userData: Omit<User, 'id'>) => {
-        if (users.some(u => u.email === userData.email)) {
-            throw new Error("Người dùng với email này đã tồn tại.");
-        }
-        // This function is for admin-created users. We assume an auth user needs to be created separately.
-        const newUserDocRef = doc(collection(db, 'users')); 
-        await setDoc(newUserDocRef, { ...userData, id: newUserDocRef.id });
-    };
-
     const editUser = async (userId: string, userData: Partial<Omit<User, 'id'>>) => {
         const userDocRef = doc(db, "users", userId);
         const originalUserDoc = await getDoc(userDocRef);
@@ -402,7 +389,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
         tasks,
         dataLoading,
         refreshData: () => fetchData(firebaseUser),
-        addUser,
         editUser,
         deleteUser,
         addProject,
@@ -425,5 +411,3 @@ export function useData() {
   }
   return context;
 }
-
-    

@@ -24,7 +24,7 @@ export default function UserManagementPage() {
     const router = useRouter();
     const { toast } = useToast();
     const { authLoading } = useAuth();
-    const { loggedInUser, users, projects, loading: dataLoading, deleteUser, addUser, editUser } = useData();
+    const { loggedInUser, users, projects, loading: dataLoading, deleteUser, editUser } = useData();
 
     const [isLoading, setIsLoading] = useState(true);
     const [isFormOpen, setIsFormOpen] = useState(false);
@@ -45,10 +45,8 @@ export default function UserManagementPage() {
 
     const handleUserUpdate = async (isNew: boolean, userData: Omit<User, 'id'>, id?: string) => {
         try {
-            if (isNew) {
-                await addUser(userData);
-                toast({ title: "Thành công", description: "Người dùng mới đã được tạo. Lưu ý: Người dùng này cần được tạo trong Firebase Auth để đăng nhập." });
-            } else if (id) {
+            // User creation is now handled by the form's server action. This is for edits.
+            if (!isNew && id) {
                 await editUser(id, userData);
                 toast({ title: "Thành công", description: "Thông tin người dùng đã được cập nhật." });
             }

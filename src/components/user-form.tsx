@@ -1,23 +1,26 @@
 
 "use client";
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { User, Project, Role } from '@/lib/types';
 import { ScrollArea } from './ui/scroll-area';
+import { createUser } from '@/app/actions';
+import { useToast } from '@/hooks/use-toast';
+import { Loader2 } from 'lucide-react';
 
-// Schemas
 const userFormSchema = z.object({
   name: z.string().min(1, "Tên không được để trống."),
   email: z.string().email("Email không hợp lệ."),
+  password: z.string().optional(),
   role: z.enum(["admin", "manager", "member"]),
   projectIds: z.array(z.string()).optional(),
   managedProjectIds: z.array(z.string()).optional(),
@@ -33,6 +36,18 @@ const userFormSchema = z.object({
       message: "Quản lý phải được giao ít nhất một dự án để quản lý.",
       path: ["managedProjectIds"],
     }
+  ).refine(
+      (data) => {
+         const isNewUser = !('id' in data); // Heuristic to check if it is a new user
+          if(isNewUser && (!data.password || data.password.length < 6)){
+              return false;
+          }
+          return true;
+      },
+      {
+          message: "Mật khẩu là bắt buộc và phải có ít nhất 6 ký tự.",
+          path: ["password"],
+      }
   );
 
 type UserFormValues = z.infer<typeof userFormSchema>;
@@ -54,6 +69,8 @@ export function UserForm({
   loggedInUserRole,
   onUserUpdate,
 }: UserFormProps) {
+  const { toast } = useToast();
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const isNewUser = user === null;
 
   const form = useForm<UserFormValues>({
@@ -61,6 +78,7 @@ export function UserForm({
     defaultValues: {
       name: '',
       email: '',
+      password: '',
       role: 'member',
       projectIds: [],
       managedProjectIds: [],
@@ -73,6 +91,7 @@ export function UserForm({
         form.reset({
           name: user.name,
           email: user.email,
+          password: '',
           role: user.role,
           projectIds: user.projectIds || [],
           managedProjectIds: user.managedProjectIds || [],
@@ -81,6 +100,7 @@ export function UserForm({
         form.reset({
           name: '',
           email: '',
+          password: '',
           role: 'member',
           projectIds: [],
           managedProjectIds: [],
@@ -89,8 +109,10 @@ export function UserForm({
     }
   }, [user, form, isOpen]);
 
-  const handleFormSubmit = (data: UserFormValues) => {
-    const finalUserData: Omit<User, 'id'> = {
+  const handleFormSubmit = async (data: UserFormValues) => {
+    setIsSubmitting(true);
+    
+    const finalUserData: Omit<User, 'id'> & { password?: string } = {
       ...data,
       username: data.email.split('@')[0],
       projectIds: data.projectIds || [],
@@ -98,7 +120,21 @@ export function UserForm({
       avatar: user?.avatar || `https://placehold.co/32x32.png`,
     };
 
-    onUserUpdate(isNewUser, finalUserData, user?.id);
+    if (isNewUser) {
+        const result = await createUser(finalUserData);
+        if (result.success) {
+            toast({ title: "Thành công", description: "Người dùng mới đã được tạo và có thể đăng nhập ngay." });
+            onOpenChange(false);
+        } else {
+            toast({ variant: "destructive", title: "Lỗi", description: result.error });
+        }
+    } else {
+        // We don't want to send the password on edit
+        delete finalUserData.password;
+        onUserUpdate(false, finalUserData, user?.id);
+        onOpenChange(false);
+    }
+    setIsSubmitting(false);
   };
 
   const role = form.watch("role");
@@ -108,6 +144,9 @@ export function UserForm({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{user ? 'Chỉnh sửa người dùng' : 'Thêm người dùng mới'}</DialogTitle>
+           <DialogDescription>
+                {isNewUser ? "Tạo tài khoản xác thực và hồ sơ người dùng trong Firestore." : "Chỉnh sửa thông tin người dùng trong Firestore."}
+           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-4">
@@ -127,14 +166,17 @@ export function UserForm({
                     <FormMessage />
                   </FormItem>
                 )} />
+                
                 {isNewUser && (
-                  <FormItem>
-                      <FormLabel>Mật khẩu</FormLabel>
-                      <FormControl><Input type="password" placeholder="Để trống nếu không muốn thay đổi" /></FormControl>
-                      <FormMessage />
-                      <p className="text-xs text-muted-foreground pt-1">Mật khẩu được quản lý qua Firebase Authentication. Người dùng mới sẽ cần tạo tài khoản ở đó.</p>
-                  </FormItem>
+                  <FormField control={form.control} name="password" render={({ field }) => (
+                     <FormItem>
+                        <FormLabel>Mật khẩu</FormLabel>
+                        <FormControl><Input type="password" placeholder="••••••••" {...field} /></FormControl>
+                        <FormMessage />
+                    </FormItem>
+                  )} />
                 )}
+
                 <FormField control={form.control} name="role" render={({ field }) => (
                   <FormItem>
                     <FormLabel>Vai trò</FormLabel>
@@ -207,9 +249,11 @@ export function UserForm({
                 )}
               </div>
             </ScrollArea>
-            <DialogFooter className="pr-4">
-              <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>Hủy</Button>
-              <Button type="submit">Lưu thay đổi</Button>
+            <DialogFooter className="pr-4 pt-4">
+              <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSubmitting}>Hủy</Button>
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting ? <Loader2 className="animate-spin" /> : 'Lưu thay đổi'}
+              </Button>
             </DialogFooter>
           </form>
         </Form>
