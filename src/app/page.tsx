@@ -3,7 +3,7 @@
 
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import type { Task, User, Group, Status } from "@/lib/types";
+import type { Task, User, Group, Status, Role } from "@/lib/types";
 import { TaskList } from "@/components/task-list";
 import { TaskForm } from "@/components/task-form";
 import { TaskFilters, type FilterState } from "@/components/task-filters";
@@ -16,17 +16,21 @@ import { BarChart2, Users, LogOut } from 'lucide-react';
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 
 const initialUsers: User[] = [
-  { id: "user-1", name: "Thành viên 1", avatar: "https://placehold.co/32x32.png" },
-  { id: "user-2", name: "Thành viên 2", avatar: "https://placehold.co/32x32.png" },
-  { id: "user-3", name: "Thành viên 3", avatar: "https://placehold.co/32x32.png" },
-  { id: "user-4", name: "Thành viên 4", avatar: "https://placehold.co/32x32.png" },
-  { id: "user-5", name: "Thành viên 5", avatar: "https://placehold.co/32x32.png" },
+    // Super Admin
+    { id: "user-1", username: "admin", name: "Quản trị viên", avatar: "https://placehold.co/32x32.png", password: "password", role: "admin" },
+    // Group Managers
+    { id: "user-2", username: "manager1", name: "Quản lý Marketing", avatar: "https://placehold.co/32x32.png", password: "password", role: "manager", managedGroupIds: ['group-1'] },
+    { id: "user-3", username: "manager2", name: "Quản lý Kỹ thuật", avatar: "https://placehold.co/32x32.png", password: "password", role: "manager", managedGroupIds: ['group-2'] },
+    // Members
+    { id: "user-4", username: "member1", name: "Thành viên 1", avatar: "https://placehold.co/32x32.png", password: "password", role: "member" },
+    { id: "user-5", username: "member2", name: "Thành viên 2", avatar: "https://placehold.co/32x32.png", password: "password", role: "member" },
+    { id: "user-6", username: "member3", name: "Thành viên 3", avatar: "https://placehold.co/32x32.png", password: "password", role: "member" },
 ];
 
 const initialGroups: Group[] = [
-  { id: 'group-1', name: 'Nhóm Marketing', userIds: ['user-1', 'user-2'] },
-  { id: 'group-2', name: 'Nhóm Kỹ thuật', userIds: ['user-1', 'user-3', 'user-4'] },
-  { id: 'group-3', name: 'Nhóm Thiết kế', userIds: ['user-2', 'user-5'] },
+  { id: 'group-1', name: 'Nhóm Marketing', userIds: ['user-2', 'user-4'] },
+  { id: 'group-2', name: 'Nhóm Kỹ thuật', userIds: ['user-3', 'user-5', 'user-6'] },
+  { id: 'group-3', name: 'Nhóm Thiết kế', userIds: ['user-5'] },
 ];
 
 export default function Home() {
@@ -42,7 +46,18 @@ export default function Home() {
     status: "all",
   });
 
+  // Initial data setup and user auth check
   useEffect(() => {
+    // This effect runs only on the client
+    setIsMounted(true);
+
+    if (!localStorage.getItem("users")) {
+        localStorage.setItem("users", JSON.stringify(initialUsers));
+    }
+    if (!localStorage.getItem("groups")) {
+        localStorage.setItem("groups", JSON.stringify(initialGroups));
+    }
+    
     try {
       const loggedInUserId = localStorage.getItem("loggedInUserId");
       if (!loggedInUserId) {
@@ -51,7 +66,7 @@ export default function Home() {
       }
 
       const storedUsers = localStorage.getItem("users");
-      const currentUsers = storedUsers ? JSON.parse(storedUsers) : initialUsers;
+      const currentUsers = storedUsers ? JSON.parse(storedUsers) : [];
       setUsers(currentUsers);
 
       const user = currentUsers.find((u: User) => u.id === loggedInUserId);
@@ -65,9 +80,17 @@ export default function Home() {
       if (storedTasks) setTasks(JSON.parse(storedTasks));
 
       const storedGroups = localStorage.getItem("groups");
-      const allGroups = storedGroups ? JSON.parse(storedGroups) : initialGroups;
+      const allGroups = storedGroups ? JSON.parse(storedGroups) : [];
 
-      const userGroups = allGroups.filter((g: Group) => g.userIds.includes(loggedInUserId));
+      // Determine visible groups based on role
+      let userGroups: Group[] = [];
+      if(user.role === 'admin') {
+          userGroups = allGroups;
+      } else if (user.role === 'manager') {
+          userGroups = allGroups.filter((g: Group) => user.managedGroupIds?.includes(g.id));
+      } else { // member
+          userGroups = allGroups.filter((g: Group) => g.userIds.includes(loggedInUserId));
+      }
       setGroups(userGroups);
       
       const storedActiveGroupId = localStorage.getItem(`activeGroupId_${loggedInUserId}`);
@@ -81,13 +104,11 @@ export default function Home() {
       console.error("Failed to access localStorage", error);
       router.push('/login');
     }
-    setIsMounted(true);
   }, [router]);
 
   useEffect(() => {
     if (isMounted) {
       localStorage.setItem("tasks", JSON.stringify(tasks));
-      // Users and Groups are set on login page now
       if (activeGroupId && loggedInUser) {
         localStorage.setItem(`activeGroupId_${loggedInUser.id}`, activeGroupId);
       }
@@ -123,28 +144,46 @@ export default function Home() {
   }, [groups, activeGroupId]);
 
   const usersInActiveGroup = useMemo(() => {
-    if (!activeGroup) return [];
+    if (!activeGroup || !isMounted) return [];
+    
+    // For admin and manager, show all users in the selected group for assignment
+    if(loggedInUser?.role === 'admin' || loggedInUser?.role === 'manager') {
+       const allSystemUsers = JSON.parse(localStorage.getItem("users") || "[]");
+       return allSystemUsers.filter((u: User) => activeGroup.userIds.includes(u.id));
+    }
+    // For members, they can't assign tasks, so this list can be smaller.
     return users.filter(u => activeGroup.userIds.includes(u.id));
-  }, [users, activeGroup]);
+  }, [users, activeGroup, loggedInUser, isMounted]);
+
+  const usersById = useMemo(() => {
+    if (!isMounted) return {};
+    const allSystemUsers = JSON.parse(localStorage.getItem("users") || "[]");
+    return allSystemUsers.reduce((acc: Record<string, User>, user: User) => {
+      acc[user.id] = user;
+      return acc;
+    }, {} as Record<string, User>);
+  }, [isMounted]);
 
   const filteredTasks = useMemo(() => {
-    if (!activeGroupId) return [];
-    return tasks.filter(task => {
-      const groupMatch = task.groupId === activeGroupId;
+    if (!activeGroupId || !loggedInUser || !isMounted) return [];
+    
+    let tasksForGroup = tasks.filter(task => task.groupId === activeGroupId);
+
+    // Filter tasks based on role
+    if(loggedInUser.role === 'member') {
+        tasksForGroup = tasksForGroup.filter(task => task.assigneeId === loggedInUser.id || task.creatorId === loggedInUser.id);
+    }
+    // Admins and Managers see all tasks in the group
+
+    return tasksForGroup.filter(task => {
       const keywordMatch = task.text
         .toLowerCase()
         .includes(filters.keyword.toLowerCase());
       const statusMatch = filters.status === "all" || filters.status === task.status;
-      return groupMatch && keywordMatch && statusMatch;
+      return keywordMatch && statusMatch;
     });
-  }, [tasks, filters, activeGroupId]);
+  }, [tasks, filters, activeGroupId, loggedInUser, isMounted]);
 
-  const usersById = useMemo(() => {
-    return users.reduce((acc, user) => {
-      acc[user.id] = user;
-      return acc;
-    }, {} as Record<string, User>);
-  }, [users]);
   
   if (!isMounted || !loggedInUser) {
     return (
@@ -169,35 +208,46 @@ export default function Home() {
                     </Avatar>
                     <div>
                         <CardTitle className="text-3xl font-bold text-primary">Chào mừng, {loggedInUser.name}!</CardTitle>
-                        <CardDescription>Quản lý công việc cho các nhóm của bạn.</CardDescription>
+                        <CardDescription>Vai trò của bạn: <span className="font-semibold capitalize">{loggedInUser.role}</span></CardDescription>
                     </div>
                 </div>
                 <div className="flex items-center gap-2">
-                    <Link href="/dashboard" passHref>
-                        <Button variant="outline">
-                            <BarChart2 className="mr-2" />
-                            Bảng điều khiển
-                        </Button>
-                    </Link>
-                    {activeGroupId && activeGroup && <TaskForm onAddTask={addTask} users={usersInActiveGroup} groupId={activeGroupId} />}
+                    {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
+                       <Link href="/dashboard" passHref>
+                            <Button variant="outline">
+                                <BarChart2 className="mr-2" />
+                                Bảng điều khiển
+                            </Button>
+                        </Link>
+                    )}
+                    {activeGroupId && activeGroup && (loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
+                        <TaskForm 
+                            onAddTask={addTask} 
+                            users={usersInActiveGroup} 
+                            groupId={activeGroupId} 
+                            creatorId={loggedInUser.id}
+                        />
+                    )}
                     <Button variant="ghost" size="icon" onClick={handleLogout} aria-label="Đăng xuất">
                         <LogOut />
                     </Button>
                 </div>
             </div>
-            <div className="mt-6 flex items-center gap-3">
-                <Users className="h-5 w-5 text-muted-foreground"/>
-                <Select value={activeGroupId ?? ""} onValueChange={setActiveGroupId}>
-                    <SelectTrigger className="w-full sm:w-[280px]">
-                        <SelectValue placeholder="Chọn một nhóm..." />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {groups.map(group => (
-                            <SelectItem key={group.id} value={group.id}>{group.name}</SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-            </div>
+            {groups.length > 0 && (
+                <div className="mt-6 flex items-center gap-3">
+                    <Users className="h-5 w-5 text-muted-foreground"/>
+                    <Select value={activeGroupId ?? ""} onValueChange={setActiveGroupId}>
+                        <SelectTrigger className="w-full sm:w-[280px]">
+                            <SelectValue placeholder="Chọn một nhóm..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {groups.map(group => (
+                                <SelectItem key={group.id} value={group.id}>{group.name}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </div>
+            )}
           </CardHeader>
           <CardContent>
              {activeGroupId ? (
@@ -208,13 +258,14 @@ export default function Home() {
                   users={usersById}
                   onUpdateTaskStatus={updateTaskStatus}
                   onDeleteTask={deleteTask}
+                  canDelete={loggedInUser.role !== 'member'}
                 />
               </div>
             ) : (
                  <div className="flex flex-col items-center justify-center gap-4 text-center text-muted-foreground py-16">
                     <Users className="h-12 w-12" />
-                    <h3 className="text-lg font-semibold">Không có nhóm nào</h3>
-                    <p className="text-sm">Bạn không phải là thành viên của bất kỳ nhóm nào.</p>
+                    <h3 className="text-lg font-semibold">Không có nhóm nào được hiển thị</h3>
+                    <p className="text-sm">Bạn có thể không phải là thành viên của nhóm nào, hoặc cần chọn một nhóm để xem.</p>
                 </div>
             )}
           </CardContent>

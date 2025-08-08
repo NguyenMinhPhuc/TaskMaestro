@@ -3,7 +3,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import type { Task, User, Group, Status } from '@/lib/types';
+import type { Task, User, Group } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
@@ -26,7 +26,7 @@ export default function DashboardPage() {
     const [tasks, setTasks] = useState<Task[]>([]);
     const [users, setUsers] = useState<User[]>([]);
     const [groups, setGroups] = useState<Group[]>([]);
-    const [loggedInUserId, setLoggedInUserId] = useState<string | null>(null);
+    const [loggedInUser, setLoggedInUser] = useState<User | null>(null);
     const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
     const [isMounted, setIsMounted] = useState(false);
 
@@ -37,18 +37,31 @@ export default function DashboardPage() {
                 router.push('/login');
                 return;
             }
-            setLoggedInUserId(currentLoggedInUserId);
+            
+            const storedUsers = localStorage.getItem("users");
+            const allUsers = storedUsers ? JSON.parse(storedUsers) : [];
+            setUsers(allUsers);
+            
+            const user = allUsers.find((u: User) => u.id === currentLoggedInUserId);
+            if (!user || (user.role !== 'admin' && user.role !== 'manager')) {
+                 router.push('/'); // Redirect if not authorized
+                 return;
+            }
+            setLoggedInUser(user);
 
             const storedTasks = localStorage.getItem("tasks");
             if (storedTasks) setTasks(JSON.parse(storedTasks));
-
-            const storedUsers = localStorage.getItem("users");
-            if (storedUsers) setUsers(JSON.parse(storedUsers));
             
             const storedGroups = localStorage.getItem("groups");
             const allGroups = storedGroups ? JSON.parse(storedGroups) : [];
-
-            const userGroups = allGroups.filter((g: Group) => g.userIds.includes(currentLoggedInUserId));
+            
+            // Determine visible groups based on role
+            let userGroups: Group[] = [];
+            if (user.role === 'admin') {
+                userGroups = allGroups;
+            } else if (user.role === 'manager') {
+                userGroups = allGroups.filter((g: Group) => user.managedGroupIds?.includes(g.id));
+            }
             setGroups(userGroups);
 
             if (userGroups.length > 0) {
@@ -63,10 +76,10 @@ export default function DashboardPage() {
     }, [router]);
 
      useEffect(() => {
-        if (isMounted && loggedInUserId && selectedGroupId) {
-            localStorage.setItem(`activeGroupId_${loggedInUserId}`, selectedGroupId);
+        if (isMounted && loggedInUser && selectedGroupId) {
+            localStorage.setItem(`activeGroupId_${loggedInUser.id}`, selectedGroupId);
         }
-    }, [selectedGroupId, loggedInUserId, isMounted]);
+    }, [selectedGroupId, loggedInUser, isMounted]);
 
     const selectedGroup = useMemo(() => {
         return groups.find(g => g.id === selectedGroupId);
@@ -114,7 +127,7 @@ export default function DashboardPage() {
     }, [tasksInGroup, usersInGroup]);
 
 
-    if (!isMounted) {
+    if (!isMounted || !loggedInUser) {
         return (
             <div className="min-h-screen bg-background p-4 sm:p-6 md:p-8 flex items-center justify-center">
                  <div className="mx-auto max-w-4xl w-full">
@@ -160,7 +173,7 @@ export default function DashboardPage() {
                              <div className="flex flex-col items-center justify-center gap-4 text-center text-muted-foreground py-16">
                                 <Users className="h-12 w-12" />
                                 <h3 className="text-lg font-semibold">Không có dữ liệu</h3>
-                                <p className="text-sm">{selectedGroupId ? "Không có công việc nào được giao trong nhóm này." : "Bạn không thuộc nhóm nào. Hãy liên hệ quản trị viên."}</p>
+                                <p className="text-sm">{selectedGroupId ? "Không có công việc nào được giao trong nhóm này." : "Bạn không quản lý nhóm nào."}</p>
                             </div>
                         )}
                     </CardContent>

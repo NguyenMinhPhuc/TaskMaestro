@@ -1,3 +1,4 @@
+
 "use client";
 
 import type { Task, Priority, User, Status } from "@/lib/types";
@@ -14,6 +15,7 @@ interface TaskItemProps {
   assignee?: User;
   onUpdateStatus: (id: string, status: Status) => void;
   onDelete: (id: string) => void;
+  canDelete: boolean;
 }
 
 const priorityStyles: Record<Priority, string> = {
@@ -28,7 +30,7 @@ const statusConfig: Record<Status, { label: string; icon: React.ElementType; col
   completed: { label: "Completed", icon: CheckCircle, color: "text-green-500" },
 };
 
-export function TaskItem({ task, assignee, onUpdateStatus, onDelete }: TaskItemProps) {
+export function TaskItem({ task, assignee, onUpdateStatus, onDelete, canDelete }: TaskItemProps) {
   const CurrentStatusIcon = statusConfig[task.status].icon;
 
   return (
@@ -82,20 +84,22 @@ export function TaskItem({ task, assignee, onUpdateStatus, onDelete }: TaskItemP
               </Avatar>
             </TooltipTrigger>
             <TooltipContent>
-              <p>{assignee ? `Assigned to ${assignee.name}` : "Unassigned"}</p>
+              <p>{assignee ? `Giao cho ${assignee.name}` : "Chưa giao"}</p>
             </TooltipContent>
           </Tooltip>
         </TooltipProvider>
 
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-8 w-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
-          onClick={() => onDelete(task.id)}
-          aria-label={`Delete task "${task.text}"`}
-        >
-          <Trash2 className="h-4 w-4" />
-        </Button>
+        {canDelete && (
+             <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
+                onClick={() => onDelete(task.id)}
+                aria-label={`Delete task "${task.text}"`}
+            >
+                <Trash2 className="h-4 w-4" />
+            </Button>
+        )}
       </div>
     </div>
   );

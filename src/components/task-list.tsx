@@ -10,9 +10,10 @@ interface TaskListProps {
   users: Record<string, User>;
   onUpdateTaskStatus: (id: string, status: Status) => void;
   onDeleteTask: (id: string) => void;
+  canDelete: boolean;
 }
 
-export function TaskList({ tasks, users, onUpdateTaskStatus, onDeleteTask }: TaskListProps) {
+export function TaskList({ tasks, users, onUpdateTaskStatus, onDeleteTask, canDelete }: TaskListProps) {
   if (tasks.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center gap-4 text-center text-muted-foreground py-16">
@@ -32,6 +33,7 @@ export function TaskList({ tasks, users, onUpdateTaskStatus, onDeleteTask }: Tas
           assignee={task.assigneeId ? users[task.assigneeId] : undefined}
           onUpdateStatus={onUpdateTaskStatus}
           onDelete={onDeleteTask}
+          canDelete={canDelete}
         />
       ))}
     </div>

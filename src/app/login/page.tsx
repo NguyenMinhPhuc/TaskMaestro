@@ -3,52 +3,67 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { useToast } from '@/hooks/use-toast';
 import type { User } from '@/lib/types';
 import { LogIn } from 'lucide-react';
 
-// This would typically come from an API
-const initialUsers: User[] = [
-  { id: "user-1", name: "Thành viên 1", avatar: "https://placehold.co/32x32.png" },
-  { id: "user-2", name: "Thành viên 2", avatar: "https://placehold.co/32x32.png" },
-  { id: "user-3", name: "Thành viên 3", avatar: "https://placehold.co/32x32.png" },
-  { id: "user-4", name: "Thành viên 4", avatar: "https://placehold.co/32x32.png" },
-  { id: "user-5", name: "Thành viên 5", avatar: "https://placehold.co/32x32.png" },
-];
+const formSchema = z.object({
+  username: z.string().min(1, "Tên đăng nhập không được để trống."),
+  password: z.string().min(1, "Mật khẩu không được để trống."),
+});
+
+type LoginFormValues = z.infer<typeof formSchema>;
 
 export default function LoginPage() {
   const router = useRouter();
+  const { toast } = useToast();
   const [users, setUsers] = useState<User[]>([]);
-  const [selectedUserId, setSelectedUserId] = useState<string>('');
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
-    // In a real app, you might fetch this from an API
-    // For now, we'll use initialUsers and also check localStorage
-    try {
-        const storedUsers = localStorage.getItem("users");
-        setUsers(storedUsers ? JSON.parse(storedUsers) : initialUsers);
-        
-        // Ensure users are stored for other pages
-        if (!storedUsers) {
-            localStorage.setItem("users", JSON.stringify(initialUsers));
-        }
-    } catch (error) {
-        console.error("Failed to access localStorage", error);
-        setUsers(initialUsers);
+    // In a real app, you would fetch users from an API.
+    // Here we use localStorage to persist user data for the demo.
+    const storedUsers = localStorage.getItem("users");
+    if (storedUsers) {
+        setUsers(JSON.parse(storedUsers));
     }
     setIsMounted(true);
   }, []);
 
-  const handleLogin = () => {
-    if (selectedUserId) {
-      localStorage.setItem('loggedInUserId', selectedUserId);
+  const form = useForm<LoginFormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      username: "",
+      password: "",
+    },
+  });
+
+  const onSubmit = (data: LoginFormValues) => {
+    const user = users.find(u => u.username === data.username && u.password === data.password);
+    
+    if (user) {
+      localStorage.setItem('loggedInUserId', user.id);
+      toast({
+        title: "Đăng nhập thành công",
+        description: `Chào mừng trở lại, ${user.name}!`,
+      });
       router.push('/');
+    } else {
+      toast({
+        title: "Đăng nhập thất bại",
+        description: "Tên đăng nhập hoặc mật khẩu không đúng.",
+        variant: "destructive",
+      });
     }
   };
-
+  
   if (!isMounted) {
     return <div className="min-h-screen flex items-center justify-center"><p>Đang tải...</p></div>;
   }
@@ -60,32 +75,45 @@ export default function LoginPage() {
           <CardTitle className="text-2xl font-bold text-primary flex items-center gap-2">
             <LogIn /> Đăng nhập
           </CardTitle>
-          <CardDescription>Chọn tài khoản của bạn để tiếp tục.</CardDescription>
+          <CardDescription>Nhập thông tin tài khoản của bạn để tiếp tục.</CardDescription>
         </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            <Select onValueChange={setSelectedUserId} value={selectedUserId}>
-              <SelectTrigger>
-                <SelectValue placeholder="Chọn thành viên..." />
-              </SelectTrigger>
-              <SelectContent>
-                {users.map((user) => (
-                  <SelectItem key={user.id} value={user.id}>
-                    <div className="flex items-center gap-2">
-                      <img src={user.avatar} alt={user.name} className="w-6 h-6 rounded-full" />
-                      <span>{user.name}</span>
-                    </div>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </CardContent>
-        <CardFooter>
-          <Button onClick={handleLogin} disabled={!selectedUserId} className="w-full">
-            Đăng nhập
-          </Button>
-        </CardFooter>
+        <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)}>
+                <CardContent className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="username"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Tên đăng nhập</FormLabel>
+                          <FormControl>
+                            <Input placeholder="e.g., admin" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="password"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Mật khẩu</FormLabel>
+                          <FormControl>
+                            <Input type="password" placeholder="••••••••" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                </CardContent>
+                <CardFooter>
+                  <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
+                    {form.formState.isSubmitting ? "Đang đăng nhập..." : "Đăng nhập"}
+                  </Button>
+                </CardFooter>
+            </form>
+        </Form>
       </Card>
     </main>
   );

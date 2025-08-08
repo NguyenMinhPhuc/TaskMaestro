@@ -50,9 +50,10 @@ interface TaskFormProps {
   onAddTask: (task: Omit<Task, 'id' | 'status'>) => void;
   users: User[];
   groupId: string;
+  creatorId: string;
 }
 
-export function TaskForm({ onAddTask, users, groupId }: TaskFormProps) {
+export function TaskForm({ onAddTask, users, groupId, creatorId }: TaskFormProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isSuggesting, setIsSuggesting] = useState(false);
   const { toast } = useToast();
@@ -99,7 +100,7 @@ export function TaskForm({ onAddTask, users, groupId }: TaskFormProps) {
   };
 
   const onSubmit = (data: TaskFormValues) => {
-    onAddTask({ ...data, priority: data.priority as "low" | "medium" | "high", groupId });
+    onAddTask({ ...data, priority: data.priority as "low" | "medium" | "high", groupId, creatorId });
     form.reset();
     setIsOpen(false);
     toast({
@@ -200,7 +201,7 @@ export function TaskForm({ onAddTask, users, groupId }: TaskFormProps) {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Giao cho</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value ?? undefined}>
+                    <Select onValueChange={field.onChange} value={field.value ?? undefined}>
                       <FormControl>
                         <SelectTrigger>
                            <SelectValue placeholder="Chọn một thành viên trong nhóm" />
