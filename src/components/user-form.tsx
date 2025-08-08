@@ -45,7 +45,7 @@ interface UserFormProps {
     loggedInUserRole: Role;
 }
 
-export function UserForm({ isOpen, onOpenChange, onSubmit, user, allGroups, loggedInUserRole }: UserFormProps) {
+export function UserForm({ isOpen, onOpenChange, user, allGroups, loggedInUserRole }: UserFormProps) {
     const { toast } = useToast();
     const form = useForm<UserFormValues>({
         resolver: zodResolver(formSchema),
