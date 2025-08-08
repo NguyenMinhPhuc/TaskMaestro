@@ -61,7 +61,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const [dataLoading, setDataLoading] = useState(true);
 
     useEffect(() => {
-        // The main effect to orchestrate data loading based on auth state.
+        // This effect orchestrates data loading based on auth state.
         if (authLoading) {
             // If Firebase Auth is still figuring out the user, we are in a loading state.
             setDataLoading(true);
@@ -80,44 +80,28 @@ export function DataProvider({ children }: { children: ReactNode }) {
         }
 
         // Auth is resolved, and a user is signed in.
-        // Start fetching data from Firestore. Keep `dataLoading` true for now.
+        // Set up real-time listeners for live updates.
         setDataLoading(true);
         const usersQuery = collection(db, "users");
         const projectsQuery = collection(db, "projects");
 
-        // Use Promise.all to wait for the initial fetch of all critical data.
-        Promise.all([
-            getDocs(usersQuery),
-            getDocs(projectsQuery)
-        ]).then(([usersSnapshot, projectsSnapshot]) => {
-            const usersData = usersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
-            const projectsData = projectsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Project));
-            
-            setUsers(usersData);
-            setProjects(projectsData);
-
-            // Find the full user profile from our "users" collection.
-            const currentUser = usersData.find(u => u.id === firebaseUser.uid);
-            setLoggedInUser(currentUser || null);
-            
-            // All initial data is loaded, app is ready to be shown.
-            setDataLoading(false); 
-        }).catch(error => {
-            console.error("Error fetching initial data:", error);
-            setDataLoading(false); // Stop loading even if there's an error.
-        });
-        
-        // After initial data is loaded, set up real-time listeners for live updates.
         const unsubscribeUsers = onSnapshot(usersQuery, (snapshot) => {
             const usersData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
             setUsers(usersData);
             const currentUser = usersData.find(u => u.id === firebaseUser.uid);
             setLoggedInUser(currentUser || null);
+            // We set loading to false here after users are loaded, as it's the most critical data.
+            setDataLoading(false); 
+        }, (error) => {
+            console.error("Error fetching users:", error);
+            setDataLoading(false); // Stop loading even on error
         });
 
         const unsubscribeProjects = onSnapshot(projectsQuery, (snapshot) => {
             const projectsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Project));
             setProjects(projectsData);
+        }, (error) => {
+            console.error("Error fetching projects:", error);
         });
 
         // Return a cleanup function to unsubscribe from listeners when the user logs out.
@@ -164,8 +148,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
         // This is a simplified add user. In a real app, you'd use Firebase Admin SDK
         // to create a user, get their UID, and then set the doc. This client-side
         // approach assumes you are creating a user document
-        // that will later be associated with a real Auth user.
-        // For this project's scope, we'll assume an admin is creating a user document
         // that will later be associated with a real Auth user.
         // The password should not be stored in Firestore.
         await addDoc(collection(db, "users"), userData);
