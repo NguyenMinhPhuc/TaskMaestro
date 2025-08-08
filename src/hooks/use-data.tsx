@@ -23,7 +23,6 @@ import {
     Timestamp,
     getDoc,
 } from 'firebase/firestore';
-import { onAuthStateChanged } from 'firebase/auth';
 
 interface DataContextType {
     loggedInUser: User | null;
@@ -55,6 +54,7 @@ const DataContext = createContext<DataContextType | undefined>(undefined);
 
 const createUserInFirestore = async (firebaseUser: import('firebase/auth').User): Promise<User> => {
     const newUserRef = doc(db, 'users', firebaseUser.uid);
+    // Check if the email is the admin email to assign the correct role
     const isAdmin = firebaseUser.email === 'admin@example.com';
     
     const newUser: User = {
@@ -62,7 +62,7 @@ const createUserInFirestore = async (firebaseUser: import('firebase/auth').User)
         email: firebaseUser.email || 'no-email@example.com',
         name: firebaseUser.displayName || (isAdmin ? 'Admin' : 'New User'),
         username: firebaseUser.email?.split('@')[0] || 'newuser',
-        role: isAdmin ? 'admin' : 'member',
+        role: isAdmin ? 'admin' : 'member', // Assign role based on email
         projectIds: [],
         avatar: firebaseUser.photoURL || `https://placehold.co/32x32.png`,
     };
@@ -79,7 +79,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const [dataLoading, setDataLoading] = useState(true);
 
     const fetchData = useCallback(async (currentFirebaseUser: import('firebase/auth').User | null) => {
-        setDataLoading(true);
         if (!currentFirebaseUser) {
             setLoggedInUser(null);
             setUsers([]);
@@ -95,13 +94,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
             let currentUser: User;
 
             if (!userDoc.exists()) {
+                // If user doesn't exist in Firestore, create them
                 currentUser = await createUserInFirestore(currentFirebaseUser);
             } else {
                 currentUser = { id: userDoc.id, ...userDoc.data() } as User;
             }
             setLoggedInUser(currentUser);
 
-            // Fetch other data only after user is confirmed
+            // Fetch other data only after user is confirmed and set
             const usersQuery = collection(db, "users");
             const projectsQuery = collection(db, "projects");
 
@@ -117,15 +117,18 @@ export function DataProvider({ children }: { children: ReactNode }) {
             setProjects(projectsData);
         } catch (error) {
             console.error("Error fetching initial data:", error);
-            setLoggedInUser(null);
+            setLoggedInUser(null); // Reset on error
         } finally {
+            // This is crucial: set loading to false AFTER all async operations are done.
             setDataLoading(false);
         }
     }, []);
 
+    // This effect now correctly depends on `authLoading`.
+    // When Firebase Auth is done loading, it will trigger `fetchData`.
     useEffect(() => {
-        // This effect should only react to the auth state loading, not the user object itself.
         if (!authLoading) {
+            setDataLoading(true); // Set loading to true before fetching
             fetchData(firebaseUser);
         }
     }, [firebaseUser, authLoading, fetchData]);
