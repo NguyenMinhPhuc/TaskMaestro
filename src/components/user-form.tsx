@@ -18,6 +18,7 @@ import { ScrollArea } from './ui/scroll-area';
 const newUserSchema = z.object({
   name: z.string().min(1, "Tên không được để trống."),
   email: z.string().email("Email không hợp lệ."),
+  // Password is only for creation, not for storing in Firestore
   password: z.string().min(6, "Mật khẩu phải có ít nhất 6 ký tự."),
   role: z.enum(["admin", "manager", "member"]),
   projectIds: z.array(z.string()).min(1, "Phải chọn ít nhất một dự án."),
@@ -109,19 +110,18 @@ export function UserForm({
   }, [user, form, isOpen]);
 
   const handleFormSubmit = (data: UserFormValues) => {
-    const password = 'password' in data ? data.password : undefined;
+    // The password is handled by Firebase Auth, not stored in the document.
+    // We only pass it for creation, but it won't be in the final User object for Firestore.
+    const { password, ...userDataForFirestore } = data as any;
 
-    const userData: Omit<User, 'id'> = {
+    const finalUserData: Omit<User, 'id'> = {
+      ...userDataForFirestore,
       username: data.email.split('@')[0],
-      name: data.name,
-      email: data.email,
-      role: data.role,
-      projectIds: data.projectIds,
       managedProjectIds: data.role === 'manager' ? data.managedProjectIds : [],
       avatar: user?.avatar || `https://placehold.co/32x32.png`,
-      ...(password ? { password } : {}),
     };
-    onUserUpdate(isNewUser, userData, user?.id);
+
+    onUserUpdate(isNewUser, finalUserData, user?.id);
   };
 
   const role = form.watch("role");

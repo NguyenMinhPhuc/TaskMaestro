@@ -161,20 +161,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
             throw new Error("Người dùng với email này đã tồn tại.");
         }
         
-        const { password, ...userDataForFirestore } = userData as any;
-
-        const finalUserData = {
-            ...userDataForFirestore,
-            managedProjectIds: userData.role === 'manager' ? userData.managedProjectIds : [],
-        };
-        
         // This is a simplified add user. In a real app, you'd use Firebase Admin SDK
         // to create a user, get their UID, and then set the doc. This client-side
         // approach assumes you are creating a user document
         // that will later be associated with a real Auth user.
         // For this project's scope, we'll assume an admin is creating a user document
         // that will later be associated with a real Auth user.
-        await addDoc(collection(db, "users"), finalUserData);
+        // The password should not be stored in Firestore.
+        await addDoc(collection(db, "users"), userData);
     };
 
     const editUser = async (userId: string, userData: Partial<Omit<User, 'id'>>) => {
