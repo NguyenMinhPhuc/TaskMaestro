@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import type { Task, Priority, User, Status } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Trash2, Calendar, User as UserIcon, CheckCircle, CircleDashed, Loader, MessageSquare, Edit, Info } from "lucide-react";
+import { Trash2, Calendar, User as UserIcon, CheckCircle, CircleDashed, Loader, MessageSquare, Edit } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -95,7 +95,7 @@ export function TaskItem({ task, assignees, canModify, onStatusChange, onDelete,
 
   return (
     <AccordionItem value={task.id} className="border-b-0">
-      <div className="flex items-center gap-4 p-4 rounded-lg bg-card hover:bg-secondary/50 transition-colors duration-200 group">
+       <div className="flex items-center gap-4 p-4 rounded-lg bg-card hover:bg-secondary/50 transition-colors duration-200 group">
         
         <div className="flex flex-col items-center gap-2">
             {/* Status Changer */}
@@ -118,58 +118,55 @@ export function TaskItem({ task, assignees, canModify, onStatusChange, onDelete,
                 })}
             </DropdownMenuContent>
             </DropdownMenu>
-            <AccordionTrigger className="p-0 hover:no-underline [&[data-state=open]>svg]:hidden">
-                <Info className="h-4 w-4 text-muted-foreground hover:text-primary"/>
-                <span className="sr-only">Toggle Details</span>
-            </AccordionTrigger>
         </div>
         
-
-        {/* Task Content */}
-        <div className="flex-grow">
-            <p
-                className={cn(
-                "font-medium transition-colors",
-                task.status === "completed" && "line-through text-muted-foreground"
-                )}
-            >
-                {task.text}
-            </p>
-                {task.description && (
-                <TooltipProvider delayDuration={100}>
-                    <Tooltip>
-                    <TooltipTrigger asChild>
-                        <p className="text-sm text-muted-foreground mt-1 truncate max-w-xs sm:max-w-sm md:max-w-md">
-                        {task.description}
-                        </p>
-                    </TooltipTrigger>
-                    <TooltipContent className="max-w-xs sm:max-w-sm md:max-w-md">
-                        <p className="whitespace-pre-wrap">{task.description}</p>
-                    </TooltipContent>
-                    </Tooltip>
-                </TooltipProvider>
-                )}
-            {task.dueDate && (
-                <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-2">
-                <Calendar className="h-3.5 w-3.5" />
-                <span>{new Date(task.dueDate).toLocaleDateString(undefined, { timeZone: "UTC" })}</span>
-                </div>
-            )}
-             {task.dueDate && task.createdAt && task.status !== 'completed' && (
-                <TooltipProvider>
-                    <Tooltip>
+        {/* Task Content as Accordion Trigger */}
+        <AccordionTrigger className="flex-grow p-0 text-left hover:no-underline">
+            <div className="flex-grow">
+                <p
+                    className={cn(
+                    "font-medium transition-colors",
+                    task.status === "completed" && "line-through text-muted-foreground"
+                    )}
+                >
+                    {task.text}
+                </p>
+                    {task.description && (
+                    <TooltipProvider delayDuration={100}>
+                        <Tooltip>
                         <TooltipTrigger asChild>
-                            <div className="mt-2">
-                                <Progress value={progress.value} className="h-2" />
-                            </div>
+                            <p className="text-sm text-muted-foreground mt-1 truncate max-w-xs sm:max-w-sm md:max-w-md">
+                            {task.description}
+                            </p>
                         </TooltipTrigger>
-                        <TooltipContent>
-                           <p>{progress.tooltip}</p>
+                        <TooltipContent className="max-w-xs sm:max-w-sm md:max-w-md">
+                            <p className="whitespace-pre-wrap">{task.description}</p>
                         </TooltipContent>
-                    </Tooltip>
-                </TooltipProvider>
-            )}
-        </div>
+                        </Tooltip>
+                    </TooltipProvider>
+                    )}
+                {task.dueDate && (
+                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-2">
+                    <Calendar className="h-3.5 w-3.5" />
+                    <span>{new Date(task.dueDate).toLocaleDateString(undefined, { timeZone: "UTC" })}</span>
+                    </div>
+                )}
+                {task.dueDate && task.createdAt && task.status !== 'completed' && (
+                    <TooltipProvider>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <div className="mt-2">
+                                    <Progress value={progress.value} className="h-2" />
+                                </div>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                            <p>{progress.tooltip}</p>
+                            </TooltipContent>
+                        </Tooltip>
+                    </TooltipProvider>
+                )}
+            </div>
+        </AccordionTrigger>
 
 
         {/* Right-side controls */}
