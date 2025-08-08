@@ -29,9 +29,9 @@ export default function Home() {
     status: "all",
   });
   
-  // Redirect if not logged in
+  // This is the single source of truth for redirecting to login.
+  // It will only run after the auth state has been determined.
   useEffect(() => {
-    // Only redirect when auth has finished loading and there's no user
     if (!authLoading && !loggedInUser) {
       router.push('/login');
     }
@@ -104,6 +104,7 @@ export default function Home() {
   }, [tasks, filters, activeProjectId, loggedInUser]);
 
   
+  // Show a skeleton while auth is loading or data is loading, and we don't have a user yet.
   if (authLoading || dataLoading || !loggedInUser) {
     return (
       <div className="min-h-screen bg-background p-4 sm:p-6 md:p-8 flex items-center justify-center">

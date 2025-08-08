@@ -68,7 +68,8 @@ export default function LoginPage() {
   const [isSeeding, setIsSeeding] = useState(false);
 
   useEffect(() => {
-    // Redirect if user is already logged in and auth is no longer loading
+    // If the user is already logged in (and auth is not loading), redirect them to the home page.
+    // This is the single source of truth for redirecting away from the login page.
     if (!authLoading && loggedInUser) {
       router.replace('/');
     }
@@ -115,7 +116,7 @@ export default function LoginPage() {
         title: "Đăng nhập thành công!",
         description: `Chào mừng trở lại.`,
       });
-      // Redirection is handled by the useEffect hook.
+      // Redirection is handled by the useEffect hook watching for loggedInUser change.
     } catch (error: any) {
       toast({
         title: "Đăng nhập thất bại",
@@ -127,7 +128,7 @@ export default function LoginPage() {
     }
   };
   
-  // Show skeleton only while auth state is being determined ON INITIAL LOAD.
+  // While auth state is loading, or if the user is already logged in (and about to be redirected), show a skeleton.
   if (authLoading || loggedInUser) {
     return (
         <div className="min-h-screen flex items-center justify-center bg-background">
