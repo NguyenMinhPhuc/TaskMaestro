@@ -23,8 +23,8 @@ import { useData } from '@/hooks/use-data';
 export default function UserManagementPage() {
     const router = useRouter();
     const { toast } = useToast();
-    const { user: loggedInUser, loading: authLoading } = useAuth();
-    const { users, projects, loading: dataLoading, deleteUser, addUser, editUser } = useData();
+    const { authLoading } = useAuth();
+    const { loggedInUser, users, projects, loading: dataLoading, deleteUser, addUser, editUser } = useData();
 
     const [isLoading, setIsLoading] = useState(true);
     const [isFormOpen, setIsFormOpen] = useState(false);
@@ -38,10 +38,10 @@ export default function UserManagementPage() {
     
     // Auth check
     useEffect(() => {
-        if (!authLoading && (!loggedInUser || (loggedInUser.role !== 'admin' && loggedInUser.role !== 'manager'))) {
+        if (!isLoading && (!loggedInUser || (loggedInUser.role !== 'admin' && loggedInUser.role !== 'manager'))) {
             router.push('/');
         }
-    }, [loggedInUser, authLoading, router]);
+    }, [loggedInUser, isLoading, router]);
 
     const handleUserUpdate = async (isNew: boolean, userData: Omit<User, 'id'>, id?: string) => {
         try {

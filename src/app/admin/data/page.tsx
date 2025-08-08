@@ -13,8 +13,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 export default function DataViewerPage() {
     const router = useRouter();
-    const { user, loading: authLoading } = useAuth();
-    const { users, projects, tasks, loading: dataLoading, refreshData } = useData();
+    const { authLoading } = useAuth();
+    const { loggedInUser, users, projects, tasks, loading: dataLoading, refreshData } = useData();
     const [isLoading, setIsLoading] = useState(true);
     
     useEffect(() => {
@@ -22,12 +22,12 @@ export default function DataViewerPage() {
     }, [authLoading, dataLoading]);
 
     useEffect(() => {
-        if (!authLoading && (!user || user.role !== 'admin')) {
+        if (!isLoading && (!loggedInUser || loggedInUser.role !== 'admin')) {
             router.push('/');
         }
-    }, [user, authLoading, router]);
+    }, [loggedInUser, isLoading, router]);
 
-    if (isLoading || !user) {
+    if (isLoading || !loggedInUser) {
         return (
             <div className="min-h-screen bg-background p-8">
                 <Skeleton className="h-64 w-full" />

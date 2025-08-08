@@ -6,6 +6,7 @@ import type { User, Project, Task, Comment } from '@/lib/types';
 import { initialUsers, initialProjects } from '@/lib/data';
 import { v4 as uuidv4 } from 'uuid';
 import { db, auth } from '@/lib/firebase';
+import { useAuth } from './use-auth';
 import { 
     collection, 
     onSnapshot, 
@@ -25,29 +26,15 @@ import {
 } from 'firebase/firestore';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 
-
 const demoUsers = initialUsers.map(u => ({ email: `${u.username}@example.com`, ...u }));
 
-// Standalone function to fetch a single user, callable from useAuth
-export const findUserById = async (userId: string): Promise<User | null> => {
-    try {
-        const userDocRef = doc(db, "users", userId);
-        const userDoc = await getDoc(userDocRef);
-        if (userDoc.exists()) {
-            return { id: userDoc.id, ...userDoc.data() } as User;
-        }
-        return null;
-    } catch (error) {
-        console.error("Error fetching user by ID:", error);
-        return null;
-    }
-}
 interface DataContextType {
+    loggedInUser: User | null;
     users: User[];
     projects: Project[];
     tasks: Task[];
     demoUsers: User[];
-    loading: boolean;
+    dataLoading: boolean;
     seedData: () => Promise<void>;
     refreshData: () => void;
     
@@ -72,13 +59,15 @@ interface DataContextType {
 const DataContext = createContext<DataContextType | undefined>(undefined);
 
 export function DataProvider({ children }: { children: ReactNode }) {
+    const { firebaseUser } = useAuth();
+    const [loggedInUser, setLoggedInUser] = useState<User | null>(null);
     const [users, setUsers] = useState<User[]>([]);
     const [projects, setProjects] = useState<Project[]>([]);
     const [tasks, setTasks] = useState<Task[]>([]);
-    const [loading, setLoading] = useState(true);
+    const [dataLoading, setDataLoading] = useState(true);
 
     const fetchData = useCallback(() => {
-        setLoading(true);
+        setDataLoading(true);
 
         const usersQuery = collection(db, "users");
         const projectsQuery = collection(db, "projects");
@@ -89,7 +78,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         const checkLoadingDone = () => {
             initialLoads++;
             if (initialLoads >= requiredLoads) {
-                setLoading(false);
+                setDataLoading(false);
             }
         }
 
@@ -122,8 +111,18 @@ export function DataProvider({ children }: { children: ReactNode }) {
         return () => unsubscribe();
     }, [fetchData]);
 
+    // Effect to find the detailed user profile when firebaseUser or users list changes
+    useEffect(() => {
+        if (firebaseUser) {
+            const matchedUser = users.find(u => u.id === firebaseUser.uid);
+            setLoggedInUser(matchedUser || null);
+        } else {
+            setLoggedInUser(null);
+        }
+    }, [firebaseUser, users]);
+
+
     const refreshData = useCallback(() => {
-        // This will re-trigger the useEffect
         fetchData();
     }, [fetchData]);
 
@@ -154,11 +153,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
     
     const seedData = async () => {
         console.log("Checking if seeding is needed...");
-        setLoading(true);
+        setDataLoading(true);
         const usersQuerySnapshot = await getDocs(collection(db, "users"));
         if (!usersQuerySnapshot.empty) {
             console.log("Database already seeded.");
-            setLoading(false);
+            setDataLoading(false);
             return;
         }
         
@@ -203,7 +202,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
                     }
                 } else {
                     console.error(`Error creating user ${user.email} during seeding:`, error);
-                    setLoading(false);
+                    setDataLoading(false);
                     throw error; // Rethrow to notify the caller
                 }
             }
@@ -230,7 +229,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
             console.error("Error committing seed batch:", error);
             throw new Error("Failed to write seed data to the database.");
         } finally {
-            setLoading(false);
+            setDataLoading(false);
         }
     };
     
@@ -503,11 +502,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
 
     const value = { 
+        loggedInUser,
         users, 
         projects, 
         tasks,
         demoUsers, 
-        loading, 
+        dataLoading, 
         seedData, 
         refreshData,
         addUser,

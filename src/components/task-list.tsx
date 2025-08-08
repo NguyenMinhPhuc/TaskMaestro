@@ -5,21 +5,19 @@ import type { Task, User, Status, Comment } from "@/lib/types";
 import { TaskItem } from "./task-item";
 import { FileText } from "lucide-react";
 import { Accordion } from "@/components/ui/accordion";
-import { useAuth } from "@/hooks/use-auth";
 import { TaskComments } from "./task-comments";
 
 
 interface TaskListProps {
   tasks: Task[];
   users: Record<string, User>;
+  loggedInUser: User;
   onTaskStatusChange: (taskId: string, status: Status) => void;
   onTaskDelete: (taskId: string) => void;
   onCommentSubmit: (taskId: string, commentData: Omit<Comment, 'id' | 'createdAt'>) => Promise<void>;
 }
 
-export function TaskList({ tasks, users, onTaskStatusChange, onTaskDelete, onCommentSubmit }: TaskListProps) {
-  const { user: loggedInUser } = useAuth();
-
+export function TaskList({ tasks, users, loggedInUser, onTaskStatusChange, onTaskDelete, onCommentSubmit }: TaskListProps) {
   if (!loggedInUser) return null;
 
   if (tasks.length === 0) {

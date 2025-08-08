@@ -18,8 +18,8 @@ import { useAuth } from "@/hooks/use-auth";
 import { useData } from "@/hooks/use-data";
 
 export default function Home() {
-  const { user: loggedInUser, signOut, loading: authLoading } = useAuth();
-  const { tasks, users, projects, loading: dataLoading, addTask, editTask, deleteTask, listenToTasks, addCommentToTask } = useData();
+  const { signOut, authLoading } = useAuth();
+  const { loggedInUser, tasks, users, projects, dataLoading, addTask, editTask, deleteTask, listenToTasks, addCommentToTask } = useData();
   const router = useRouter();
   
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
@@ -190,6 +190,7 @@ export default function Home() {
                   }}
                   onTaskDelete={deleteTask}
                   onCommentSubmit={addCommentToTask}
+                  loggedInUser={loggedInUser}
                 />
               </div>
             ) : (

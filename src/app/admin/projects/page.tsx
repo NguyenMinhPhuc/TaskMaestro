@@ -23,8 +23,8 @@ import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from '@/comp
 export default function ProjectManagementPage() {
     const router = useRouter();
     const { toast } = useToast();
-    const { user: loggedInUser, loading: authLoading } = useAuth();
-    const { users, projects, loading: dataLoading, addProject, editProject, deleteProject } = useData();
+    const { authLoading } = useAuth();
+    const { loggedInUser, users, projects, loading: dataLoading, addProject, editProject, deleteProject } = useData();
 
     const [isLoading, setIsLoading] = useState(true);
     const [isFormOpen, setIsFormOpen] = useState(false);
@@ -37,10 +37,10 @@ export default function ProjectManagementPage() {
     
     // Auth check
     useEffect(() => {
-        if (!authLoading && (!loggedInUser || (loggedInUser.role !== 'admin' && loggedInUser.role !== 'manager'))) {
+        if (!isLoading && (!loggedInUser || (loggedInUser.role !== 'admin' && loggedInUser.role !== 'manager'))) {
             router.push('/');
         }
-    }, [loggedInUser, authLoading, router]);
+    }, [loggedInUser, isLoading, router]);
 
     const handleProjectUpdate = async (isNew: boolean, projectData: Pick<Project, 'name' | 'userIds'>, managerIds: string[], id?: string) => {
         try {

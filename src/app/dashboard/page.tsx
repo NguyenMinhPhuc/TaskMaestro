@@ -26,8 +26,8 @@ export interface UserStats {
 
 export default function DashboardPage() {
     const router = useRouter();
-    const { user: loggedInUser, loading: authLoading } = useAuth();
-    const { tasks, users, projects, loading: dataLoading } = useData();
+    const { authLoading } = useAuth();
+    const { loggedInUser, tasks, users, projects, loading: dataLoading } = useData();
     
     const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(true);

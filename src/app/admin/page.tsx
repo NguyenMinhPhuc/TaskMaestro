@@ -4,26 +4,28 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/use-auth';
+import { useData } from '@/hooks/use-data';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function AdminRootPage() {
     const router = useRouter();
-    const { user, loading } = useAuth();
+    const { authLoading } = useAuth();
+    const { loggedInUser } = useData();
 
     useEffect(() => {
         // Redirect to the user management page by default for admins/managers
-        if (!loading && user) {
-             if (user.role === 'admin' || user.role === 'manager') {
+        if (!authLoading && loggedInUser) {
+             if (loggedInUser.role === 'admin' || loggedInUser.role === 'manager') {
                 router.replace('/admin/users');
             } else {
                 // If a non-admin/manager somehow lands here, send them home
                 router.replace('/');
             }
         }
-         if (!loading && !user) {
+         if (!authLoading && !loggedInUser) {
             router.replace('/login');
         }
-    }, [router, user, loading]);
+    }, [router, loggedInUser, authLoading]);
 
     // Show a loading skeleton while the redirect is happening
     return (

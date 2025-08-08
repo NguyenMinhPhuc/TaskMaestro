@@ -2,15 +2,13 @@
 "use client";
 
 import { useState, useEffect, createContext, useContext, ReactNode } from 'react';
-import type { User } from '@/lib/types';
+import type { User as FirebaseUser } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut as firebaseSignOut } from 'firebase/auth';
-import { findUserById } from './use-data';
-
 
 interface AuthContextType {
-  user: User | null;
-  loading: boolean;
+  firebaseUser: FirebaseUser | null;
+  authLoading: boolean;
   signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
 }
@@ -18,31 +16,25 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-      if (firebaseUser) {
-        // Fetch user directly from Firestore to avoid race conditions
-        const matchedUser = await findUserById(firebaseUser.uid);
-        setUser(matchedUser || null);
-      } else {
-        setUser(null);
-      }
-      setLoading(false);
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setFirebaseUser(user);
+      setAuthLoading(false);
     });
 
     return () => unsubscribe();
   }, []); 
 
   const signIn = async (email: string, password: string) => {
-    setLoading(true);
+    setAuthLoading(true);
     try {
         await signInWithEmailAndPassword(auth, email, password);
-        // onAuthStateChanged will handle setting the user and setting loading to false.
+        // onAuthStateChanged will handle setting the user and loading state
     } catch(error: any) {
-         setLoading(false);
+         setAuthLoading(false);
          if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
             throw new Error("Tên đăng nhập hoặc mật khẩu không đúng.");
         }
@@ -52,10 +44,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = async () => {
     await firebaseSignOut(auth);
-    setUser(null);
+    setFirebaseUser(null);
   };
 
-  const value = { user, loading, signIn, signOut };
+  const value = { firebaseUser, authLoading, signIn, signOut };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
