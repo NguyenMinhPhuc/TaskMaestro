@@ -2,11 +2,13 @@
 "use server";
 
 import { suggestDueDate as suggestDueDateFlow } from "@/ai/flows/suggest-due-date";
-import { generateTaskReport as generateTaskReportFlow } from "@/ai/flows/generate-task-report";
+import { generateTaskSummary } from "@/ai/flows/generate-task-report";
 import { auth as adminAuth } from 'firebase-admin';
-import { getFirestore } from 'firebase-admin/firestore';
+import { getFirestore, Timestamp, arrayUnion } from 'firebase-admin/firestore';
 import { initFirebaseAdmin } from "@/lib/firebase-admin";
-import type { User, Task } from "@/lib/types";
+import type { User, Task, Comment } from "@/lib/types";
+import { v4 as uuidv4 } from 'uuid';
+
 
 // --- AI Flow Action ---
 export async function getSuggestedDueDate(taskDescription: string): Promise<{ suggestedDueDate?: string; error?: string }> {
@@ -23,26 +25,39 @@ export async function getSuggestedDueDate(taskDescription: string): Promise<{ su
   }
 }
 
-export async function generateAndSendReport(task: Task, assignees: User[]): Promise<{ success: true, subject: string, body: string } | { success: false, error: string }> {
-    if (!task) {
-        return { success: false, error: "Dữ liệu công việc không hợp lệ."};
+export async function generateSummaryAndPostComment(task: Task, assignees: User[], author: User): Promise<{ success: boolean; error?: string }> {
+    if (!task || !author) {
+        return { success: false, error: "Dữ liệu công việc hoặc người dùng không hợp lệ."};
     }
 
     try {
-        const reportResult = await generateTaskReportFlow({
+        const summaryResult = await generateTaskSummary({
             task,
             assignees,
         });
 
-        return { 
-            success: true,
-            subject: reportResult.emailSubject,
-            body: reportResult.reportHtml 
+        const summaryText = `**Báo cáo tổng kết AI:**\n${summaryResult.summaryText}`;
+        
+        const newComment: Omit<Comment, 'id'> = {
+            text: summaryText,
+            createdAt: Timestamp.now(),
+            userId: author.id,
+            userName: author.name,
+            userAvatar: author.avatar,
+            likes: [],
         };
 
+        const taskDocRef = getFirestore().collection('tasks').doc(task.id);
+
+        await updateDoc(taskDocRef, {
+            comments: arrayUnion({ ...newComment, id: uuidv4() })
+        });
+        
+        return { success: true };
+
     } catch (error) {
-        console.error("Error generating report:", error);
-        return { success: false, error: "Không thể tạo báo cáo." };
+        console.error("Error generating summary and posting comment:", error);
+        return { success: false, error: "Không thể tạo báo cáo tóm tắt." };
     }
 }
 

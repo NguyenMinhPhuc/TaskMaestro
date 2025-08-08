@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import type { Task, Priority, User, Status, Project } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Trash2, Calendar, User as UserIcon, CheckCircle, CircleDashed, Loader, MessageSquare, Edit, PlayCircle, ShieldCheck, Mail, ShieldAlert } from "lucide-react";
+import { Trash2, Calendar, User as UserIcon, CheckCircle, CircleDashed, Loader, MessageSquare, Edit, PlayCircle, ShieldCheck, Sparkles, ShieldAlert } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -13,7 +13,7 @@ import { AccordionContent, AccordionItem, AccordionTrigger } from "@/components/
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
-import { generateAndSendReport } from '@/app/actions';
+import { generateSummaryAndPostComment } from '@/app/actions';
 
 interface TaskItemProps {
   task: Task;
@@ -46,7 +46,7 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
   const comments = task.comments || [];
   
   const [progress, setProgress] = useState({ value: 0, tooltip: '' });
-  const [isSendingReport, setIsSendingReport] = useState(false);
+  const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);
 
   const canModify = loggedInUser.role === 'admin' || loggedInUser.role === 'manager';
   const isLockedForMember = task.isConfirmed && loggedInUser.role === 'member';
@@ -109,23 +109,20 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
     }
   };
 
-  const handleSendReport = async () => {
-    setIsSendingReport(true);
+  const handleGenerateSummary = async () => {
+    setIsGeneratingSummary(true);
     try {
-        const result = await generateAndSendReport(task, assignees);
+        const result = await generateSummaryAndPostComment(task, assignees, loggedInUser);
         
         if (result.success) {
-            const subject = encodeURIComponent(result.subject);
-            const body = encodeURIComponent(result.body); // This might not render HTML correctly in all clients, but it's the standard.
-            window.location.href = `mailto:?subject=${subject}&body=${body}`;
-            toast({ title: "Đã tạo báo cáo", description: "Đang mở ứng dụng email của bạn..." });
+            toast({ title: "Đã tạo báo cáo", description: "Báo cáo tổng kết bằng AI đã được đăng." });
         } else {
             toast({ title: "Lỗi", description: result.error, variant: "destructive" });
         }
     } catch(e) {
-        toast({ title: "Lỗi", description: "Không thể tạo báo cáo.", variant: "destructive" });
+        toast({ title: "Lỗi", description: "Không thể tạo báo cáo tóm tắt.", variant: "destructive" });
     } finally {
-        setIsSendingReport(false);
+        setIsGeneratingSummary(false);
     }
   };
 
@@ -305,17 +302,17 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                                     variant="ghost"
                                     size="icon"
                                     className="h-8 w-8 text-muted-foreground hover:bg-orange-500/10 hover:text-orange-600"
-                                    onClick={handleSendReport}
-                                    disabled={isSendingReport}
+                                    onClick={handleGenerateSummary}
+                                    disabled={isGeneratingSummary}
                                 >
-                                    {isSendingReport 
+                                    {isGeneratingSummary 
                                         ? <Loader className="h-4 w-4 animate-spin"/> 
-                                        : <Mail className="h-4 w-4" />
+                                        : <Sparkles className="h-4 w-4" />
                                     }
                                 </Button>
                             </TooltipTrigger>
                             <TooltipContent>
-                                <p>Gửi báo cáo qua Email</p>
+                                <p>Tạo báo cáo tổng kết AI</p>
                             </TooltipContent>
                         </Tooltip>
                     </TooltipProvider>

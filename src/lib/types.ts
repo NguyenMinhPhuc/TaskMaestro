@@ -6,7 +6,7 @@ export type Role = "admin" | "manager" | "member";
 export interface Comment {
   id: string;
   text: string;
-  createdAt: string; // ISO string
+  createdAt: string | any; // ISO string or Firestore Timestamp
   userId: string;
   userName: string;
   userAvatar: string;
