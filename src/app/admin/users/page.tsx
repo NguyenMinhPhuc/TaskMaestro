@@ -217,7 +217,7 @@ export default function UserManagementPage() {
                                                     <TableCell><Badge variant="secondary" className="capitalize">{user.role}</Badge></TableCell>
                                                     <TableCell className="hidden md:table-cell">
                                                         <div className="flex flex-wrap gap-1">
-                                                            {user.projectIds.map(pid => {
+                                                            {(user.projectIds || []).map(pid => {
                                                                 const project = projects.find(p => p.id === pid);
                                                                 return project ? <Badge key={pid} variant="outline">{project.name}</Badge> : null;
                                                             })}
