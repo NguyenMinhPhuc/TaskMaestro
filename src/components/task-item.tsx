@@ -37,7 +37,7 @@ export function TaskItem({ task, assignee, onUpdateStatus, onDelete }: TaskItemP
     <div className="flex items-center gap-4 p-4 rounded-lg bg-card hover:bg-secondary/50 transition-colors duration-200 group">
        <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className={`h-6 w-6 ${statusConfig[task.status].color}`}>
+                <Button variant="ghost" size="icon" className={cn("h-6 w-6", statusConfig[task.status].color)}>
                     <CurrentStatusIcon className="h-5 w-5" />
                     <span className="sr-only">Change status</span>
                 </Button>
@@ -45,7 +45,7 @@ export function TaskItem({ task, assignee, onUpdateStatus, onDelete }: TaskItemP
             <DropdownMenuContent align="start">
                 {(Object.keys(statusConfig) as Status[]).map(status => (
                     <DropdownMenuItem key={status} onSelect={() => onUpdateStatus(task.id, status)}>
-                        <statusConfig[status].icon className={`mr-2 h-4 w-4 ${statusConfig[status].color}`} />
+                        <statusConfig[status].icon className={cn("mr-2 h-4 w-4", statusConfig[status].color)} />
                         <span>{statusConfig[status].label}</span>
                     </DropdownMenuItem>
                 ))}
