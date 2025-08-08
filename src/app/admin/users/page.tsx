@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, Trash2, Edit, Home } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Edit, Home, Database } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { UserForm } from '@/components/user-form';
@@ -174,7 +174,13 @@ export default function UserManagementPage() {
         <>
             <main className="min-h-screen bg-background p-4 sm:p-6 md:p-8 font-sans">
                 <div className="mx-auto max-w-4xl">
-                    <div className="flex justify-end mb-4">
+                    <div className="flex justify-end gap-2 mb-4">
+                         <Link href="/admin/data" passHref>
+                            <Button variant="outline">
+                                <Database className="mr-2" />
+                                Xem dữ liệu
+                            </Button>
+                        </Link>
                         <Link href="/" passHref>
                             <Button variant="outline">
                                 <Home className="mr-2" />
