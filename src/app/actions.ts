@@ -1,7 +1,6 @@
 
 "use server";
 
-import { suggestDueDate as suggestDueDateFlow } from "@/ai/flows/suggest-due-date";
 import { generateTaskReport } from "@/ai/flows/generate-task-report";
 import { auth as adminAuth } from 'firebase-admin';
 import { getFirestore, Timestamp, arrayUnion, updateDoc } from 'firebase-admin/firestore';
@@ -26,21 +25,24 @@ export async function getSuggestedDueDate(taskDescription: string): Promise<{ su
 }
 
 export async function generateTaskSummary(task: Task, assignees: User[]): Promise<{ summaryText?: string; error?: string }> {
+    console.log("1. [Server Action] generateTaskSummary called with task:", task.text);
     if (!task) {
         return { error: "Dữ liệu công việc không hợp lệ."};
     }
 
     try {
+        console.log("2. [Server Action] Calling AI flow...");
         const summaryResult = await generateTaskReport({
             task: JSON.stringify(task),
             assignees: JSON.stringify(assignees),
         });
+        console.log("3. [Server Action] AI flow returned:", summaryResult);
         
         return { summaryText: summaryResult.summaryText };
 
-    } catch (error) {
-        console.error("Error generating summary:", error);
-        return { error: "Không thể tạo báo cáo tóm tắt." };
+    } catch (error: any) {
+        console.error("4. [Server Action] CRITICAL ERROR generating summary:", error);
+        return { error: `Không thể tạo báo cáo tóm tắt. Lỗi: ${error.message}` };
     }
 }
 

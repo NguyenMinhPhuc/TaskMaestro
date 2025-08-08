@@ -114,8 +114,11 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
 
   const handleGenerateSummary = async () => {
     setIsGeneratingSummary(true);
+    console.log('[Client] handleGenerateSummary triggered for task:', task.text);
+    console.log('[Client] Assignees:', assignees);
     try {
         const result = await generateTaskSummary(task, assignees);
+        console.log('[Client] Received from server action:', result);
         
         if (result.summaryText) {
             onGeneratedSummary(result.summaryText);
@@ -123,8 +126,9 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
         } else {
             toast({ title: "Lỗi", description: result.error, variant: "destructive" });
         }
-    } catch(e) {
-        toast({ title: "Lỗi", description: "Không thể tạo báo cáo tóm tắt.", variant: "destructive" });
+    } catch(e: any) {
+        console.error('[Client] Error calling generateTaskSummary:', e);
+        toast({ title: "Lỗi", description: `Không thể tạo báo cáo tóm tắt. ${e.message}`, variant: "destructive" });
     } finally {
         setIsGeneratingSummary(false);
     }
