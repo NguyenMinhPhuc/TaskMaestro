@@ -14,29 +14,29 @@ import { Checkbox } from '@/components/ui/checkbox';
 import type { User, Group, Role } from '@/lib/types';
 import { ScrollArea } from './ui/scroll-area';
 
-const baseSchema = z.object({
+// Separate schemas for new vs. existing user to handle password requirement
+const newUserSchema = z.object({
   name: z.string().min(1, "Tên không được để trống."),
   email: z.string().email("Email không hợp lệ."),
+  password: z.string().min(6, "Mật khẩu phải có ít nhất 6 ký tự."),
   role: z.enum(["admin", "manager", "member"]),
   groupIds: z.array(z.string()).min(1, "Phải chọn ít nhất một nhóm."),
   managedGroupIds: z.array(z.string()).optional(),
   avatar: z.string().url().optional(),
 });
 
-const formSchema = (isNew: boolean) => z.discriminatedUnion("role", [
-    baseSchema.extend({
-        role: z.literal("member"),
-        password: isNew ? z.string().min(6, "Mật khẩu phải có ít nhất 6 ký tự.") : z.string().optional(),
-    }),
-    baseSchema.extend({
-        role: z.literal("manager"),
-        password: isNew ? z.string().min(6, "Mật khẩu phải có ít nhất 6 ký tự.") : z.string().optional(),
-    }),
-    baseSchema.extend({
-        role: z.literal("admin"),
-        password: isNew ? z.string().min(6, "Mật khẩu phải có ít nhất 6 ký tự.") : z.string().optional(),
-    }),
-]).refine(data => {
+const existingUserSchema = z.object({
+  name: z.string().min(1, "Tên không được để trống."),
+  email: z.string().email("Email không hợp lệ."),
+  // Password is not required when editing
+  role: z.enum(["admin", "manager", "member"]),
+  groupIds: z.array(z.string()).min(1, "Phải chọn ít nhất một nhóm."),
+  managedGroupIds: z.array(z.string()).optional(),
+  avatar: z.string().url().optional(),
+});
+
+
+const formSchema = (isNew: boolean) => (isNew ? newUserSchema : existingUserSchema).refine(data => {
     if (data.role === 'manager' && (!data.managedGroupIds || data.managedGroupIds.length === 0)) {
         return false;
     }
@@ -62,6 +62,7 @@ export function UserForm({ isOpen, onOpenChange, user, allGroups, loggedInUserRo
     const isNewUser = user === null;
 
     const form = useForm<UserFormValues>({
+        // @ts-ignore
         resolver: zodResolver(formSchema(isNewUser)),
         defaultValues: {
             name: '',
@@ -74,28 +75,31 @@ export function UserForm({ isOpen, onOpenChange, user, allGroups, loggedInUserRo
     });
 
     useEffect(() => {
-        if (user) {
-            form.reset({
-                name: user.name,
-                email: user.email,
-                role: user.role,
-                groupIds: user.groupIds || [],
-                managedGroupIds: user.managedGroupIds || [],
-                password: '',
-            });
-        } else {
-            form.reset({
-                name: '',
-                email: '',
-                role: 'member',
-                groupIds: [],
-                managedGroupIds: [],
-                password: '',
-            });
+        if (isOpen) {
+            if (user) {
+                form.reset({
+                    name: user.name,
+                    email: user.email,
+                    role: user.role,
+                    groupIds: user.groupIds || [],
+                    managedGroupIds: user.managedGroupIds || [],
+                });
+            } else {
+                form.reset({
+                    name: '',
+                    email: '',
+                    role: 'member',
+                    groupIds: [],
+                    managedGroupIds: [],
+                    password: '',
+                });
+            }
         }
     }, [user, form, isOpen]);
 
     const handleFormSubmit = (data: UserFormValues) => {
+        const password = 'password' in data ? data.password : undefined;
+
         const userData: Omit<User, 'id'> = {
             username: data.email.split('@')[0],
             name: data.name,
@@ -104,7 +108,7 @@ export function UserForm({ isOpen, onOpenChange, user, allGroups, loggedInUserRo
             groupIds: data.groupIds,
             managedGroupIds: data.role === 'manager' ? data.managedGroupIds : [],
             avatar: user?.avatar || `https://placehold.co/32x32.png`,
-            password: data.password || 'password' // Set default password if not provided
+            ...(password && { password }), // Only include password if it exists
         };
         onUserUpdate(isNewUser, userData, user?.id);
     };
@@ -125,7 +129,7 @@ export function UserForm({ isOpen, onOpenChange, user, allGroups, loggedInUserRo
                                     <FormItem><FormLabel>Họ và Tên</FormLabel><FormControl><Input placeholder="e.g., John Doe" {...field} /></FormControl><FormMessage /></FormItem>
                                 )}/>
                                 <FormField control={form.control} name="email" render={({ field }) => (
-                                    <FormItem><FormLabel>Email</FormLabel><FormControl><Input type="email" placeholder="e.g., john@example.com" {...field} disabled={!isNewUser} /></FormControl><FormMessage /></FormItem>
+                                    <FormItem><FormLabel>Email</FormLabel><FormControl><Input type="email" placeholder="e.g., john@example.com" {...field} disabled={!isNewUser} /></FormControl><FormMessage /></FormMessage></FormItem>
                                 )}/>
                                 {isNewUser && (
                                      <FormField control={form.control} name="password" render={({ field }) => (

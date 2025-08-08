@@ -135,10 +135,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
     
     const seedData = async () => {
         console.log("Checking if seeding is needed...");
-
+        setLoading(true);
         const usersQuerySnapshot = await getDocs(collection(db, "users"));
         if (!usersQuerySnapshot.empty) {
             console.log("Database already seeded.");
+            setLoading(false);
             return;
         }
         
@@ -183,6 +184,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
                     }
                 } else {
                     console.error(`Error creating user ${user.email} during seeding:`, error);
+                    setLoading(false);
                     throw error; // Rethrow to notify the caller
                 }
             }
@@ -208,6 +210,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
         } catch (error) {
             console.error("Error committing seed batch:", error);
             throw new Error("Failed to write seed data to the database.");
+        } finally {
+            setLoading(false);
         }
     };
     
@@ -216,20 +220,50 @@ export function DataProvider({ children }: { children: ReactNode }) {
         if (users.some(u => u.email === userData.email)) {
             throw new Error("Người dùng với email này đã tồn tại.");
         }
-        
-        // This function is for admin-created users. For production, you'd send an invite email
-        // or create them in a more secure backend environment.
-        console.warn("Creating user in Firestore only. They will not be able to log in without an Auth account.");
 
-        const newUserDoc = await addDoc(collection(db, "users"), { ...userData, password: "password" });
-        
-        // Update groups
-        const batch = writeBatch(db);
-        userData.groupIds.forEach(groupId => {
-            const groupDocRef = doc(db, "groups", groupId);
-            batch.update(groupDocRef, { userIds: arrayUnion(newUserDoc.id) });
-        });
-        await batch.commit();
+        const password = 'password' in userData ? userData.password : 'password';
+        if (!password) {
+             throw new Error("Mật khẩu là bắt buộc khi tạo người dùng mới.");
+        }
+
+        try {
+            // 1. Create user in Firebase Auth
+            const userCredential = await createUserWithEmailAndPassword(auth, userData.email, password);
+            const firebaseUid = userCredential.user.uid;
+
+            // 2. Prepare data for Firestore (without password)
+            const { password: _, ...userDataForFirestore } = userData;
+            
+            const finalUserData = {
+                ...userDataForFirestore,
+                id: firebaseUid, // Ensure ID is the UID from Auth
+                managedGroupIds: userData.role === 'manager' ? userData.managedGroupIds : [],
+            };
+
+            // 3. Create user document in Firestore and update groups in a batch
+            const batch = writeBatch(db);
+            const userDocRef = doc(db, "users", firebaseUid);
+            batch.set(userDocRef, finalUserData);
+
+            // Update groups
+            userData.groupIds.forEach(groupId => {
+                const groupDocRef = doc(db, "groups", groupId);
+                batch.update(groupDocRef, { userIds: arrayUnion(firebaseUid) });
+            });
+
+            await batch.commit();
+            console.log(`User ${userData.email} created successfully with UID: ${firebaseUid}`);
+
+        } catch (error: any) {
+            console.error("Error creating user:", error);
+            // Provide a more user-friendly error message
+            if (error.code === 'auth/email-already-in-use') {
+                throw new Error('Email này đã được sử dụng. Vui lòng chọn một email khác.');
+            } else if (error.code === 'auth/weak-password') {
+                 throw new Error('Mật khẩu quá yếu. Vui lòng chọn mật khẩu khác an toàn hơn.');
+            }
+            throw new Error('Không thể tạo người dùng. Vui lòng thử lại.');
+        }
     };
 
     const editUser = async (userId: string, userData: Partial<Omit<User, 'id'>>) => {
@@ -363,5 +397,3 @@ export function useData() {
   }
   return context;
 }
-
-    
