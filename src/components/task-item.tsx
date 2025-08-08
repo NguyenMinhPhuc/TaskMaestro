@@ -167,7 +167,7 @@ export function TaskItem({ task, assignees, canModify, onStatusChange, onDelete,
                         <Tooltip>
                             <TooltipTrigger asChild>
                                 <div className="mt-2">
-                                    <Progress value={progress.value} className="h-2" />
+                                    <Progress value={progress.value} className="h-4 bg-accent" />
                                 </div>
                             </TooltipTrigger>
                             <TooltipContent>
