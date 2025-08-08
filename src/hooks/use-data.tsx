@@ -61,14 +61,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
     // This effect handles the entire data loading and user hydration flow.
     useEffect(() => {
-        // We are loading as long as auth is loading.
         setDataLoading(true);
 
         if (authLoading) {
             return; // Wait for auth to resolve
         }
 
-        // If auth is resolved and there's no user, we're done loading.
         if (!firebaseUser) {
             setLoggedInUser(null);
             setUsers([]);
@@ -78,36 +76,40 @@ export function DataProvider({ children }: { children: ReactNode }) {
             return;
         }
         
-        // If we have a user, start loading Firestore data.
         const usersQuery = collection(db, "users");
         const projectsQuery = collection(db, "projects");
 
-        const unsubscribeUsers = onSnapshot(usersQuery, (snapshot) => {
-            const usersData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
+        // Use Promise.all to wait for the initial fetch of both users and projects
+        Promise.all([
+            getDocs(usersQuery),
+            getDocs(projectsQuery)
+        ]).then(([usersSnapshot, projectsSnapshot]) => {
+            const usersData = usersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
             setUsers(usersData);
-            
+
             const currentUser = usersData.find(u => u.id === firebaseUser.uid);
             setLoggedInUser(currentUser || null);
 
-            // Once we have users AND projects, we can consider the main data loaded.
-             if (projects.length > 0 || snapshot.metadata.fromCache === false) {
-               setDataLoading(false);
-             }
-        }, (error) => {
-            console.error("Error fetching users:", error);
-            setLoggedInUser(null);
-            setDataLoading(false); 
+            const projectsData = projectsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Project));
+            setProjects(projectsData);
+            
+            setDataLoading(false); // All initial data is loaded
+        }).catch(error => {
+            console.error("Error fetching initial data:", error);
+            setDataLoading(false); // Stop loading even if there's an error
+        });
+        
+        // Set up real-time listeners after initial data load
+        const unsubscribeUsers = onSnapshot(usersQuery, (snapshot) => {
+            const usersData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
+            setUsers(usersData);
+            const currentUser = usersData.find(u => u.id === firebaseUser.uid);
+            setLoggedInUser(currentUser || null);
         });
 
         const unsubscribeProjects = onSnapshot(projectsQuery, (snapshot) => {
             const projectsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Project));
             setProjects(projectsData);
-            // In many cases, project data might be the last thing to load.
-            // We set loading to false here to ensure the app proceeds even if collections are empty.
-            setDataLoading(false);
-        }, (error) => {
-            console.error("Error fetching projects:", error);
-            setDataLoading(false);
         });
 
         // Cleanup function
@@ -151,9 +153,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
             throw new Error("Người dùng với email này đã tồn tại.");
         }
         
-        // Note: Password cannot be passed to this function as it is not part of the User type.
-        // User creation with password should be handled by a dedicated auth function.
-        // This function is for creating the Firestore user document.
         const { password, ...userDataForFirestore } = userData as any;
 
         const finalUserData = {
@@ -161,26 +160,21 @@ export function DataProvider({ children }: { children: ReactNode }) {
             managedProjectIds: userData.role === 'manager' ? userData.managedProjectIds : [],
         };
         
-        // This assumes the user has already been created in Firebase Auth
-        // and the UID is available. This function is not secure for production
-        // without a backend to handle auth creation and document creation together.
-        const userId = 'password' in userData ? undefined : (await getDoc(doc(db,"users", (userData as any).uid))).id;
-        if(!userId) throw new Error("Could not create user document without a valid UID.");
-
+        const userCredential = await auth.currentUser;
+        if (!userCredential) throw new Error("Could not create user document without a valid user.");
 
         const batch = writeBatch(db);
-        const userDocRef = doc(db, "users", userId);
+        const userDocRef = doc(db, "users", userCredential.uid);
         batch.set(userDocRef, finalUserData);
 
         if (userData.projectIds) {
             userData.projectIds.forEach(projectId => {
                 const projectDocRef = doc(db, "projects", projectId);
-                batch.update(projectDocRef, { userIds: arrayUnion(userId) });
+                batch.update(projectDocRef, { userIds: arrayUnion(userCredential.uid) });
             });
         }
 
         await batch.commit();
-        console.log(`User document for ${userData.email} created successfully with UID: ${userId}`);
     };
 
     const editUser = async (userId: string, userData: Partial<Omit<User, 'id'>>) => {
@@ -236,7 +230,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
     };
     
     const deleteUser = async (userId: string) => {
-        console.warn("This is a client-side delete, which is not secure for production. A Cloud Function is recommended.");
         
         const batch = writeBatch(db);
         const userRef = doc(db, "users", userId);
@@ -256,7 +249,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
         
         await batch.commit();
         
-        console.error("User deletion from Firebase Auth must be handled by a backend/Cloud Function.");
     };
 
     // --- Project Actions ---
