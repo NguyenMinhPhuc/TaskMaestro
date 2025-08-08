@@ -43,8 +43,8 @@ interface DataContextType {
     deleteUser: (userId: string) => Promise<void>;
     
     // Project actions
-    addProject: (projectData: Pick<Project, 'name' | 'userIds'>) => Promise<void>;
-    editProject: (projectId: string, projectData: Pick<Project, 'name' | 'userIds'>) => Promise<void>;
+    addProject: (projectData: Pick<Project, 'name' | 'userIds'>, managerIds: string[]) => Promise<void>;
+    editProject: (projectId: string, projectData: Pick<Project, 'name' | 'userIds'>, managerIds: string[]) => Promise<void>;
     deleteProject: (projectId: string) => Promise<void>;
 
     // Task actions
@@ -339,55 +339,75 @@ export function DataProvider({ children }: { children: ReactNode }) {
     };
 
     // --- Project Actions ---
-    const addProject = async (projectData: Pick<Project, 'name' | 'userIds'>) => {
+    const addProject = async (projectData: Pick<Project, 'name' | 'userIds'>, managerIds: string[]) => {
         const batch = writeBatch(db);
 
         // 1. Create the new project
         const newProjectRef = doc(collection(db, "projects"));
         batch.set(newProjectRef, { ...projectData, id: newProjectRef.id });
 
-        // 2. Update each selected user to add the new project ID
+        // 2. Update each selected member to add the new project ID
         projectData.userIds.forEach(userId => {
             const userRef = doc(db, "users", userId);
-            batch.update(userRef, {
-                projectIds: arrayUnion(newProjectRef.id)
-            });
+            batch.update(userRef, { projectIds: arrayUnion(newProjectRef.id) });
         });
+
+        // 3. Update each selected manager to add the new project ID to their managed list
+        managerIds.forEach(managerId => {
+            const managerRef = doc(db, "users", managerId);
+            batch.update(managerRef, { managedProjectIds: arrayUnion(newProjectRef.id) });
+        });
+
 
         await batch.commit();
     };
 
-    const editProject = async (projectId: string, projectData: Pick<Project, 'name' | 'userIds'>) => {
+    const editProject = async (projectId: string, projectData: Pick<Project, 'name' | 'userIds'>, managerIds: string[]) => {
         const batch = writeBatch(db);
         const projectRef = doc(db, "projects", projectId);
 
-        // 1. Get original project to find out which users were added/removed
         const originalProjectDoc = await getDoc(projectRef);
         if (!originalProjectDoc.exists()) throw new Error("Project not found.");
         const originalProject = originalProjectDoc.data() as Project;
 
+        // 1. Update the project document itself
+        batch.update(projectRef, projectData);
+        
+        // 2. Sync Memberships
         const originalUserIds = new Set(originalProject.userIds);
         const newUserIds = new Set(projectData.userIds);
+        const allUserIdsInvolved = new Set([...originalUserIds, ...newUserIds]);
 
-        // 2. Update the project document itself
-        batch.update(projectRef, projectData);
-
-        // 3. Find users to remove from project
-        originalUserIds.forEach(userId => {
-            if (!newUserIds.has(userId)) {
-                const userRef = doc(db, "users", userId);
+        allUserIdsInvolved.forEach(userId => {
+            const userRef = doc(db, "users", userId);
+            const wasMember = originalUserIds.has(userId);
+            const isMember = newUserIds.has(userId);
+            if (wasMember && !isMember) {
                 batch.update(userRef, { projectIds: arrayRemove(projectId) });
-            }
-        });
-
-        // 4. Find users to add to project
-        newUserIds.forEach(userId => {
-            if (!originalUserIds.has(userId)) {
-                const userRef = doc(db, "users", userId);
+            } else if (!wasMember && isMember) {
                 batch.update(userRef, { projectIds: arrayUnion(projectId) });
             }
         });
 
+        // 3. Sync Managers
+        const managers = users.filter(u => u.role === 'manager');
+        const originalManagerIds = new Set(
+            managers.filter(m => m.managedProjectIds?.includes(projectId)).map(m => m.id)
+        );
+        const newManagerIds = new Set(managerIds);
+        const allManagerIdsInvolved = new Set([...originalManagerIds, ...newManagerIds]);
+
+        allManagerIdsInvolved.forEach(managerId => {
+            const managerRef = doc(db, "users", managerId);
+            const wasManager = originalManagerIds.has(managerId);
+            const isManager = newManagerIds.has(managerId);
+            if (wasManager && !isManager) {
+                batch.update(managerRef, { managedProjectIds: arrayRemove(projectId) });
+            } else if (!wasManager && isManager) {
+                batch.update(managerRef, { managedProjectIds: arrayUnion(projectId) });
+            }
+        });
+        
         await batch.commit();
     };
 
@@ -405,8 +425,15 @@ export function DataProvider({ children }: { children: ReactNode }) {
             const userRef = doc(db, "users", userId);
             batch.update(userRef, { projectIds: arrayRemove(projectId) });
         });
+
+        // 3. Remove project ID from all its managers
+        const managers = users.filter(u => u.role === 'manager' && u.managedProjectIds?.includes(projectId));
+        managers.forEach(manager => {
+            const managerRef = doc(db, "users", manager.id);
+            batch.update(managerRef, { managedProjectIds: arrayRemove(projectId) });
+        });
         
-        // 3. Delete all tasks associated with the project
+        // 4. Delete all tasks associated with the project
         const tasksQuery = query(collection(db, "tasks"), where("projectId", "==", projectId));
         const tasksSnapshot = await getDocs(tasksQuery);
         if(tasksSnapshot.empty && project.userIds.length === 0){
@@ -416,7 +443,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         }
 
 
-        // 4. Delete the project itself
+        // 5. Delete the project itself
         batch.delete(projectRef);
 
         await batch.commit();

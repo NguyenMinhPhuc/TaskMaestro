@@ -3,13 +3,13 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import type { Project, User } from '@/lib/types';
+import type { Project, User, Role } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { MoreHorizontal, PlusCircle, Trash2, Edit, Home, UserCog } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { ProjectForm } from '@/components/project-form';
@@ -18,7 +18,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import Link from 'next/link';
 import { useAuth } from '@/hooks/use-auth';
 import { useData } from '@/hooks/use-data';
-import { Tooltip, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 
 export default function ProjectManagementPage() {
     const router = useRouter();
@@ -42,13 +42,13 @@ export default function ProjectManagementPage() {
         }
     }, [loggedInUser, authLoading, router]);
 
-    const handleProjectUpdate = async (isNew: boolean, projectData: Pick<Project, 'name' | 'userIds'>, id?: string) => {
+    const handleProjectUpdate = async (isNew: boolean, projectData: Pick<Project, 'name' | 'userIds'>, managerIds: string[], id?: string) => {
         try {
             if (isNew) {
-                await addProject(projectData);
+                await addProject(projectData, managerIds);
                 toast({ title: "Thành công", description: "Dự án mới đã được tạo." });
             } else if (id) {
-                await editProject(id, projectData);
+                await editProject(id, projectData, managerIds);
                 toast({ title: "Thành công", description: "Thông tin dự án đã được cập nhật." });
             }
             setIsFormOpen(false);
@@ -96,7 +96,16 @@ export default function ProjectManagementPage() {
             return acc;
         }, {} as Record<string, User>);
     }, [users]);
-
+    
+    const managers = useMemo(() => users.filter(u => u.role === 'manager'), [users]);
+    const projectManagersMap = useMemo(() => {
+        const map = new Map<string, User[]>();
+        projects.forEach(project => {
+            const projectManagers = managers.filter(manager => manager.managedProjectIds?.includes(project.id));
+            map.set(project.id, projectManagers);
+        });
+        return map;
+    }, [projects, managers]);
 
     if (isLoading || !loggedInUser) {
         return (
@@ -145,73 +154,100 @@ export default function ProjectManagementPage() {
                                     <TableHeader>
                                         <TableRow>
                                             <TableHead>Tên dự án</TableHead>
+                                            <TableHead>Quản lý bởi</TableHead>
                                             <TableHead>Thành viên</TableHead>
                                             <TableHead><span className="sr-only">Hành động</span></TableHead>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
                                         {manageableProjects.length > 0 ? (
-                                            manageableProjects.map(project => (
-                                                <TableRow key={project.id}>
-                                                    <TableCell className="font-medium">{project.name}</TableCell>
-                                                    <TableCell>
-                                                        <div className="flex items-center">
-                                                            {project.userIds.slice(0, 5).map(uid => usersMap[uid] ? (
-                                                                <TooltipProvider key={uid}>
-                                                                    <Tooltip>
-                                                                        <TooltipTrigger asChild>
-                                                                            <Avatar className="-ml-2 h-8 w-8 border-2 border-background">
-                                                                                <AvatarImage src={usersMap[uid].avatar} alt={usersMap[uid].name} />
-                                                                                <AvatarFallback>{usersMap[uid].name.charAt(0)}</AvatarFallback>
-                                                                            </Avatar>
-                                                                        </TooltipTrigger>
-                                                                        <TooltipContent>
-                                                                            <p>{usersMap[uid].name}</p>
-                                                                        </TooltipContent>
-                                                                    </Tooltip>
-                                                                </TooltipProvider>
-                                                            ) : null)}
-                                                            {project.userIds.length > 5 && (
-                                                                <div className="-ml-2 flex h-8 w-8 items-center justify-center rounded-full border-2 border-background bg-muted text-xs font-bold text-muted-foreground">
-                                                                    +{project.userIds.length - 5}
+                                            manageableProjects.map(project => {
+                                                const managersOfProject = projectManagersMap.get(project.id) || [];
+                                                return (
+                                                    <TableRow key={project.id}>
+                                                        <TableCell className="font-medium">{project.name}</TableCell>
+                                                        <TableCell>
+                                                            {managersOfProject.length > 0 ? (
+                                                                <div className="flex items-center">
+                                                                     {managersOfProject.map(manager => (
+                                                                        <TooltipProvider key={manager.id}>
+                                                                            <Tooltip>
+                                                                                <TooltipTrigger asChild>
+                                                                                    <Avatar className="-ml-2 h-8 w-8 border-2 border-background">
+                                                                                        <AvatarImage src={manager.avatar} alt={manager.name} />
+                                                                                        <AvatarFallback>{manager.name.charAt(0)}</AvatarFallback>
+                                                                                    </Avatar>
+                                                                                </TooltipTrigger>
+                                                                                <TooltipContent>
+                                                                                    <p>{manager.name}</p>
+                                                                                </TooltipContent>
+                                                                            </Tooltip>
+                                                                        </TooltipProvider>
+                                                                     ))}
                                                                 </div>
+                                                            ) : (
+                                                                <Badge variant="outline">Chưa có quản lý</Badge>
                                                             )}
-                                                             {project.userIds.length === 0 && (
-                                                                <Badge variant="outline">Chưa có thành viên</Badge>
-                                                             )}
-                                                        </div>
-                                                    </TableCell>
-                                                    <TableCell>
-                                                        <DropdownMenu>
-                                                            <DropdownMenuTrigger asChild>
-                                                                <Button variant="ghost" className="h-8 w-8 p-0">
-                                                                    <span className="sr-only">Mở menu</span>
-                                                                    <MoreHorizontal className="h-4 w-4" />
-                                                                </Button>
-                                                            </DropdownMenuTrigger>
-                                                            <DropdownMenuContent align="end">
-                                                                <DropdownMenuLabel>Hành động</DropdownMenuLabel>
-                                                                <DropdownMenuItem onClick={() => openEditForm(project)}>
-                                                                    <Edit className="mr-2 h-4 w-4" />
-                                                                    <span>Chỉnh sửa</span>
-                                                                </DropdownMenuItem>
-                                                                <DropdownMenuSeparator />
-                                                                <DropdownMenuItem
-                                                                    className="text-red-600 focus:text-red-600 focus:bg-red-50"
-                                                                    onSelect={() => setDeletingProject(project)}
-                                                                    disabled={loggedInUser.role !== 'admin'}
-                                                                >
-                                                                    <Trash2 className="mr-2 h-4 w-4" />
-                                                                    <span>Xóa</span>
-                                                                </DropdownMenuItem>
-                                                            </DropdownMenuContent>
-                                                        </DropdownMenu>
-                                                    </TableCell>
-                                                </TableRow>
-                                            ))
+                                                        </TableCell>
+                                                        <TableCell>
+                                                            <div className="flex items-center">
+                                                                {project.userIds.slice(0, 5).map(uid => usersMap[uid] ? (
+                                                                    <TooltipProvider key={uid}>
+                                                                        <Tooltip>
+                                                                            <TooltipTrigger asChild>
+                                                                                <Avatar className="-ml-2 h-8 w-8 border-2 border-background">
+                                                                                    <AvatarImage src={usersMap[uid].avatar} alt={usersMap[uid].name} />
+                                                                                    <AvatarFallback>{usersMap[uid].name.charAt(0)}</AvatarFallback>
+                                                                                </Avatar>
+                                                                            </TooltipTrigger>
+                                                                            <TooltipContent>
+                                                                                <p>{usersMap[uid].name}</p>
+                                                                            </TooltipContent>
+                                                                        </Tooltip>
+                                                                    </TooltipProvider>
+                                                                ) : null)}
+                                                                {project.userIds.length > 5 && (
+                                                                    <div className="-ml-2 flex h-8 w-8 items-center justify-center rounded-full border-2 border-background bg-muted text-xs font-bold text-muted-foreground">
+                                                                        +{project.userIds.length - 5}
+                                                                    </div>
+                                                                )}
+                                                                {project.userIds.length === 0 && (
+                                                                    <Badge variant="outline">Chưa có thành viên</Badge>
+                                                                )}
+                                                            </div>
+                                                        </TableCell>
+                                                        <TableCell>
+                                                            <DropdownMenu>
+                                                                <DropdownMenuTrigger asChild>
+                                                                    <Button variant="ghost" className="h-8 w-8 p-0">
+                                                                        <span className="sr-only">Mở menu</span>
+                                                                        <MoreHorizontal className="h-4 w-4" />
+                                                                    </Button>
+                                                                </DropdownMenuTrigger>
+                                                                <DropdownMenuContent align="end">
+                                                                    <DropdownMenuLabel>Hành động</DropdownMenuLabel>
+                                                                    <DropdownMenuItem onClick={() => openEditForm(project)}>
+                                                                        <Edit className="mr-2 h-4 w-4" />
+                                                                        <span>Chỉnh sửa</span>
+                                                                    </DropdownMenuItem>
+                                                                    <DropdownMenuSeparator />
+                                                                    <DropdownMenuItem
+                                                                        className="text-red-600 focus:text-red-600 focus:bg-red-50"
+                                                                        onSelect={() => setDeletingProject(project)}
+                                                                        disabled={loggedInUser.role !== 'admin'}
+                                                                    >
+                                                                        <Trash2 className="mr-2 h-4 w-4" />
+                                                                        <span>Xóa</span>
+                                                                    </DropdownMenuItem>
+                                                                </DropdownMenuContent>
+                                                            </DropdownMenu>
+                                                        </TableCell>
+                                                    </TableRow>
+                                                )
+                                            })
                                         ) : (
                                             <TableRow>
-                                                <TableCell colSpan={3} className="h-24 text-center">
+                                                <TableCell colSpan={4} className="h-24 text-center">
                                                     Không tìm thấy dự án nào.
                                                 </TableCell>
                                             </TableRow>
