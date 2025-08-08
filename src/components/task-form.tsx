@@ -33,7 +33,7 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { getSuggestedDueDate } from "@/app/actions";
-import { Plus, Sparkles, Loader2, User as UserIcon } from "lucide-react";
+import { Plus, Sparkles, Loader2 } from "lucide-react";
 import type { Task, User } from "@/lib/types";
 
 const formSchema = z.object({
@@ -48,9 +48,10 @@ type TaskFormValues = z.infer<typeof formSchema>;
 interface TaskFormProps {
   onAddTask: (task: Omit<Task, 'id' | 'completed'>) => void;
   users: User[];
+  groupId: string;
 }
 
-export function TaskForm({ onAddTask, users }: TaskFormProps) {
+export function TaskForm({ onAddTask, users, groupId }: TaskFormProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isSuggesting, setIsSuggesting] = useState(false);
   const { toast } = useToast();
@@ -97,7 +98,7 @@ export function TaskForm({ onAddTask, users }: TaskFormProps) {
   };
 
   const onSubmit = (data: TaskFormValues) => {
-    onAddTask({ ...data, priority: data.priority as "low" | "medium" | "high" });
+    onAddTask({ ...data, priority: data.priority as "low" | "medium" | "high", groupId });
     form.reset();
     setIsOpen(false);
     toast({
@@ -111,12 +112,12 @@ export function TaskForm({ onAddTask, users }: TaskFormProps) {
       <DialogTrigger asChild>
         <Button>
           <Plus className="mr-2 h-4 w-4" />
-          Add Task
+          Thêm công việc
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[480px]">
         <DialogHeader>
-          <DialogTitle>Create a New Task</DialogTitle>
+          <DialogTitle>Tạo công việc mới</DialogTitle>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
@@ -125,7 +126,7 @@ export function TaskForm({ onAddTask, users }: TaskFormProps) {
               name="text"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Task Description</FormLabel>
+                  <FormLabel>Mô tả công việc</FormLabel>
                   <FormControl>
                     <Textarea placeholder="e.g., Finalize the project report" {...field} />
                   </FormControl>
@@ -139,17 +140,17 @@ export function TaskForm({ onAddTask, users }: TaskFormProps) {
                 name="priority"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Priority</FormLabel>
+                    <FormLabel>Ưu tiên</FormLabel>
                     <Select onValueChange={field.onChange} defaultValue={field.value}>
                       <FormControl>
                         <SelectTrigger>
-                          <SelectValue placeholder="Select priority" />
+                          <SelectValue placeholder="Chọn mức độ ưu tiên" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="low">Low</SelectItem>
-                        <SelectItem value="medium">Medium</SelectItem>
-                        <SelectItem value="high">High</SelectItem>
+                        <SelectItem value="low">Thấp</SelectItem>
+                        <SelectItem value="medium">Vừa</SelectItem>
+                        <SelectItem value="high">Cao</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -161,7 +162,7 @@ export function TaskForm({ onAddTask, users }: TaskFormProps) {
                 name="dueDate"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Due Date</FormLabel>
+                    <FormLabel>Ngày hết hạn</FormLabel>
                     <div className="relative">
                       <FormControl>
                         <Input 
@@ -197,15 +198,15 @@ export function TaskForm({ onAddTask, users }: TaskFormProps) {
                 name="assigneeId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Assign To</FormLabel>
+                    <FormLabel>Giao cho</FormLabel>
                     <Select onValueChange={field.onChange} defaultValue={field.value ?? undefined}>
                       <FormControl>
                         <SelectTrigger>
-                           <SelectValue placeholder="Select a team member" />
+                           <SelectValue placeholder="Chọn một thành viên trong nhóm" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="null">Unassigned</SelectItem>
+                        <SelectItem value="null">Không giao</SelectItem>
                         {users.map((user) => (
                           <SelectItem key={user.id} value={user.id}>
                             <div className="flex items-center gap-2">
@@ -222,9 +223,9 @@ export function TaskForm({ onAddTask, users }: TaskFormProps) {
               />
             <DialogFooter>
               <DialogClose asChild>
-                <Button type="button" variant="secondary">Cancel</Button>
+                <Button type="button" variant="secondary">Hủy</Button>
               </DialogClose>
-              <Button type="submit" className="bg-accent hover:bg-accent/90">Add Task</Button>
+              <Button type="submit" className="bg-accent hover:bg-accent/90">Thêm công việc</Button>
             </DialogFooter>
           </form>
         </Form>

@@ -6,6 +6,12 @@ export interface User {
   avatar: string;
 }
 
+export interface Group {
+  id: string;
+  name: string;
+  userIds: string[];
+}
+
 export interface Task {
   id: string;
   text: string;
@@ -13,4 +19,5 @@ export interface Task {
   dueDate: string | null;
   completed: boolean;
   assigneeId?: string | null;
+  groupId: string;
 }
