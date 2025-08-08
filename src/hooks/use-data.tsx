@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect, createContext, useContext, ReactNode, useCallback } from 'react';
-import type { User, Group, Task } from '@/lib/types';
+import type { User, Group, Task, Comment } from '@/lib/types';
 import { initialUsers, initialGroups } from '@/lib/data';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -28,9 +28,10 @@ interface DataContextType {
     deleteUser: (userId: string) => void;
     
     // Task actions
-    addTask: (taskData: Omit<Task, 'id' | 'createdAt'>) => void;
-    editTask: (taskId: string, taskData: Partial<Omit<Task, 'id'| 'createdAt'>>) => void;
+    addTask: (taskData: Omit<Task, 'id' | 'createdAt' | 'comments'>) => void;
+    editTask: (taskId: string, taskData: Partial<Omit<Task, 'id'| 'createdAt' | 'comments'>>) => void;
     deleteTask: (taskId: string) => void;
+    addCommentToTask: (taskId: string, commentData: Omit<Comment, 'id' | 'createdAt'>) => void;
 }
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
@@ -166,18 +167,19 @@ export function DataProvider({ children }: { children: ReactNode }) {
     };
     
     // --- Task Actions ---
-    const addTask = (taskData: Omit<Task, 'id' | 'createdAt'>) => {
+    const addTask = (taskData: Omit<Task, 'id' | 'createdAt' | 'comments'>) => {
         const newTask: Task = { 
             ...taskData, 
             id: uuidv4(),
-            createdAt: new Date().toISOString()
+            createdAt: new Date().toISOString(),
+            comments: [],
         };
         const updatedTasks = [...tasks, newTask];
         setTasks(updatedTasks);
         localStorage.setItem(TASKS_STORAGE_KEY, JSON.stringify(updatedTasks));
     };
 
-    const editTask = (taskId: string, taskData: Partial<Omit<Task, 'id' | 'createdAt'>>) => {
+    const editTask = (taskId: string, taskData: Partial<Omit<Task, 'id' | 'createdAt' | 'comments'>>) => {
         const updatedTasks = tasks.map(t => t.id === taskId ? { ...t, ...taskData } : t);
         setTasks(updatedTasks);
         localStorage.setItem(TASKS_STORAGE_KEY, JSON.stringify(updatedTasks));
@@ -185,6 +187,27 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
     const deleteTask = (taskId: string) => {
         const updatedTasks = tasks.filter(t => t.id !== taskId);
+        setTasks(updatedTasks);
+        localStorage.setItem(TASKS_STORAGE_KEY, JSON.stringify(updatedTasks));
+    };
+    
+    const addCommentToTask = (taskId: string, commentData: Omit<Comment, 'id' | 'createdAt'>) => {
+        const newComment: Comment = {
+            ...commentData,
+            id: uuidv4(),
+            createdAt: new Date().toISOString(),
+        };
+
+        const updatedTasks = tasks.map(task => {
+            if (task.id === taskId) {
+                return {
+                    ...task,
+                    comments: [...task.comments, newComment]
+                };
+            }
+            return task;
+        });
+
         setTasks(updatedTasks);
         localStorage.setItem(TASKS_STORAGE_KEY, JSON.stringify(updatedTasks));
     };
@@ -203,7 +226,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
         deleteUser,
         addTask,
         editTask,
-        deleteTask
+        deleteTask,
+        addCommentToTask
     };
 
     return <DataContext.Provider value={value}>{children}</DataContext.Provider>;

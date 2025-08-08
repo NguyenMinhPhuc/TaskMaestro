@@ -50,7 +50,7 @@ interface TaskFormProps {
   users: User[];
   groupId: string;
   creatorId: string;
-  onTaskCreate: (task: Omit<Task, 'id' | 'createdAt'>) => void;
+  onTaskCreate: (task: Omit<Task, 'id' | 'createdAt' | 'comments'>) => void;
 }
 
 export function TaskForm({ users, groupId, creatorId, onTaskCreate }: TaskFormProps) {
@@ -103,7 +103,7 @@ export function TaskForm({ users, groupId, creatorId, onTaskCreate }: TaskFormPr
     try {
         const assignee = data.assigneeId === 'null' ? null : data.assigneeId;
 
-        const newTask: Omit<Task, 'id' | 'createdAt'> = { 
+        const newTask: Omit<Task, 'id' | 'createdAt' | 'comments'> = { 
             ...data, 
             assigneeId: assignee,
             priority: data.priority as "low" | "medium" | "high", 

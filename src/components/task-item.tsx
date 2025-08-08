@@ -4,10 +4,11 @@
 import type { Task, Priority, User, Status } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Trash2, Calendar, User as UserIcon, CheckCircle, CircleDashed, Loader } from "lucide-react";
+import { Trash2, Calendar, User as UserIcon, CheckCircle, CircleDashed, Loader, MessageSquare } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 
@@ -17,6 +18,7 @@ interface TaskItemProps {
   canDelete: boolean;
   onStatusChange: (status: Status) => void;
   onDelete: () => void;
+  children: React.ReactNode;
 }
 
 const priorityStyles: Record<Priority, string> = {
@@ -31,7 +33,7 @@ const statusConfig: Record<Status, { label: string; icon: React.ElementType; col
   completed: { label: "Completed", icon: CheckCircle, color: "text-green-500" },
 };
 
-export function TaskItem({ task, assignee, canDelete, onStatusChange, onDelete }: TaskItemProps) {
+export function TaskItem({ task, assignee, canDelete, onStatusChange, onDelete, children }: TaskItemProps) {
   const CurrentStatusIcon = statusConfig[task.status].icon;
 
   const handleUpdateStatus = (status: Status) => {
@@ -53,73 +55,92 @@ export function TaskItem({ task, assignee, canDelete, onStatusChange, onDelete }
 
 
   return (
-    <div className="flex items-center gap-4 p-4 rounded-lg bg-card hover:bg-secondary/50 transition-colors duration-200 group">
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" className={cn("h-6 w-6", statusConfig[task.status].color)}>
-            <CurrentStatusIcon className={cn("h-5 w-5", task.status === 'in-progress' && 'animate-spin')} />
-            <span className="sr-only">Change status</span>
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start">
-          {(Object.keys(statusConfig) as Status[]).map(status => {
-            const StatusIcon = statusConfig[status].icon;
-            return (
-              <DropdownMenuItem key={status} onSelect={() => handleUpdateStatus(status)}>
-                <StatusIcon className={cn("mr-2 h-4 w-4", statusConfig[status].color)} />
-                <span>{statusConfig[status].label}</span>
-              </DropdownMenuItem>
-            );
-          })}
-        </DropdownMenuContent>
-      </DropdownMenu>
-
-      <div className="flex-grow">
-        <p className={cn(
-          "font-medium transition-colors",
-          task.status === "completed" && "line-through text-muted-foreground"
-        )}>
-          {task.text}
-        </p>
-        {task.dueDate && (
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-1">
-            <Calendar className="h-3.5 w-3.5" />
-            <span>{new Date(task.dueDate).toLocaleDateString(undefined, { timeZone: 'UTC' })}</span>
-          </div>
-        )}
-      </div>
-      <div className="flex items-center gap-2">
-        <Badge variant="outline" className={cn("hidden sm:inline-flex capitalize", priorityStyles[task.priority])}>
-          {task.priority}
-        </Badge>
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Avatar className="h-8 w-8">
-                {assignee?.avatar && <AvatarImage src={assignee.avatar} alt={assignee.name} />}
-                <AvatarFallback>
-                  {assignee ? assignee.name.charAt(0).toUpperCase() : <UserIcon className="h-4 w-4 text-muted-foreground" />}
-                </AvatarFallback>
-              </Avatar>
-            </TooltipTrigger>
-            <TooltipContent>
-              <p>{assignee ? `Giao cho ${assignee.name}` : "Chưa giao"}</p>
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
-
-        {canDelete && (
-             <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
-                onClick={handleDelete}
-                aria-label={`Delete task "${task.text}"`}
-            >
-                <Trash2 className="h-4 w-4" />
+    <AccordionItem value={task.id} className="border-b-0">
+       <div className="flex items-center gap-4 p-4 rounded-lg bg-card hover:bg-secondary/50 transition-colors duration-200 group">
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" className={cn("h-6 w-6", statusConfig[task.status].color)}>
+                <CurrentStatusIcon className={cn("h-5 w-5", task.status === 'in-progress' && 'animate-spin')} />
+                <span className="sr-only">Change status</span>
             </Button>
-        )}
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+            {(Object.keys(statusConfig) as Status[]).map(status => {
+                const StatusIcon = statusConfig[status].icon;
+                return (
+                <DropdownMenuItem key={status} onSelect={() => handleUpdateStatus(status)}>
+                    <StatusIcon className={cn("mr-2 h-4 w-4", statusConfig[status].color)} />
+                    <span>{statusConfig[status].label}</span>
+                </DropdownMenuItem>
+                );
+            })}
+            </DropdownMenuContent>
+        </DropdownMenu>
+
+        <div className="flex-grow">
+            <p className={cn(
+            "font-medium transition-colors",
+            task.status === "completed" && "line-through text-muted-foreground"
+            )}>
+            {task.text}
+            </p>
+            {task.dueDate && (
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-1">
+                <Calendar className="h-3.5 w-3.5" />
+                <span>{new Date(task.dueDate).toLocaleDateString(undefined, { timeZone: 'UTC' })}</span>
+            </div>
+            )}
+        </div>
+        <div className="flex items-center gap-2">
+            
+            <AccordionTrigger asChild>
+                 <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:bg-accent/80 hover:text-accent-foreground rounded-full relative">
+                    <MessageSquare className="h-4 w-4" />
+                    {task.comments.length > 0 && (
+                        <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs">
+                           {task.comments.length}
+                        </span>
+                    )}
+                </Button>
+            </AccordionTrigger>
+
+            <Badge variant="outline" className={cn("hidden sm:inline-flex capitalize", priorityStyles[task.priority])}>
+            {task.priority}
+            </Badge>
+            <TooltipProvider>
+            <Tooltip>
+                <TooltipTrigger asChild>
+                <Avatar className="h-8 w-8">
+                    {assignee?.avatar && <AvatarImage src={assignee.avatar} alt={assignee.name} />}
+                    <AvatarFallback>
+                    {assignee ? assignee.name.charAt(0).toUpperCase() : <UserIcon className="h-4 w-4 text-muted-foreground" />}
+                    </AvatarFallback>
+                </Avatar>
+                </TooltipTrigger>
+                <TooltipContent>
+                <p>{assignee ? `Giao cho ${assignee.name}` : "Chưa giao"}</p>
+                </TooltipContent>
+            </Tooltip>
+            </TooltipProvider>
+
+            {canDelete && (
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
+                    onClick={handleDelete}
+                    aria-label={`Delete task "${task.text}"`}
+                >
+                    <Trash2 className="h-4 w-4" />
+                </Button>
+            )}
+        </div>
       </div>
-    </div>
+      <AccordionContent>
+          <div className="pl-16 pr-6 pb-4">
+            {children}
+          </div>
+      </AccordionContent>
+    </AccordionItem>
   );
 }

@@ -3,6 +3,15 @@ export type Priority = "high" | "medium" | "low";
 export type Status = "pending" | "in-progress" | "completed";
 export type Role = "admin" | "manager" | "member";
 
+export interface Comment {
+  id: string;
+  text: string;
+  createdAt: string; // ISO string
+  userId: string;
+  userName: string;
+  userAvatar: string;
+}
+
 export interface User {
   id: string; 
   email: string;
@@ -31,4 +40,5 @@ export interface Task {
   groupId: string;
   creatorId: string;
   createdAt: string; // ISO string
+  comments: Comment[];
 }

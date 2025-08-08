@@ -1,0 +1,109 @@
+
+"use client";
+
+import { useState } from 'react';
+import type { Comment, User } from '@/lib/types';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
+import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
+import { Button } from './ui/button';
+import { Form, FormControl, FormField, FormItem, FormMessage } from './ui/form';
+import { Input } from './ui/input';
+import { Send } from 'lucide-react';
+import { ScrollArea } from './ui/scroll-area';
+import { formatDistanceToNow } from 'date-fns';
+import { vi } from 'date-fns/locale';
+
+interface TaskCommentsProps {
+    taskId: string;
+    comments: Comment[];
+    loggedInUser: User;
+    onCommentSubmit: (text: string) => void;
+}
+
+const formSchema = z.object({
+    text: z.string().min(1, { message: 'Bình luận không được để trống.' }).max(500, { message: 'Bình luận quá dài.' }),
+});
+
+type CommentFormValues = z.infer<typeof formSchema>;
+
+export function TaskComments({ taskId, comments, loggedInUser, onCommentSubmit }: TaskCommentsProps) {
+
+    const form = useForm<CommentFormValues>({
+        resolver: zodResolver(formSchema),
+        defaultValues: { text: '' },
+    });
+
+    const onSubmit = (data: CommentFormValues) => {
+        onCommentSubmit(data.text);
+        form.reset();
+    };
+
+    return (
+        <div className="space-y-4 pt-2 border-t border-dashed">
+            <h4 className="text-sm font-semibold text-muted-foreground">Thảo luận</h4>
+            <ScrollArea className="h-48 pr-4">
+                 <div className="space-y-4">
+                    {comments.length > 0 ? (
+                        comments.map(comment => (
+                            <div key={comment.id} className="flex items-start gap-3">
+                                <Avatar className="h-8 w-8">
+                                    <AvatarImage src={comment.userAvatar} alt={comment.userName} />
+                                    <AvatarFallback>{comment.userName.charAt(0)}</AvatarFallback>
+                                </Avatar>
+                                <div className="flex-1 rounded-md bg-secondary/50 px-3 py-2">
+                                    <div className="flex items-center justify-between">
+                                        <p className="text-sm font-semibold">{comment.userName}</p>
+                                        <p className="text-xs text-muted-foreground">
+                                            {formatDistanceToNow(new Date(comment.createdAt), { addSuffix: true, locale: vi })}
+                                        </p>
+                                    </div>
+                                    <p className="text-sm text-foreground/80 whitespace-pre-wrap">{comment.text}</p>
+                                </div>
+                            </div>
+                        ))
+                    ) : (
+                        <p className="text-sm text-center text-muted-foreground py-4">Chưa có bình luận nào. Hãy bắt đầu cuộc thảo luận!</p>
+                    )}
+                 </div>
+            </ScrollArea>
+             <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="flex items-start gap-2">
+                    <Avatar className="h-9 w-9 mt-1">
+                        <AvatarImage src={loggedInUser.avatar} />
+                        <AvatarFallback>{loggedInUser.name.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                    <FormField
+                        control={form.control}
+                        name="text"
+                        render={({ field }) => (
+                            <FormItem className="flex-1">
+                                <FormControl>
+                                    <div className="relative">
+                                        <Input
+                                            {...field}
+                                            placeholder="Viết bình luận..."
+                                            autoComplete="off"
+                                            className="pr-12"
+                                        />
+                                        <Button
+                                            type="submit"
+                                            size="icon"
+                                            variant="ghost"
+                                            className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8"
+                                            disabled={form.formState.isSubmitting}
+                                        >
+                                            <Send className="h-4 w-4" />
+                                        </Button>
+                                    </div>
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                </form>
+            </Form>
+        </div>
+    );
+}
