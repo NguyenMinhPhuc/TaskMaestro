@@ -14,7 +14,6 @@ import { useToast } from '@/hooks/use-toast';
 import { LogIn } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import { useData } from '@/hooks/use-data';
-import { Skeleton } from '@/components/ui/skeleton';
 
 const formSchema = z.object({
   email: z.string().email("Email không hợp lệ."),
@@ -28,15 +27,15 @@ export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
   const { authLoading, signIn } = useAuth();
-  const { loggedInUser, dataLoading } = useData();
+  const { loggedInUser } = useData();
   const [isSigningIn, setIsSigningIn] = useState(false);
   
   useEffect(() => {
-    // Redirect if user is already logged in and all data is loaded
-    if (!authLoading && !dataLoading && loggedInUser) {
+    // If auth is NOT loading and we have a logged in user, redirect them away from login.
+    if (!authLoading && loggedInUser) {
       router.replace('/');
     }
-  }, [loggedInUser, authLoading, dataLoading, router]);
+  }, [loggedInUser, authLoading, router]);
 
 
   const form = useForm<LoginFormValues>({
@@ -55,7 +54,8 @@ export default function LoginPage() {
         title: "Đăng nhập thành công!",
         description: `Chào mừng trở lại.`,
       });
-      router.replace('/');
+      // Redirect immediately on successful sign-in
+      router.push('/');
     } catch (error: any) {
       toast({
         title: "Đăng nhập thất bại",
@@ -67,9 +67,7 @@ export default function LoginPage() {
     }
   };
   
-  // Show loading skeleton if either auth or initial data is loading,
-  // or if we have a logged-in user but are still waiting for data to load before redirecting.
-  if (authLoading || (loggedInUser && dataLoading)) {
+  if (authLoading) {
     return (
         <div className="min-h-screen bg-background flex items-center justify-center p-4">
              <div className="flex flex-col items-center gap-4">
@@ -83,10 +81,9 @@ export default function LoginPage() {
     );
   }
 
-  // If we've finished loading but have a logged in user, don't render the form.
-  // The useEffect will redirect shortly. This prevents a flash of the login form.
-  if (!authLoading && !dataLoading && loggedInUser) {
-    return null; 
+  // If we have a user, the useEffect will redirect. Don't render the form.
+  if (loggedInUser) {
+      return null;
   }
 
   return (

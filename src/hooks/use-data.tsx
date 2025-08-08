@@ -3,9 +3,8 @@
 
 import { useState, useEffect, createContext, useContext, ReactNode, useCallback } from 'react';
 import type { User, Project, Task, Comment } from '@/lib/types';
-import { initialUsers, initialProjects } from '@/lib/data';
 import { v4 as uuidv4 } from 'uuid';
-import { db, auth } from '@/lib/firebase';
+import { db } from '@/lib/firebase';
 import { useAuth } from './use-auth';
 import { 
     collection, 
@@ -23,9 +22,7 @@ import {
     where,
     Timestamp,
     getDoc,
-    collectionGroup,
 } from 'firebase/firestore';
-import { createUserWithEmailAndPassword } from 'firebase/auth';
 
 interface DataContextType {
     loggedInUser: User | null;
@@ -33,7 +30,6 @@ interface DataContextType {
     projects: Project[];
     tasks: Task[];
     dataLoading: boolean;
-    refreshData: () => void;
     
     // User actions
     addUser: (userData: Omit<User, 'id'>) => Promise<void>;
@@ -65,10 +61,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
     // This effect handles the entire data loading and user hydration flow.
     useEffect(() => {
-        // If auth state is still being determined, we are loading.
+        // We are loading as long as auth is loading.
+        setDataLoading(true);
+
         if (authLoading) {
-            setDataLoading(true);
-            return;
+            return; // Wait for auth to resolve
         }
 
         // If auth is resolved and there's no user, we're done loading.
@@ -82,8 +79,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
         }
         
         // If we have a user, start loading Firestore data.
-        setDataLoading(true);
-
         const usersQuery = collection(db, "users");
         const projectsQuery = collection(db, "projects");
 
@@ -91,23 +86,28 @@ export function DataProvider({ children }: { children: ReactNode }) {
             const usersData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
             setUsers(usersData);
             
-            // Find the full user object from Firestore that matches the auth user's UID.
             const currentUser = usersData.find(u => u.id === firebaseUser.uid);
             setLoggedInUser(currentUser || null);
 
-            // Once we have users, we can consider the main data loaded.
-            setDataLoading(false);
+            // Once we have users AND projects, we can consider the main data loaded.
+             if (projects.length > 0 || snapshot.metadata.fromCache === false) {
+               setDataLoading(false);
+             }
         }, (error) => {
             console.error("Error fetching users:", error);
             setLoggedInUser(null);
-            setDataLoading(false); // Stop loading even if there's an error.
+            setDataLoading(false); 
         });
 
         const unsubscribeProjects = onSnapshot(projectsQuery, (snapshot) => {
             const projectsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Project));
             setProjects(projectsData);
+            // In many cases, project data might be the last thing to load.
+            // We set loading to false here to ensure the app proceeds even if collections are empty.
+            setDataLoading(false);
         }, (error) => {
             console.error("Error fetching projects:", error);
+            setDataLoading(false);
         });
 
         // Cleanup function
@@ -118,32 +118,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
     }, [firebaseUser, authLoading]);
 
-
-    const refreshData = useCallback(async () => {
-        if (!firebaseUser) return;
-        setDataLoading(true);
-
-        const usersQuery = collection(db, "users");
-        const projectsQuery = collection(db, "projects");
-
-        try {
-            const userDocs = await getDocs(usersQuery);
-            const projectDocs = await getDocs(projectsQuery);
-
-            const usersData = userDocs.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
-            const projectsData = projectDocs.docs.map(doc => ({ id: doc.id, ...doc.data() } as Project));
-            
-            setUsers(usersData);
-            setProjects(projectsData);
-            
-            const currentUser = usersData.find(u => u.id === firebaseUser.uid);
-            setLoggedInUser(currentUser || null);
-        } catch (error) {
-            console.error("Error refreshing data:", error);
-        } finally {
-            setDataLoading(false);
-        }
-    }, [firebaseUser]);
 
     const listenToTasks = useCallback((projectId: string) => {
         const tasksQuery = query(collection(db, "tasks"), where("projectId", "==", projectId));
@@ -176,47 +150,37 @@ export function DataProvider({ children }: { children: ReactNode }) {
         if (users.some(u => u.email === userData.email)) {
             throw new Error("Người dùng với email này đã tồn tại.");
         }
+        
+        // Note: Password cannot be passed to this function as it is not part of the User type.
+        // User creation with password should be handled by a dedicated auth function.
+        // This function is for creating the Firestore user document.
+        const { password, ...userDataForFirestore } = userData as any;
 
-        const password = 'password' in userData ? userData.password : 'password';
-        if (!password) {
-             throw new Error("Mật khẩu là bắt buộc khi tạo người dùng mới.");
+        const finalUserData = {
+            ...userDataForFirestore,
+            managedProjectIds: userData.role === 'manager' ? userData.managedProjectIds : [],
+        };
+        
+        // This assumes the user has already been created in Firebase Auth
+        // and the UID is available. This function is not secure for production
+        // without a backend to handle auth creation and document creation together.
+        const userId = 'password' in userData ? undefined : (await getDoc(doc(db,"users", (userData as any).uid))).id;
+        if(!userId) throw new Error("Could not create user document without a valid UID.");
+
+
+        const batch = writeBatch(db);
+        const userDocRef = doc(db, "users", userId);
+        batch.set(userDocRef, finalUserData);
+
+        if (userData.projectIds) {
+            userData.projectIds.forEach(projectId => {
+                const projectDocRef = doc(db, "projects", projectId);
+                batch.update(projectDocRef, { userIds: arrayUnion(userId) });
+            });
         }
 
-        try {
-            const userCredential = await createUserWithEmailAndPassword(auth, userData.email, password);
-            const firebaseUid = userCredential.user.uid;
-
-            const { password: _, ...userDataForFirestore } = userData;
-            
-            const finalUserData = {
-                ...userDataForFirestore,
-                id: firebaseUid,
-                managedProjectIds: userData.role === 'manager' ? userData.managedProjectIds : [],
-            };
-
-            const batch = writeBatch(db);
-            const userDocRef = doc(db, "users", firebaseUid);
-            batch.set(userDocRef, finalUserData);
-
-            if (userData.projectIds) {
-                userData.projectIds.forEach(projectId => {
-                    const projectDocRef = doc(db, "projects", projectId);
-                    batch.update(projectDocRef, { userIds: arrayUnion(firebaseUid) });
-                });
-            }
-
-            await batch.commit();
-            console.log(`User ${userData.email} created successfully with UID: ${firebaseUid}`);
-
-        } catch (error: any) {
-            console.error("Error creating user:", error);
-            if (error.code === 'auth/email-already-in-use') {
-                throw new Error('Email này đã được sử dụng. Vui lòng chọn một email khác.');
-            } else if (error.code === 'auth/weak-password') {
-                 throw new Error('Mật khẩu quá yếu. Vui lòng chọn mật khẩu khác an toàn hơn.');
-            }
-            throw new Error('Không thể tạo người dùng. Vui lòng thử lại.');
-        }
+        await batch.commit();
+        console.log(`User document for ${userData.email} created successfully with UID: ${userId}`);
     };
 
     const editUser = async (userId: string, userData: Partial<Omit<User, 'id'>>) => {
@@ -231,7 +195,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
         
         batch.update(userDocRef, userData);
         
-        // Handle project membership changes
         if (userData.projectIds) {
             const originalProjectIds = new Set(originalUser.projectIds || []);
             const newProjectIds = new Set(userData.projectIds || []);
@@ -250,7 +213,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
             });
         }
         
-        // Handle managed project changes
         const allKnownProjects = await getDocs(collection(db, "projects"));
         const originalManagedIds = new Set(originalUser.managedProjectIds || []);
         const newManagedIds = new Set(userData.role === 'manager' ? (userData.managedProjectIds || []) : []);
@@ -262,7 +224,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
             const isManager = newManagedIds.has(projectId);
 
             if (wasManager && !isManager) {
-                batch.update(projectRef, { managerIds: arrayRemove(userId) }); // Assuming 'managerIds' field
+                batch.update(projectRef, { managerIds: arrayRemove(userId) }); 
             }
             if (!wasManager && isManager) {
                 batch.update(projectRef, { managerIds: arrayUnion(userId) });
@@ -280,14 +242,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
         const userRef = doc(db, "users", userId);
         batch.delete(userRef);
 
-        // Remove user from all projects they are a member of
         const projectsQuery = query(collection(db, "projects"), where("userIds", "array-contains", userId));
         const projectSnapshots = await getDocs(projectsQuery);
         projectSnapshots.forEach(projectDoc => {
             batch.update(projectDoc.ref, { userIds: arrayRemove(userId) });
         });
         
-        // Unassign all tasks assigned to the user
         const tasksToUpdate = query(collection(db, "tasks"), where("assigneeId", "==", userId));
         const taskSnapshot = await getDocs(tasksToUpdate);
         taskSnapshot.forEach(taskDoc => {
@@ -306,13 +266,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
         const newProjectRef = doc(collection(db, "projects"));
         batch.set(newProjectRef, { ...projectData, id: newProjectRef.id });
 
-        // Add users to the project's userIds array
         projectData.userIds.forEach(userId => {
             const userRef = doc(db, "users", userId);
             batch.update(userRef, { projectIds: arrayUnion(newProjectRef.id) });
         });
 
-        // Add the project to each manager's managedProjectIds array
         managerIds.forEach(managerId => {
             const managerRef = doc(db, "users", managerId);
             batch.update(managerRef, { managedProjectIds: arrayUnion(newProjectRef.id) });
@@ -330,10 +288,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
         if (!originalProjectDoc.exists()) throw new Error("Project not found.");
         const originalProject = originalProjectDoc.data() as Project;
 
-        // Update the project name and userIds list
         batch.update(projectRef, { name: projectData.name, userIds: projectData.userIds });
         
-        // Sync project membership on user documents
         const originalUserIds = new Set(originalProject.userIds);
         const newUserIds = new Set(projectData.userIds);
         const allUserIdsInvolved = new Set([...originalUserIds, ...newUserIds]);
@@ -349,7 +305,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
             }
         });
 
-        // Sync manager status on manager user documents
         const allManagers = users.filter(u => u.role === 'manager');
         const originalManagerIds = new Set(
             allManagers.filter(m => m.managedProjectIds?.includes(projectId)).map(m => m.id)
@@ -379,27 +334,23 @@ export function DataProvider({ children }: { children: ReactNode }) {
         if (!projectDoc.exists()) throw new Error("Project not found.");
         const project = projectDoc.data() as Project;
 
-        // Check for tasks before proceeding
         const tasksQuery = query(collection(db, "tasks"), where("projectId", "==", projectId));
         const tasksSnapshot = await getDocs(tasksQuery);
         if(!tasksSnapshot.empty){
             throw new Error("Không thể xóa dự án vì vẫn còn công việc. Vui lòng xóa hết công việc trước.");
         }
 
-        // Remove project from user documents
         project.userIds.forEach(userId => {
             const userRef = doc(db, "users", userId);
             batch.update(userRef, { projectIds: arrayRemove(projectId) });
         });
 
-        // Remove project from manager documents
         const managers = users.filter(u => u.role === 'manager' && u.managedProjectIds?.includes(projectId));
         managers.forEach(manager => {
             const managerRef = doc(db, "users", manager.id);
             batch.update(managerRef, { managedProjectIds: arrayRemove(projectId) });
         });
         
-        // Delete the project itself
         batch.delete(projectRef);
 
         await batch.commit();
@@ -421,7 +372,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         const dataToUpdate: { [key: string]: any } = { ...taskData };
         if (taskData.dueDate) {
             dataToUpdate.dueDate = Timestamp.fromDate(new Date(taskData.dueDate));
-        } else if (taskData.hasOwnProperty('dueDate')) { // handle setting due date to null
+        } else if (taskData.hasOwnProperty('dueDate')) { 
             dataToUpdate.dueDate = null;
         }
         await updateDoc(taskDocRef, dataToUpdate);
@@ -451,7 +402,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
         projects, 
         tasks,
         dataLoading,
-        refreshData,
         addUser,
         editUser,
         deleteUser,

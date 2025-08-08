@@ -58,6 +58,9 @@ export default function Home() {
         } else if (userProjects.length > 0) {
             setActiveProjectId(userProjects[0].id);
         }
+    } else if (userProjects.length === 0) {
+        // If there are no projects, ensure activeProjectId is null
+        setActiveProjectId(null);
     }
   }, [userProjects, activeProjectId, loggedInUser?.id]);
 
@@ -105,7 +108,7 @@ export default function Home() {
 
   
   // Show a skeleton while data is loading or we don't have a user yet.
-  if (dataLoading || authLoading) {
+  if (dataLoading || authLoading || !loggedInUser) {
     return (
       <div className="min-h-screen bg-background p-4 sm:p-6 md:p-8 flex items-center justify-center">
          <div className="flex flex-col items-center gap-4">
@@ -118,8 +121,6 @@ export default function Home() {
       </div>
     );
   }
-
-  if (!loggedInUser) return null; // Should be redirected by useEffect, but as a safeguard.
 
   return (
     <main className="min-h-screen bg-background p-4 sm:p-6 md:p-8 font-sans">
@@ -212,7 +213,15 @@ export default function Home() {
                  <div className="flex flex-col items-center justify-center gap-4 text-center text-muted-foreground py-16">
                     <FolderKanban className="h-12 w-12" />
                     <h3 className="text-lg font-semibold">Không có dự án nào được hiển thị</h3>
-                    <p className="text-sm">Bạn có thể không phải là thành viên của dự án nào, hoặc cần chọn một dự án để xem.</p>
+                    <p className="text-sm">Bạn chưa phải là thành viên của dự án nào, hoặc chưa có dự án nào được tạo.</p>
+                     {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
+                         <Link href="/admin/projects" passHref>
+                            <Button>
+                                <FolderKanban className="mr-2" />
+                                Bắt đầu bằng cách tạo dự án mới
+                            </Button>
+                        </Link>
+                    )}
                 </div>
             )}
           </CardContent>
