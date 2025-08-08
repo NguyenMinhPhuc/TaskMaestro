@@ -68,7 +68,7 @@ export function ProjectForm({
         });
       }
     }
-  }, [project, managers, form, isOpen]);
+  }, [project, managers, allUsers, form, isOpen]);
 
   const handleFormSubmit = (data: ProjectFormValues) => {
     onProjectUpdate(isNewProject, { name: data.name, userIds: data.userIds || [] }, data.managerIds || [], project?.id);
@@ -98,79 +98,95 @@ export function ProjectForm({
                 <Separator />
 
                 {/* Assign Managers */}
-                <FormField control={form.control} name="managerIds" render={() => (
-                  <FormItem>
-                    <FormLabel>Chỉ định Quản lý</FormLabel>
-                    <p className="text-xs text-muted-foreground">Chọn một hoặc nhiều người dùng có vai trò 'Quản lý' để quản lý dự án này.</p>
-                    <div className="rounded-md border p-4 max-h-40 overflow-y-auto">
-                      {managers.length > 0 ? managers.map((manager) => (
-                        <FormField key={manager.id} control={form.control} name="managerIds" render={({ field }) => (
-                          <FormItem className="flex flex-row items-center space-x-3 space-y-0 p-2 rounded-md hover:bg-secondary">
-                            <FormControl>
-                              <Checkbox
-                                checked={field.value?.includes(manager.id)}
-                                onCheckedChange={(checked) =>
-                                  checked
-                                    ? field.onChange([...(field.value || []), manager.id])
-                                    : field.onChange(field.value?.filter((value) => value !== manager.id))
-                                }
-                              />
-                            </FormControl>
-                            <FormLabel className="font-normal flex-1 cursor-pointer">
-                                <div className="flex items-center gap-2">
-                                    <Avatar className="h-6 w-6">
-                                        <AvatarImage src={manager.avatar} alt={manager.name} />
-                                        <AvatarFallback>{manager.name.charAt(0)}</AvatarFallback>
-                                    </Avatar>
-                                    <span>{manager.name}</span>
-                                </div>
-                            </FormLabel>
-                          </FormItem>
-                        )} />
-                      )) : <p className="text-sm text-muted-foreground text-center">Không có người dùng nào có vai trò 'Quản lý'.</p>}
-                    </div>
-                    <FormMessage />
-                  </FormItem>
-                )} />
+                <FormField
+                  control={form.control}
+                  name="managerIds"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Chỉ định Quản lý</FormLabel>
+                      <p className="text-xs text-muted-foreground">Chọn một hoặc nhiều người dùng có vai trò 'Quản lý' để quản lý dự án này.</p>
+                      <div className="rounded-md border p-4 max-h-40 overflow-y-auto">
+                        {managers.length > 0 ? (
+                          managers.map((manager) => (
+                            <FormItem key={manager.id} className="flex flex-row items-center space-x-3 space-y-0 p-2 rounded-md hover:bg-secondary">
+                              <FormControl>
+                                <Checkbox
+                                  checked={field.value?.includes(manager.id)}
+                                  onCheckedChange={(checked) => {
+                                    return checked
+                                      ? field.onChange([...(field.value || []), manager.id])
+                                      : field.onChange(
+                                          field.value?.filter(
+                                            (value) => value !== manager.id
+                                          )
+                                        );
+                                  }}
+                                />
+                              </FormControl>
+                              <FormLabel className="font-normal flex-1 cursor-pointer">
+                                  <div className="flex items-center gap-2">
+                                      <Avatar className="h-6 w-6">
+                                          <AvatarImage src={manager.avatar} alt={manager.name} />
+                                          <AvatarFallback>{manager.name.charAt(0)}</AvatarFallback>
+                                      </Avatar>
+                                      <span>{manager.name}</span>
+                                  </div>
+                              </FormLabel>
+                            </FormItem>
+                          ))
+                        ) : (
+                          <p className="text-sm text-muted-foreground text-center">Không có người dùng nào có vai trò 'Quản lý'.</p>
+                        )}
+                      </div>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
                 
                 <Separator />
 
                 {/* Assign Members */}
-                <FormField control={form.control} name="userIds" render={() => (
-                  <FormItem>
-                    <FormLabel>Thành viên</FormLabel>
-                     <p className="text-xs text-muted-foreground">Chọn thành viên sẽ làm việc trong dự án này.</p>
-                    <div className="rounded-md border p-4 max-h-40 overflow-y-auto">
-                      {allUsers.map((user) => (
-                        <FormField key={user.id} control={form.control} name="userIds" render={({ field }) => (
-                          <FormItem className="flex flex-row items-center space-x-3 space-y-0 p-2 rounded-md hover:bg-secondary">
-                            <FormControl>
-                              <Checkbox
-                                checked={field.value?.includes(user.id)}
-                                onCheckedChange={(checked) =>
-                                  checked
-                                    ? field.onChange([...(field.value || []), user.id])
-                                    : field.onChange(field.value?.filter((value) => value !== user.id))
-                                }
-                              />
-                            </FormControl>
-                            <FormLabel className="font-normal flex-1 cursor-pointer">
-                                <div className="flex items-center gap-2">
-                                    <Avatar className="h-6 w-6">
-                                        <AvatarImage src={user.avatar} alt={user.name} />
-                                        <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
-                                    </Avatar>
-                                    <span>{user.name}</span>
-                                    <span className="text-xs text-muted-foreground capitalize">({user.role})</span>
-                                </div>
-                            </FormLabel>
-                          </FormItem>
-                        )} />
-                      ))}
-                    </div>
-                    <FormMessage />
-                  </FormItem>
-                )} />
+                <FormField
+                  control={form.control}
+                  name="userIds"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Thành viên</FormLabel>
+                      <p className="text-xs text-muted-foreground">Chọn thành viên sẽ làm việc trong dự án này.</p>
+                      <div className="rounded-md border p-4 max-h-40 overflow-y-auto">
+                        {allUsers.map((user) => (
+                           <FormItem key={user.id} className="flex flex-row items-center space-x-3 space-y-0 p-2 rounded-md hover:bg-secondary">
+                              <FormControl>
+                                <Checkbox
+                                  checked={field.value?.includes(user.id)}
+                                  onCheckedChange={(checked) => {
+                                    return checked
+                                      ? field.onChange([...(field.value || []), user.id])
+                                      : field.onChange(
+                                          field.value?.filter(
+                                            (value) => value !== user.id
+                                          )
+                                        );
+                                  }}
+                                />
+                              </FormControl>
+                              <FormLabel className="font-normal flex-1 cursor-pointer">
+                                  <div className="flex items-center gap-2">
+                                      <Avatar className="h-6 w-6">
+                                          <AvatarImage src={user.avatar} alt={user.name} />
+                                          <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
+                                      </Avatar>
+                                      <span>{user.name}</span>
+                                      <span className="text-xs text-muted-foreground capitalize">({user.role})</span>
+                                  </div>
+                              </FormLabel>
+                            </FormItem>
+                        ))}
+                      </div>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
               </div>
             </ScrollArea>
             <DialogFooter className="pt-4 pr-4">
