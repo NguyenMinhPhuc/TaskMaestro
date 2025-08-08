@@ -1,8 +1,7 @@
 
 "use client";
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -13,8 +12,6 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { LogIn } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
-import { useData } from '@/hooks/use-data';
-import { Skeleton } from '@/components/ui/skeleton';
 
 const formSchema = z.object({
   email: z.string().email("Email không hợp lệ."),
@@ -23,22 +20,10 @@ const formSchema = z.object({
 
 type LoginFormValues = z.infer<typeof formSchema>;
 
-
 export default function LoginPage() {
-  const router = useRouter();
   const { toast } = useToast();
   const { signIn } = useAuth();
-  const { loggedInUser, dataLoading } = useData();
   const [isSigningIn, setIsSigningIn] = useState(false);
-  
-  // This effect will redirect the user away from the login page if they are already logged in.
-  // It only runs AFTER the data has finished loading.
-  useEffect(() => {
-    if (!dataLoading && loggedInUser) {
-      router.replace('/');
-    }
-  }, [loggedInUser, dataLoading, router]);
-
 
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(formSchema),
@@ -56,7 +41,8 @@ export default function LoginPage() {
         title: "Đăng nhập thành công!",
         description: `Chào mừng trở lại.`,
       });
-      // The useEffect above will handle the redirect once loggedInUser is updated.
+      // The GateKeeper component will handle redirecting to the main app
+      // automatically once the `loggedInUser` state is updated.
     } catch (error: any) {
       toast({
         title: "Đăng nhập thất bại",
@@ -67,19 +53,7 @@ export default function LoginPage() {
         setIsSigningIn(false);
     }
   };
-
-  // While data is loading, or if the user is already logged in and we are about to redirect,
-  // show a skeleton to prevent seeing the login form.
-  if (dataLoading || loggedInUser) {
-       return (
-            <main className="min-h-screen bg-background flex items-center justify-center p-4">
-                 <div className="w-full max-w-sm space-y-6">
-                    <Skeleton className="h-96 w-full" />
-                </div>
-            </main>
-       );
-  }
-
+  
   return (
     <main className="min-h-screen bg-background flex items-center justify-center p-4">
       <div className="w-full max-w-sm space-y-6">

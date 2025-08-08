@@ -2,17 +2,17 @@
 "use client";
 
 import { useData } from "@/hooks/use-data";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect } from "react";
 import LoginPage from "./login/page";
 
-// This component handles the logic of what to show based on the user's auth state.
+// This component is the single source of truth for what to display to the user.
+// It ensures that we only show the main app content AFTER auth is resolved and
+// the necessary data is loaded.
 export function GateKeeper({ children }: { children: React.ReactNode }) {
     const { loggedInUser, dataLoading } = useData();
-    const router = useRouter();
-    const pathname = usePathname();
 
     if (dataLoading) {
+        // Show a loading screen while auth state is being determined and initial data is being fetched.
+        // This is the central loading state for the entire app.
         return (
             <div className="min-h-screen bg-background flex items-center justify-center p-4">
                 <div className="flex flex-col items-center gap-4">
@@ -27,12 +27,12 @@ export function GateKeeper({ children }: { children: React.ReactNode }) {
     }
     
     if (!loggedInUser) {
-        // Show LoginPage if the user is not logged in, regardless of the path.
-        // The LoginPage component itself will handle redirecting if the user logs in.
+        // If loading is finished and there's no logged-in user, render the LoginPage.
+        // The LoginPage component itself handles the sign-in logic.
         return <LoginPage />;
     }
     
     // If we are here, it means dataLoading is false and loggedInUser exists.
-    // So we can safely show the children.
+    // So we can safely show the children (the actual page content, e.g., Home).
     return <>{children}</>;
 }

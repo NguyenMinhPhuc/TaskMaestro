@@ -15,10 +15,11 @@ import { BarChart2, FolderKanban, LogOut, UserCog } from 'lucide-react';
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { useAuth } from "@/hooks/use-auth";
 import { useData } from "@/hooks/use-data";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function Home() {
-  const { signOut, authLoading } = useAuth();
-  const { loggedInUser, tasks, users, projects, dataLoading, addTask, editTask, deleteTask, listenToTasks, addCommentToTask } = useData();
+  const { signOut } = useAuth();
+  const { loggedInUser, tasks, users, projects, addTask, editTask, deleteTask, listenToTasks, addCommentToTask } = useData();
   const router = useRouter();
   
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
@@ -28,14 +29,8 @@ export default function Home() {
     status: "all",
   });
   
-  // This is the single source of truth for redirecting to login.
-  // It will only run after the data state has been determined.
-  useEffect(() => {
-    if (!dataLoading && !authLoading && !loggedInUser) {
-      router.replace('/login');
-    }
-  }, [loggedInUser, dataLoading, authLoading, router]);
-
+  // Note: The GateKeeper component now handles the main loading state and auth redirection.
+  // This page can assume that if it's rendered, the user is logged in and basic data is loaded.
 
   const userProjects = useMemo(() => {
     if (!loggedInUser) return [];
@@ -75,7 +70,7 @@ export default function Home() {
 
   const handleLogout = async () => {
     await signOut();
-    router.replace('/login');
+    // GateKeeper will automatically show the LoginPage after state updates.
   };
   
   const allUsersMap = useMemo(() => {
@@ -106,19 +101,12 @@ export default function Home() {
     });
   }, [tasks, filters, activeProjectId, loggedInUser]);
 
-  
-  // Show a skeleton while data is loading or we don't have a user yet.
-  if (dataLoading || authLoading || !loggedInUser) {
+  // This should not happen if GateKeeper works correctly, but as a fallback.
+  if (!loggedInUser) {
     return (
-      <div className="min-h-screen bg-background p-4 sm:p-6 md:p-8 flex items-center justify-center">
-         <div className="flex flex-col items-center gap-4">
-            <svg className="animate-spin h-8 w-8 text-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-            </svg>
-            <p className="text-muted-foreground">Đang tải dữ liệu...</p>
+        <div className="min-h-screen bg-background p-4 sm:p-6 md:p-8 flex items-center justify-center">
+            <Skeleton className="h-96 w-full max-w-4xl" />
         </div>
-      </div>
     );
   }
 
