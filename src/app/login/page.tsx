@@ -24,23 +24,32 @@ const formSchema = z.object({
 type LoginFormValues = z.infer<typeof formSchema>;
 
 const DemoAccounts = ({ onSelect, onSeed, isSeeding }: { onSelect: (email: string) => void, onSeed: () => void, isSeeding: boolean }) => {
-    const { demoUsers } = useData();
+    const { users } = useData();
+    
+    const hasDemoUsers = users.some(u => u.email.endsWith('@example.com'));
+
     return (
         <Alert>
             <Users className="h-4 w-4" />
             <AlertTitle>Tài khoản Demo</AlertTitle>
             <AlertDescription>
-                <p className="mb-2">Mật khẩu cho tất cả tài khoản là: <strong>password</strong></p>
-                <ul className="list-disc pl-5 space-y-1">
-                    {demoUsers.map(user => (
-                        <li key={user.username}>
-                        <button onClick={() => onSelect(user.email)} className="underline hover:text-primary">
-                            {user.email}
-                        </button>
-                        <span className="text-muted-foreground ml-2 capitalize">({user.role})</span>
-                        </li>
-                    ))}
-                </ul>
+                {hasDemoUsers ? (
+                     <>
+                        <p className="mb-2">Mật khẩu cho tất cả tài khoản là: <strong>password</strong></p>
+                        <ul className="list-disc pl-5 space-y-1">
+                            {users.filter(u => u.email.endsWith('@example.com')).map(user => (
+                                <li key={user.username}>
+                                <button onClick={() => onSelect(user.email)} className="underline hover:text-primary">
+                                    {user.email}
+                                </button>
+                                <span className="text-muted-foreground ml-2 capitalize">({user.role})</span>
+                                </li>
+                            ))}
+                        </ul>
+                    </>
+                ) : (
+                    <p className="text-sm text-muted-foreground">Không tìm thấy dữ liệu mẫu.</p>
+                )}
                 <Button onClick={onSeed} size="sm" variant="link" className="mt-2 p-0 h-auto" disabled={isSeeding}>
                     {isSeeding ? 'Đang tạo dữ liệu...' : 'Không thấy tài khoản? Nhấn vào đây để tạo dữ liệu mẫu.'}
                 </Button>
@@ -105,7 +114,7 @@ export default function LoginPage() {
         title: "Đăng nhập thành công!",
         description: `Chào mừng trở lại. Đang chuyển hướng...`,
       });
-      router.push('/');
+      // The useEffect hook will handle the redirection
     } catch (error: any) {
       toast({
         title: "Đăng nhập thất bại",
