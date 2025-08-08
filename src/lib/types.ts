@@ -11,6 +11,7 @@ export interface User {
   password?: string; // In a real app, this should be a hash
   role: Role;
   managedGroupIds?: string[]; // For managers
+  groupIds: string[]; // For all users to know which groups they belong to
 }
 
 export interface Group {

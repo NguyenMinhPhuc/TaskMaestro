@@ -12,19 +12,19 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { BarChart2, Users, LogOut } from 'lucide-react';
+import { BarChart2, Users, LogOut, UserCog } from 'lucide-react';
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 
 const initialUsers: User[] = [
     // Super Admin
-    { id: "user-1", username: "admin", name: "Quản trị viên", avatar: "https://placehold.co/32x32.png", password: "password", role: "admin" },
+    { id: "user-1", username: "admin", name: "Quản trị viên", avatar: "https://placehold.co/32x32.png", password: "password", role: "admin", groupIds: [] },
     // Group Managers
-    { id: "user-2", username: "manager1", name: "Quản lý Marketing", avatar: "https://placehold.co/32x32.png", password: "password", role: "manager", managedGroupIds: ['group-1'] },
-    { id: "user-3", username: "manager2", name: "Quản lý Kỹ thuật", avatar: "https://placehold.co/32x32.png", password: "password", role: "manager", managedGroupIds: ['group-2'] },
+    { id: "user-2", username: "manager1", name: "Quản lý Marketing", avatar: "https://placehold.co/32x32.png", password: "password", role: "manager", managedGroupIds: ['group-1'], groupIds: ['group-1'] },
+    { id: "user-3", username: "manager2", name: "Quản lý Kỹ thuật", avatar: "https://placehold.co/32x32.png", password: "password", role: "manager", managedGroupIds: ['group-2'], groupIds: ['group-2'] },
     // Members
-    { id: "user-4", username: "member1", name: "Thành viên 1", avatar: "https://placehold.co/32x32.png", password: "password", role: "member" },
-    { id: "user-5", username: "member2", name: "Thành viên 2", avatar: "https://placehold.co/32x32.png", password: "password", role: "member" },
-    { id: "user-6", username: "member3", name: "Thành viên 3", avatar: "https://placehold.co/32x32.png", password: "password", role: "member" },
+    { id: "user-4", username: "member1", name: "Thành viên 1", avatar: "https://placehold.co/32x32.png", password: "password", role: "member", groupIds: ['group-1'] },
+    { id: "user-5", username: "member2", name: "Thành viên 2", avatar: "https://placehold.co/32x32.png", password: "password", role: "member", groupIds: ['group-2', 'group-3'] },
+    { id: "user-6", username: "member3", name: "Thành viên 3", avatar: "https://placehold.co/32x32.png", password: "password", role: "member", groupIds: ['group-2'] },
 ];
 
 const initialGroups: Group[] = [
@@ -51,58 +51,60 @@ export default function Home() {
     // This effect runs only on the client
     setIsMounted(true);
 
-    if (!localStorage.getItem("users")) {
-        localStorage.setItem("users", JSON.stringify(initialUsers));
-    }
-    if (!localStorage.getItem("groups")) {
-        localStorage.setItem("groups", JSON.stringify(initialGroups));
-    }
-    
-    try {
-      const loggedInUserId = localStorage.getItem("loggedInUserId");
-      if (!loggedInUserId) {
+    if (typeof window !== 'undefined') {
+        if (!localStorage.getItem("users")) {
+            localStorage.setItem("users", JSON.stringify(initialUsers));
+        }
+        if (!localStorage.getItem("groups")) {
+            localStorage.setItem("groups", JSON.stringify(initialGroups));
+        }
+        
+        try {
+        const loggedInUserId = localStorage.getItem("loggedInUserId");
+        if (!loggedInUserId) {
+            router.push('/login');
+            return;
+        }
+
+        const storedUsers = localStorage.getItem("users");
+        const currentUsers = storedUsers ? JSON.parse(storedUsers) : [];
+        setUsers(currentUsers);
+
+        const user = currentUsers.find((u: User) => u.id === loggedInUserId);
+        setLoggedInUser(user || null);
+        if (!user) {
+            router.push('/login');
+            return;
+        }
+
+        const storedTasks = localStorage.getItem("tasks");
+        if (storedTasks) setTasks(JSON.parse(storedTasks));
+
+        const storedGroups = localStorage.getItem("groups");
+        const allGroups = storedGroups ? JSON.parse(storedGroups) : [];
+
+        // Determine visible groups based on role
+        let userGroups: Group[] = [];
+        if(user.role === 'admin') {
+            userGroups = allGroups;
+        } else if (user.role === 'manager') {
+            userGroups = allGroups.filter((g: Group) => user.managedGroupIds?.includes(g.id));
+        } else { // member
+            userGroups = allGroups.filter((g: Group) => user.groupIds?.includes(g.id));
+        }
+        setGroups(userGroups);
+        
+        const storedActiveGroupId = localStorage.getItem(`activeGroupId_${loggedInUserId}`);
+        if (storedActiveGroupId && userGroups.some((g: Group) => g.id === storedActiveGroupId)) {
+            setActiveGroupId(storedActiveGroupId);
+        } else if (userGroups.length > 0) {
+            setActiveGroupId(userGroups[0].id);
+        }
+
+        } catch (error) {
+        console.error("Failed to access localStorage", error);
         router.push('/login');
-        return;
-      }
-
-      const storedUsers = localStorage.getItem("users");
-      const currentUsers = storedUsers ? JSON.parse(storedUsers) : [];
-      setUsers(currentUsers);
-
-      const user = currentUsers.find((u: User) => u.id === loggedInUserId);
-      setLoggedInUser(user || null);
-      if (!user) {
-         router.push('/login');
-         return;
-      }
-
-      const storedTasks = localStorage.getItem("tasks");
-      if (storedTasks) setTasks(JSON.parse(storedTasks));
-
-      const storedGroups = localStorage.getItem("groups");
-      const allGroups = storedGroups ? JSON.parse(storedGroups) : [];
-
-      // Determine visible groups based on role
-      let userGroups: Group[] = [];
-      if(user.role === 'admin') {
-          userGroups = allGroups;
-      } else if (user.role === 'manager') {
-          userGroups = allGroups.filter((g: Group) => user.managedGroupIds?.includes(g.id));
-      } else { // member
-          userGroups = allGroups.filter((g: Group) => g.userIds.includes(loggedInUserId));
-      }
-      setGroups(userGroups);
-      
-      const storedActiveGroupId = localStorage.getItem(`activeGroupId_${loggedInUserId}`);
-      if (storedActiveGroupId && userGroups.some((g: Group) => g.id === storedActiveGroupId)) {
-        setActiveGroupId(storedActiveGroupId);
-      } else if (userGroups.length > 0) {
-        setActiveGroupId(userGroups[0].id);
-      }
-
-    } catch (error) {
-      console.error("Failed to access localStorage", error);
-      router.push('/login');
+        }
     }
   }, [router]);
 
@@ -144,19 +146,15 @@ export default function Home() {
   }, [groups, activeGroupId]);
 
   const usersInActiveGroup = useMemo(() => {
-    if (!activeGroup || !isMounted) return [];
+    if (!activeGroup || !isMounted || typeof window === 'undefined') return [];
     
-    // For admin and manager, show all users in the selected group for assignment
-    if(loggedInUser?.role === 'admin' || loggedInUser?.role === 'manager') {
-       const allSystemUsers = JSON.parse(localStorage.getItem("users") || "[]");
-       return allSystemUsers.filter((u: User) => activeGroup.userIds.includes(u.id));
-    }
-    // For members, they can't assign tasks, so this list can be smaller.
-    return users.filter(u => activeGroup.userIds.includes(u.id));
-  }, [users, activeGroup, loggedInUser, isMounted]);
+    const allSystemUsers = JSON.parse(localStorage.getItem("users") || "[]");
+    return allSystemUsers.filter((u: User) => activeGroup.userIds.includes(u.id));
+
+  }, [activeGroup, isMounted]);
 
   const usersById = useMemo(() => {
-    if (!isMounted) return {};
+    if (!isMounted || typeof window === 'undefined') return {};
     const allSystemUsers = JSON.parse(localStorage.getItem("users") || "[]");
     return allSystemUsers.reduce((acc: Record<string, User>, user: User) => {
       acc[user.id] = user;
@@ -212,6 +210,14 @@ export default function Home() {
                     </div>
                 </div>
                 <div className="flex items-center gap-2">
+                    {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
+                       <Link href="/admin/users" passHref>
+                            <Button variant="outline">
+                                <UserCog className="mr-2" />
+                                Quản lý người dùng
+                            </Button>
+                        </Link>
+                    )}
                     {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
                        <Link href="/dashboard" passHref>
                             <Button variant="outline">

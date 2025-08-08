@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { Home, Users } from 'lucide-react';
+import { Home, Users, UserCog } from 'lucide-react';
 import { TaskStats } from '@/components/task-stats';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -140,7 +140,13 @@ export default function DashboardPage() {
     return (
         <main className="min-h-screen bg-background p-4 sm:p-6 md:p-8 font-sans">
             <div className="mx-auto max-w-4xl">
-                 <div className="flex justify-end mb-4">
+                 <div className="flex justify-end gap-2 mb-4">
+                    <Link href="/admin/users" passHref>
+                        <Button variant="outline">
+                            <UserCog className="mr-2" />
+                            Quản lý người dùng
+                        </Button>
+                    </Link>
                     <Link href="/" passHref>
                         <Button variant="outline">
                             <Home className="mr-2" />
