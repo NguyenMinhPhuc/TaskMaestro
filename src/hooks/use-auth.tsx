@@ -29,12 +29,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []); 
 
   const signIn = async (email: string, password: string) => {
-    setAuthLoading(true);
+    // Let the onAuthStateChanged listener handle the loading state changes
     try {
         await signInWithEmailAndPassword(auth, email, password);
-        // onAuthStateChanged will handle setting the user and loading state
+        // onAuthStateChanged will handle setting the user
     } catch(error: any) {
-         setAuthLoading(false); // Make sure loading is false on error
          if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
             throw new Error("Tên đăng nhập hoặc mật khẩu không đúng.");
         }

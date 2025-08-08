@@ -25,9 +25,22 @@ const formSchema = z.object({
 type LoginFormValues = z.infer<typeof formSchema>;
 
 const DemoAccounts = ({ onSelect, onSeed, isSeeding }: { onSelect: (email: string) => void, onSeed: () => void, isSeeding: boolean }) => {
-    const { demoUsers: users } = useData(); // Use demoUsers from data hook
+    const { demoUsers: users, dataLoading } = useData();
     
     const hasDemoUsers = users.some(u => u.email.endsWith('@example.com'));
+
+    if (dataLoading && !hasDemoUsers) {
+        return (
+            <Alert>
+                <Users className="h-4 w-4" />
+                <AlertTitle>Đang tải tài khoản Demo...</AlertTitle>
+                <AlertDescription>
+                    <Skeleton className="h-4 w-32 mt-2" />
+                    <Skeleton className="h-4 w-48 mt-2" />
+                </AlertDescription>
+            </Alert>
+        );
+    }
 
     return (
         <Alert>
@@ -62,17 +75,17 @@ const DemoAccounts = ({ onSelect, onSeed, isSeeding }: { onSelect: (email: strin
 export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { signIn, authLoading } = useAuth();
+  const { signIn } = useAuth();
   const { loggedInUser, seedData, dataLoading } = useData();
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [isSeeding, setIsSeeding] = useState(false);
 
   useEffect(() => {
-    // If the user is already logged in, redirect them away from the login page.
-    if (loggedInUser) {
+    // If the user is logged in (and data is not loading), redirect them away from the login page.
+    if (!dataLoading && loggedInUser) {
       router.replace('/');
     }
-  }, [loggedInUser, router]);
+  }, [loggedInUser, dataLoading, router]);
 
 
   const form = useForm<LoginFormValues>({
@@ -115,7 +128,7 @@ export default function LoginPage() {
         title: "Đăng nhập thành công!",
         description: `Chào mừng trở lại.`,
       });
-      // Redirection is now handled by the useEffect hook watching for loggedInUser change.
+      // The useEffect hook will handle redirection once loggedInUser is updated.
     } catch (error: any) {
       toast({
         title: "Đăng nhập thất bại",
@@ -127,10 +140,16 @@ export default function LoginPage() {
     }
   };
   
-  // Do not render anything until the auth state is resolved and we know if we should redirect or not.
-  // This prevents flashing the login page for already logged-in users.
-  if (authLoading || loggedInUser) {
-    return null;
+  // Do not render the form if we are still loading data or if the user is already logged in,
+  // as the useEffect will handle the redirect. This prevents a flash of the login page.
+  if (dataLoading || loggedInUser) {
+    return (
+        <div className="min-h-screen bg-background flex items-center justify-center p-4">
+            <div className="w-full max-w-sm space-y-6">
+                <Skeleton className="h-96 w-full" />
+            </div>
+        </div>
+    );
   }
   
   return (
@@ -174,7 +193,7 @@ export default function LoginPage() {
                         />
                     </CardContent>
                     <CardFooter>
-                    <Button type="submit" className="w-full" disabled={isSigningIn || dataLoading || isSeeding}>
+                    <Button type="submit" className="w-full" disabled={isSigningIn || isSeeding}>
                         {isSigningIn ? "Đang đăng nhập..." : "Đăng nhập"}
                     </Button>
                     </CardFooter>
@@ -182,7 +201,7 @@ export default function LoginPage() {
             </Form>
         </Card>
 
-        <DemoAccounts onSelect={handleSelectUser} onSeed={handleSeedData} isSeeding={dataLoading || isSeeding} />
+        <DemoAccounts onSelect={handleSelectUser} onSeed={handleSeedData} isSeeding={isSeeding} />
       </div>
     </main>
   );

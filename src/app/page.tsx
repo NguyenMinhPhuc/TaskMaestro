@@ -18,7 +18,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useData } from "@/hooks/use-data";
 
 export default function Home() {
-  const { signOut, authLoading } = useAuth();
+  const { signOut } = useAuth();
   const { loggedInUser, tasks, users, projects, dataLoading, addTask, editTask, deleteTask, listenToTasks, addCommentToTask } = useData();
   const router = useRouter();
   
@@ -30,12 +30,12 @@ export default function Home() {
   });
   
   // This is the single source of truth for redirecting to login.
-  // It will only run after the auth state has been determined.
+  // It will only run after the data state has been determined.
   useEffect(() => {
-    if (!authLoading && !loggedInUser) {
+    if (!dataLoading && !loggedInUser) {
       router.push('/login');
     }
-  }, [loggedInUser, authLoading, router]);
+  }, [loggedInUser, dataLoading, router]);
 
 
   const userProjects = useMemo(() => {
@@ -104,12 +104,12 @@ export default function Home() {
   }, [tasks, filters, activeProjectId, loggedInUser]);
 
   
-  // Show a skeleton while auth is loading or data is loading, and we don't have a user yet.
-  if (authLoading || dataLoading || !loggedInUser) {
+  // Show a skeleton while data is loading or we don't have a user yet.
+  if (dataLoading || !loggedInUser) {
     return (
       <div className="min-h-screen bg-background p-4 sm:p-6 md:p-8 flex items-center justify-center">
         <div className="mx-auto max-w-4xl w-full">
-          <Skeleton className="h-48 w-full" />
+          <Skeleton className="h-[500px] w-full" />
         </div>
       </div>
     );
