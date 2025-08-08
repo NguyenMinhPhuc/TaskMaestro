@@ -36,18 +36,6 @@ const userFormSchema = z.object({
       message: "Quản lý phải được giao ít nhất một dự án để quản lý.",
       path: ["managedProjectIds"],
     }
-  ).refine(
-      (data) => {
-         const isNewUser = !('id' in data); // Heuristic to check if it is a new user
-          if(isNewUser && (!data.password || data.password.length < 6)){
-              return false;
-          }
-          return true;
-      },
-      {
-          message: "Mật khẩu là bắt buộc và phải có ít nhất 6 ký tự.",
-          path: ["password"],
-      }
   );
 
 type UserFormValues = z.infer<typeof userFormSchema>;
@@ -73,8 +61,21 @@ export function UserForm({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isNewUser = user === null;
 
+  const formSchemaWithPassword = userFormSchema.refine(
+    (data) => {
+        if(isNewUser && (!data.password || data.password.length < 6)){
+            return false;
+        }
+        return true;
+    },
+    {
+        message: "Mật khẩu là bắt buộc và phải có ít nhất 6 ký tự.",
+        path: ["password"],
+    }
+  );
+
   const form = useForm<UserFormValues>({
-    resolver: zodResolver(userFormSchema),
+    resolver: zodResolver(formSchemaWithPassword),
     defaultValues: {
       name: '',
       email: '',
@@ -132,7 +133,6 @@ export function UserForm({
         // We don't want to send the password on edit
         delete finalUserData.password;
         onUserUpdate(false, finalUserData, user?.id);
-        onOpenChange(false);
     }
     setIsSubmitting(false);
   };
