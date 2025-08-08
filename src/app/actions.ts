@@ -38,7 +38,7 @@ export async function signInWithEmail(email: string, password: string): Promise<
         return { success: false, error: 'Tên đăng nhập hoặc mật khẩu không đúng.' };
     }
     console.error("SignIn Error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: 'Đã xảy ra lỗi không mong muốn khi đăng nhập.' };
   }
 }
 
