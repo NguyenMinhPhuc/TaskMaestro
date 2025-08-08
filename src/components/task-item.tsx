@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import type { Task, Priority, User, Status, Project } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Trash2, Calendar, User as UserIcon, CheckCircle, CircleDashed, Loader, MessageSquare, Edit, PlayCircle, ShieldCheck, Sparkles, ShieldAlert } from "lucide-react";
+import { Trash2, Calendar, User as UserIcon, CheckCircle, CircleDashed, Loader, MessageSquare, Edit, PlayCircle, ShieldCheck, Sparkles, ShieldAlert, Mail } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -49,6 +49,8 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
   const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);
 
   const canModify = loggedInUser.role === 'admin' || loggedInUser.role === 'manager';
+  const isAssignee = task.assigneeIds.includes(loggedInUser.id);
+  const canGenerateReport = canModify || isAssignee;
   const isLockedForMember = task.isConfirmed && loggedInUser.role === 'member';
 
   useEffect(() => {
@@ -293,9 +295,8 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
            </div>
 
             <div className="flex items-center opacity-0 group-hover:opacity-100 transition-opacity">
-                {canModify && (
-                    <>
-                     <TooltipProvider>
+                {canGenerateReport && (
+                    <TooltipProvider>
                         <Tooltip>
                             <TooltipTrigger asChild>
                                 <Button
@@ -316,6 +317,8 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                             </TooltipContent>
                         </Tooltip>
                     </TooltipProvider>
+                )}
+                {canModify && (
                     <TooltipProvider>
                         <Tooltip>
                             <TooltipTrigger asChild>
@@ -336,7 +339,6 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                             </TooltipContent>
                         </Tooltip>
                     </TooltipProvider>
-                    </>
                 )}
                  <TooltipProvider>
                     <Tooltip>
