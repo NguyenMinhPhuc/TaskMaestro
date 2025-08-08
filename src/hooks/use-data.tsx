@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect, createContext, useContext, ReactNode, useCallback } from 'react';
-import type { User, Project, Task, Comment } from '@/lib/types';
+import type { User, Project, Task, Comment, Role } from '@/lib/types';
 import { v4 as uuidv4 } from 'uuid';
 import { db } from '@/lib/firebase';
 import { useAuth } from './use-auth';
@@ -52,13 +52,28 @@ interface DataContextType {
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
 
+const createUserInFirestore = async (firebaseUser: import('firebase/auth').User): Promise<User> => {
+    const newUserRef = doc(db, 'users', firebaseUser.uid);
+    // Defaults for a new user created on-the-fly
+    const newUser: User = {
+        id: firebaseUser.uid,
+        email: firebaseUser.email || 'no-email@example.com',
+        name: firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'New User',
+        username: firebaseUser.email?.split('@')[0] || 'newuser',
+        role: 'member', // Default to member
+        projectIds: [],
+        avatar: firebaseUser.photoURL || `https://placehold.co/32x32.png`,
+    };
+    await setDoc(newUserRef, newUser);
+    return newUser;
+};
+
 export function DataProvider({ children }: { children: ReactNode }) {
     const { firebaseUser, authLoading } = useAuth();
     const [loggedInUser, setLoggedInUser] = useState<User | null>(null);
     const [users, setUsers] = useState<User[]>([]);
     const [projects, setProjects] = useState<Project[]>([]);
     const [tasks, setTasks] = useState<Task[]>([]);
-    // dataLoading is true if auth is loading OR if we are fetching Firestore data.
     const [dataLoading, setDataLoading] = useState(true);
 
     const fetchData = useCallback(async (currentFirebaseUser) => {
@@ -74,6 +89,21 @@ export function DataProvider({ children }: { children: ReactNode }) {
         setDataLoading(true);
 
         try {
+            // Step 1: Try to fetch the user document
+            const userDocRef = doc(db, 'users', currentFirebaseUser.uid);
+            let userDoc = await getDoc(userDocRef);
+            let currentUser: User;
+
+            // Step 2: If user document doesn't exist, create it
+            if (!userDoc.exists()) {
+                console.log(`User document for ${currentFirebaseUser.uid} not found. Creating...`);
+                currentUser = await createUserInFirestore(currentFirebaseUser);
+            } else {
+                currentUser = { id: userDoc.id, ...userDoc.data() } as User;
+            }
+            setLoggedInUser(currentUser);
+
+            // Step 3: Fetch all users and projects
             const usersQuery = collection(db, "users");
             const projectsQuery = collection(db, "projects");
 
@@ -85,14 +115,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
             const usersData = usersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
             setUsers(usersData);
             
-            const currentUser = usersData.find(u => u.id === currentFirebaseUser.uid) || null;
-            setLoggedInUser(currentUser);
-            
             const projectsData = projectsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Project));
             setProjects(projectsData);
         } catch (error) {
             console.error("Error fetching initial data:", error);
-            // Clear data on error to avoid inconsistent states
             setLoggedInUser(null);
             setUsers([]);
             setProjects([]);
@@ -111,15 +137,15 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
     // This sets up the real-time listeners AFTER the initial data load
     useEffect(() => {
-        if (!firebaseUser) {
+        if (!firebaseUser || !loggedInUser) {
             return;
         }
 
         const usersUnsub = onSnapshot(collection(db, "users"), (snapshot) => {
             const usersData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
             setUsers(usersData);
-            const currentUser = usersData.find(u => u.id === firebaseUser.uid) || null;
-            setLoggedInUser(currentUser);
+            const updatedCurrentUser = usersData.find(u => u.id === firebaseUser.uid) || null;
+            setLoggedInUser(updatedCurrentUser);
         });
 
         const projectsUnsub = onSnapshot(collection(db, "projects"), (snapshot) => {
@@ -131,7 +157,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
             usersUnsub();
             projectsUnsub();
         };
-    }, [firebaseUser]);
+    }, [firebaseUser, loggedInUser]);
 
 
     const listenToTasks = useCallback((projectId: string) => {
@@ -165,9 +191,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
         if (users.some(u => u.email === userData.email)) {
             throw new Error("Người dùng với email này đã tồn tại.");
         }
-        const { password, ...userDataForFirestore } = userData as any;
-        const newUserDocRef = doc(db, 'users', uuidv4());
-        await setDoc(newUserDocRef, { ...userDataForFirestore, id: newUserDocRef.id });
+        // A user document should only be created on first login,
+        // or here via an admin action. We assume the auth user already exists.
+        const userWithId = { ...userData, id: uuidv4() }; // This is problematic if not linked to auth UID
+        const newUserDocRef = doc(db, 'users', userWithId.id); // Should use a known UID
+        await setDoc(newUserDocRef, userWithId);
     };
 
     const editUser = async (userId: string, userData: Partial<Omit<User, 'id'>>) => {

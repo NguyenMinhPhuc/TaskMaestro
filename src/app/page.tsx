@@ -14,6 +14,7 @@ import { BarChart2, FolderKanban, LogOut, UserCog, PlusCircle } from 'lucide-rea
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { useAuth } from "@/hooks/use-auth";
 import { useData } from "@/hooks/use-data";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function Home() {
   const { signOut } = useAuth();
@@ -93,6 +94,18 @@ export default function Home() {
 
   // RootLayout handles the main loading and auth guarding.
   // We can assume if this component renders, loggedInUser exists.
+  if (dataLoading) {
+      return (
+        <main className="min-h-screen bg-background p-4 sm:p-6 md:p-8 font-sans">
+            <div className="mx-auto max-w-4xl space-y-4">
+                <Skeleton className="h-24 w-full" />
+                <Skeleton className="h-12 w-full" />
+                <Skeleton className="h-64 w-full" />
+            </div>
+        </main>
+      );
+  }
+
   if (!loggedInUser) {
       // This should technically not be reached if RootLayout is working correctly,
       // but it's a good fallback.

@@ -15,26 +15,14 @@ import type { User, Project, Role } from '@/lib/types';
 import { ScrollArea } from './ui/scroll-area';
 
 // Schemas
-const newUserSchema = z.object({
+const userFormSchema = z.object({
   name: z.string().min(1, "Tên không được để trống."),
   email: z.string().email("Email không hợp lệ."),
   role: z.enum(["admin", "manager", "member"]),
-  projectIds: z.array(z.string()).min(1, "Phải chọn ít nhất một dự án."),
+  projectIds: z.array(z.string()).optional(),
   managedProjectIds: z.array(z.string()).optional(),
   avatar: z.string().url().optional(),
-});
-
-const existingUserSchema = z.object({
-  name: z.string().min(1, "Tên không được để trống."),
-  email: z.string().email("Email không hợp lệ."),
-  role: z.enum(["admin", "manager", "member"]),
-  projectIds: z.array(z.string()).min(1, "Phải chọn ít nhất một dự án."),
-  managedProjectIds: z.array(z.string()).optional(),
-  avatar: z.string().url().optional(),
-});
-
-const formSchema = (isNew: boolean) =>
-  (isNew ? newUserSchema : existingUserSchema).refine(
+}).refine(
     (data) => {
       if (data.role === 'manager' && (!data.managedProjectIds || data.managedProjectIds.length === 0)) {
         return false;
@@ -47,9 +35,7 @@ const formSchema = (isNew: boolean) =>
     }
   );
 
-type UserFormValuesNew = z.infer<typeof newUserSchema>;
-type UserFormValuesExisting = z.infer<typeof existingUserSchema>;
-type UserFormValues = UserFormValuesNew | UserFormValuesExisting;
+type UserFormValues = z.infer<typeof userFormSchema>;
 
 interface UserFormProps {
   isOpen: boolean;
@@ -70,17 +56,15 @@ export function UserForm({
 }: UserFormProps) {
   const isNewUser = user === null;
 
-  const schema = formSchema(isNewUser);
-
   const form = useForm<UserFormValues>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(userFormSchema),
     defaultValues: {
       name: '',
       email: '',
       role: 'member',
       projectIds: [],
       managedProjectIds: [],
-    } as any,
+    },
   });
 
   useEffect(() => {
@@ -92,7 +76,7 @@ export function UserForm({
           role: user.role,
           projectIds: user.projectIds || [],
           managedProjectIds: user.managedProjectIds || [],
-        } as any);
+        });
       } else {
         form.reset({
           name: '',
@@ -100,16 +84,16 @@ export function UserForm({
           role: 'member',
           projectIds: [],
           managedProjectIds: [],
-        } as any);
+        });
       }
     }
   }, [user, form, isOpen]);
 
   const handleFormSubmit = (data: UserFormValues) => {
-    // Password is now handled by Firebase Auth and not stored in the document.
     const finalUserData: Omit<User, 'id'> = {
-      ...(data as any),
+      ...data,
       username: data.email.split('@')[0],
+      projectIds: data.projectIds || [],
       managedProjectIds: data.role === 'manager' ? data.managedProjectIds : [],
       avatar: user?.avatar || `https://placehold.co/32x32.png`,
     };
@@ -144,13 +128,12 @@ export function UserForm({
                   </FormItem>
                 )} />
                 {isNewUser && (
-                  <FormField control={form.control} name="password" render={({ field }: any) => (
-                    <FormItem>
+                  <FormItem>
                       <FormLabel>Mật khẩu</FormLabel>
-                      <FormControl><Input type="password" {...field} /></FormControl>
+                      <FormControl><Input type="password" placeholder="Để trống nếu không muốn thay đổi" /></FormControl>
                       <FormMessage />
-                    </FormItem>
-                  )} />
+                      <p className="text-xs text-muted-foreground pt-1">Mật khẩu được quản lý qua Firebase Authentication. Người dùng mới sẽ cần tạo tài khoản ở đó.</p>
+                  </FormItem>
                 )}
                 <FormField control={form.control} name="role" render={({ field }) => (
                   <FormItem>
