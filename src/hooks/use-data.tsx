@@ -378,7 +378,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         const newComment: Comment = {
             ...commentData,
             id: uuidv4(),
-            createdAt: Timestamp.now().toISOString(),
+            createdAt: new Date().toISOString(),
             likes: [],
         };
         await updateDoc(taskDocRef, {
