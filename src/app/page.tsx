@@ -292,6 +292,7 @@ export default function Home() {
                   onCommentSubmit={addCommentToTask}
                   onCommentLikeToggle={toggleCommentLike}
                   onTaskConfirm={(taskId) => editTask(taskId, { isConfirmed: true })}
+                  onTaskUnconfirm={(taskId) => editTask(taskId, { isConfirmed: false })}
                   loggedInUser={loggedInUser}
                 />
               </div>

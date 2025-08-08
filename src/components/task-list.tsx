@@ -16,11 +16,12 @@ interface TaskListProps {
   onTaskDelete: (taskId: string) => void;
   onTaskEdit: (task: Task) => void;
   onTaskConfirm: (taskId: string) => void;
+  onTaskUnconfirm: (taskId: string) => void;
   onCommentSubmit: (taskId: string, commentData: Omit<Comment, 'id' | 'createdAt' | 'likes'>) => Promise<void>;
   onCommentLikeToggle: (taskId: string, commentId: string) => Promise<void>;
 }
 
-export function TaskList({ tasks, users, loggedInUser, onTaskStatusChange, onTaskDelete, onTaskEdit, onTaskConfirm, onCommentSubmit, onCommentLikeToggle }: TaskListProps) {
+export function TaskList({ tasks, users, loggedInUser, onTaskStatusChange, onTaskDelete, onTaskEdit, onTaskConfirm, onTaskUnconfirm, onCommentSubmit, onCommentLikeToggle }: TaskListProps) {
   if (!loggedInUser) return null;
 
   if (tasks.length === 0) {
@@ -47,6 +48,7 @@ export function TaskList({ tasks, users, loggedInUser, onTaskStatusChange, onTas
                 onDelete={() => onTaskDelete(task.id)}
                 onEdit={() => onTaskEdit(task)}
                 onConfirm={() => onTaskConfirm(task.id)}
+                onUnconfirm={() => onTaskUnconfirm(task.id)}
             >
                 <TaskComments
                     taskId={task.id}

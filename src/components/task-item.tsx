@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import type { Task, Priority, User, Status } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Trash2, Calendar, User as UserIcon, CheckCircle, CircleDashed, Loader, MessageSquare, Edit, PlayCircle, ShieldCheck, Mail } from "lucide-react";
+import { Trash2, Calendar, User as UserIcon, CheckCircle, CircleDashed, Loader, MessageSquare, Edit, PlayCircle, ShieldCheck, Mail, ShieldAlert } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -23,6 +23,7 @@ interface TaskItemProps {
   onDelete: () => void;
   onEdit: () => void;
   onConfirm: () => void;
+  onUnconfirm: () => void;
   children: React.ReactNode;
 }
 
@@ -38,7 +39,7 @@ const statusConfig: Record<Status, { label: string; icon: React.ElementType; col
   completed: { label: "Completed", icon: CheckCircle, color: "text-green-500" },
 };
 
-export function TaskItem({ task, assignees, loggedInUser, onStatusChange, onDelete, onEdit, onConfirm, children }: TaskItemProps) {
+export function TaskItem({ task, assignees, loggedInUser, onStatusChange, onDelete, onEdit, onConfirm, onUnconfirm, children }: TaskItemProps) {
   const CurrentStatusIcon = statusConfig[task.status].icon;
   const comments = task.comments || [];
   
@@ -121,6 +122,17 @@ export function TaskItem({ task, assignees, loggedInUser, onStatusChange, onDele
         setIsSendingReport(false);
     }
   };
+
+  const handleUnconfirm = () => {
+    if (!canModify) return;
+    try {
+        onUnconfirm();
+        toast({ title: "Thành công", description: "Đã gỡ bỏ xác nhận công việc." });
+    } catch(e) {
+        toast({ title: "Lỗi", description: "Không thể gỡ bỏ xác nhận.", variant: "destructive" });
+    }
+  };
+
 
   return (
     <AccordionItem value={task.id} className="border-b-0" disabled={isLockedForMember}>
@@ -280,16 +292,21 @@ export function TaskItem({ task, assignees, loggedInUser, onStatusChange, onDele
                                 <Button
                                     variant="ghost"
                                     size="icon"
-                                    className="h-8 w-8 text-muted-foreground hover:bg-green-500/10 hover:text-green-600"
-                                    onClick={handleConfirmAndReport}
+                                    className={cn(
+                                        "h-8 w-8 text-muted-foreground",
+                                        task.isConfirmed ? "hover:bg-yellow-500/10 hover:text-yellow-600" : "hover:bg-green-500/10 hover:text-green-600"
+                                    )}
+                                    onClick={task.isConfirmed ? handleUnconfirm : handleConfirmAndReport}
                                     disabled={isSendingReport}
-                                    aria-label="Chốt và gửi báo cáo"
                                 >
-                                    {isSendingReport ? <Loader className="h-4 w-4 animate-spin"/> : task.isConfirmed ? <Mail className="h-4 w-4" /> : <ShieldCheck className="h-4 w-4" />}
+                                    {isSendingReport 
+                                        ? <Loader className="h-4 w-4 animate-spin"/> 
+                                        : task.isConfirmed ? <ShieldAlert className="h-4 w-4" /> : <ShieldCheck className="h-4 w-4" />
+                                    }
                                 </Button>
                             </TooltipTrigger>
                             <TooltipContent>
-                                {task.isConfirmed ? <p>Gửi lại báo cáo</p> : <p>Chốt công việc và gửi báo cáo</p>}
+                                {task.isConfirmed ? <p>Gỡ bỏ xác nhận</p> : <p>Chốt công việc và gửi báo cáo</p>}
                             </TooltipContent>
                         </Tooltip>
                     </TooltipProvider>
