@@ -66,12 +66,17 @@ export default function LoginPage() {
   const { seedData, loading: dataLoading } = useData();
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [isSeeding, setIsSeeding] = useState(false);
+  const [isLoadingClient, setIsLoadingClient] = useState(true);
 
   useEffect(() => {
-    if (!authLoading && user) {
+    setIsLoadingClient(authLoading);
+  }, [authLoading]);
+
+  useEffect(() => {
+    if (!isLoadingClient && user) {
       router.push('/');
     }
-  }, [user, authLoading, router]);
+  }, [user, isLoadingClient, router]);
 
 
   const form = useForm<LoginFormValues>({
@@ -126,7 +131,7 @@ export default function LoginPage() {
     }
   };
   
-  if (authLoading) {
+  if (isLoadingClient) {
     return (
         <div className="min-h-screen flex items-center justify-center bg-background">
             <div className="w-full max-w-sm space-y-6">
