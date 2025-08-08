@@ -4,7 +4,7 @@
 import { useState, useEffect, createContext, useContext, ReactNode } from 'react';
 import { auth, db } from '@/lib/firebase';
 import { User as FirebaseAuthUser, onIdTokenChanged, signInWithEmailAndPassword } from 'firebase/auth';
-import { doc, getDoc, onSnapshot } from 'firebase/firestore';
+import { doc, getDoc, onSnapshot, setDoc } from 'firebase/firestore';
 import type { User as AppUser } from '@/lib/types';
 
 interface AuthContextType {
@@ -26,24 +26,43 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const unsubscribe = onIdTokenChanged(auth, async (user) => {
       setFirebaseUser(user);
       if (user) {
-        // User is signed in, see docs for a list of available properties
-        // https://firebase.google.com/docs/reference/js/firebase.User
         const userRef = doc(db, 'users', user.uid);
-        // Using onSnapshot to keep user data fresh
-        const unsubUser = onSnapshot(userRef, (doc) => {
-             if (doc.exists()) {
-                setAppUser({ id: doc.id, ...doc.data() } as AppUser);
+        
+        // Use onSnapshot to listen for real-time updates to the user profile
+        const unsubUser = onSnapshot(userRef, async (docSnapshot) => {
+             if (docSnapshot.exists()) {
+                setAppUser({ id: docSnapshot.id, ...docSnapshot.data() } as AppUser);
             } else {
-                console.log("No such user document!");
-                setAppUser(null); // No app user profile found
+                // This is the key fix: If the user exists in Auth but not in Firestore,
+                // create a basic profile for them. This handles users created in the console.
+                console.warn(`User profile not found for UID ${user.uid}. Creating one.`);
+                const newUserProfile: Omit<AppUser, 'id'> = {
+                    email: user.email!,
+                    name: user.displayName || user.email!.split('@')[0],
+                    username: user.email!.split('@')[0],
+                    avatar: user.photoURL || `https://placehold.co/32x32.png`,
+                    role: 'member',
+                    groupIds: [],
+                    managedGroupIds: [],
+                };
+                try {
+                    await setDoc(userRef, newUserProfile);
+                    // The onSnapshot listener will automatically pick up the new document
+                    // and set the appUser state, so we don't need to call setAppUser here.
+                } catch(error) {
+                    console.error("Error creating user profile in Firestore:", error);
+                    setAppUser(null); // Failed to create profile, treat as logged out
+                }
             }
+             setLoading(false);
         });
-        setLoading(false);
+        
         return () => unsubUser();
 
       } else {
         // User is signed out
         setAppUser(null);
+        setFirebaseUser(null);
         setLoading(false);
       }
     });
@@ -53,7 +72,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 
   const signIn = async (email: string, password: string) => {
-    setLoading(true);
+    // We don't set loading to true here because the onIdTokenChanged handles the loading state
+    // for the entire authentication flow.
     try {
         await signInWithEmailAndPassword(auth, email, password);
         // onIdTokenChanged will handle setting the user state upon successful sign-in
@@ -73,13 +93,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 errorMessage = 'Tài khoản này đã bị vô hiệu hóa.';
                 break;
         }
-        setLoading(false);
         return { success: false, error: errorMessage };
     }
   };
 
   const signOut = async () => {
-    setLoading(true);
     await auth.signOut();
     // onIdTokenChanged will handle setting the user state to null
   };

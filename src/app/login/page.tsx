@@ -53,9 +53,10 @@ export default function LoginPage() {
   const { toast } = useToast();
   const { appUser, signIn, loading } = useAuth();
   const [isSeeding, setIsSeeding] = useState(false);
+  const [isSigningIn, setIsSigningIn] = useState(false);
 
   useEffect(() => {
-    // If the user is already logged in, redirect to the home page.
+    // If auth is not loading and a user is logged in, redirect them.
     if (!loading && appUser) {
       router.push('/');
     }
@@ -95,14 +96,15 @@ export default function LoginPage() {
   }
 
   const onSubmit = async (data: LoginFormValues) => {
+    setIsSigningIn(true);
     const result = await signIn(data.email, data.password);
     
     if (result.success) {
       toast({
         title: "Đăng nhập thành công!",
-        description: `Chào mừng trở lại.`,
+        description: `Chào mừng trở lại. Đang chuyển hướng...`,
       });
-      // The useEffect hook will handle the redirect
+      // The useEffect hook will handle the redirect once appUser is populated.
     } else {
       toast({
         title: "Đăng nhập thất bại",
@@ -110,10 +112,12 @@ export default function LoginPage() {
         variant: "destructive",
       });
     }
+     setIsSigningIn(false);
   };
   
-  // Display a loading state while checking auth status or if user is already logged in
-  if (loading || (!loading && appUser)) {
+  // While the auth state is being determined, show a loading indicator.
+  // This prevents a "flash" of the login form if the user is already logged in.
+  if (loading) {
     return (
         <div className="min-h-screen flex items-center justify-center bg-background">
             <div className="flex flex-col items-center gap-4">
@@ -121,63 +125,66 @@ export default function LoginPage() {
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                 </svg>
-                <p className="text-muted-foreground">Đang tải và chuyển hướng...</p>
+                <p className="text-muted-foreground">Đang xác thực...</p>
             </div>
         </div>
     );
   }
   
+  // If not loading and no user, show the login form
   return (
-    <main className="min-h-screen bg-background flex items-center justify-center p-4">
-      <div className="w-full max-w-sm space-y-6">
-        <Card className="shadow-lg">
-            <CardHeader>
-            <CardTitle className="text-2xl font-bold text-primary flex items-center gap-2">
-                <LogIn /> Đăng nhập
-            </CardTitle>
-            <CardDescription>Nhập thông tin tài khoản của bạn để tiếp tục.</CardDescription>
-            </CardHeader>
-            <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)}>
-                    <CardContent className="space-y-4">
-                        <FormField
-                        control={form.control}
-                        name="email"
-                        render={({ field }) => (
-                            <FormItem>
-                            <FormLabel>Email</FormLabel>
-                            <FormControl>
-                                <Input placeholder="e.g., admin@example.com" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                            </FormItem>
-                        )}
-                        />
-                        <FormField
-                        control={form.control}
-                        name="password"
-                        render={({ field }) => (
-                            <FormItem>
-                            <FormLabel>Mật khẩu</FormLabel>
-                            <FormControl>
-                                <Input type="password" placeholder="••••••••" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                            </FormItem>
-                        )}
-                        />
-                    </CardContent>
-                    <CardFooter>
-                    <Button type="submit" className="w-full" disabled={form.formState.isSubmitting || isSeeding}>
-                        {form.formState.isSubmitting ? "Đang đăng nhập..." : "Đăng nhập"}
-                    </Button>
-                    </CardFooter>
-                </form>
-            </Form>
-        </Card>
+    !appUser && (
+      <main className="min-h-screen bg-background flex items-center justify-center p-4">
+        <div className="w-full max-w-sm space-y-6">
+          <Card className="shadow-lg">
+              <CardHeader>
+              <CardTitle className="text-2xl font-bold text-primary flex items-center gap-2">
+                  <LogIn /> Đăng nhập
+              </CardTitle>
+              <CardDescription>Nhập thông tin tài khoản của bạn để tiếp tục.</CardDescription>
+              </CardHeader>
+              <Form {...form}>
+                  <form onSubmit={form.handleSubmit(onSubmit)}>
+                      <CardContent className="space-y-4">
+                          <FormField
+                          control={form.control}
+                          name="email"
+                          render={({ field }) => (
+                              <FormItem>
+                              <FormLabel>Email</FormLabel>
+                              <FormControl>
+                                  <Input placeholder="e.g., admin@example.com" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                              </FormItem>
+                          )}
+                          />
+                          <FormField
+                          control={form.control}
+                          name="password"
+                          render={({ field }) => (
+                              <FormItem>
+                              <FormLabel>Mật khẩu</FormLabel>
+                              <FormControl>
+                                  <Input type="password" placeholder="••••••••" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                              </FormItem>
+                          )}
+                          />
+                      </CardContent>
+                      <CardFooter>
+                      <Button type="submit" className="w-full" disabled={isSigningIn || isSeeding}>
+                          {isSigningIn ? "Đang đăng nhập..." : "Đăng nhập"}
+                      </Button>
+                      </CardFooter>
+                  </form>
+              </Form>
+          </Card>
 
-        <DemoAccounts onSelect={handleSelectUser} onSeed={handleSeedData} isSeeding={isSeeding} />
-      </div>
-    </main>
+          <DemoAccounts onSelect={handleSelectUser} onSeed={handleSeedData} isSeeding={isSeeding} />
+        </div>
+      </main>
+    )
   );
 }
