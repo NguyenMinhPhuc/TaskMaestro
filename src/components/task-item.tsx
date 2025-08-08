@@ -1,10 +1,10 @@
 
 "use client";
 
-import type { Task, Priority, User, Status, Role } from "@/lib/types";
+import type { Task, Priority, User, Status } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Trash2, Calendar, User as UserIcon, CheckCircle, CircleDashed, Loader, MessageSquare } from "lucide-react";
+import { Trash2, Calendar, User as UserIcon, CheckCircle, CircleDashed, Loader, MessageSquare, Edit } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -15,9 +15,10 @@ import { toast } from "@/hooks/use-toast";
 interface TaskItemProps {
   task: Task;
   assignees: User[];
-  canDelete: boolean;
+  canModify: boolean;
   onStatusChange: (status: Status) => void;
   onDelete: () => void;
+  onEdit: () => void;
   children: React.ReactNode;
 }
 
@@ -33,7 +34,7 @@ const statusConfig: Record<Status, { label: string; icon: React.ElementType; col
   completed: { label: "Completed", icon: CheckCircle, color: "text-green-500" },
 };
 
-export function TaskItem({ task, assignees, canDelete, onStatusChange, onDelete, children }: TaskItemProps) {
+export function TaskItem({ task, assignees, canModify, onStatusChange, onDelete, onEdit, children }: TaskItemProps) {
   const CurrentStatusIcon = statusConfig[task.status].icon;
   const comments = task.comments || [];
 
@@ -156,16 +157,27 @@ export function TaskItem({ task, assignees, canDelete, onStatusChange, onDelete,
             )}
            </div>
 
-          {canDelete && (
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
-              onClick={handleDelete}
-              aria-label={`Delete task "${task.text}"`}
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
+          {canModify && (
+            <div className="flex items-center opacity-0 group-hover:opacity-100 transition-opacity">
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 text-muted-foreground hover:bg-blue-500/10 hover:text-blue-600"
+                    onClick={onEdit}
+                    aria-label={`Edit task "${task.text}"`}
+                >
+                    <Edit className="h-4 w-4" />
+                </Button>
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                    onClick={handleDelete}
+                    aria-label={`Delete task "${task.text}"`}
+                >
+                    <Trash2 className="h-4 w-4" />
+                </Button>
+            </div>
           )}
         </div>
       </div>

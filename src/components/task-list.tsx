@@ -14,10 +14,11 @@ interface TaskListProps {
   loggedInUser: User;
   onTaskStatusChange: (taskId: string, status: Status) => void;
   onTaskDelete: (taskId: string) => void;
+  onTaskEdit: (task: Task) => void;
   onCommentSubmit: (taskId: string, commentData: Omit<Comment, 'id' | 'createdAt'>) => Promise<void>;
 }
 
-export function TaskList({ tasks, users, loggedInUser, onTaskStatusChange, onTaskDelete, onCommentSubmit }: TaskListProps) {
+export function TaskList({ tasks, users, loggedInUser, onTaskStatusChange, onTaskDelete, onTaskEdit, onCommentSubmit }: TaskListProps) {
   if (!loggedInUser) return null;
 
   if (tasks.length === 0) {
@@ -30,7 +31,7 @@ export function TaskList({ tasks, users, loggedInUser, onTaskStatusChange, onTas
     );
   }
   
-  const canDelete = loggedInUser.role === 'admin' || loggedInUser.role === 'manager';
+  const canModify = loggedInUser.role === 'admin' || loggedInUser.role === 'manager';
 
   return (
      <Accordion type="single" collapsible className="w-full space-y-3">
@@ -39,9 +40,10 @@ export function TaskList({ tasks, users, loggedInUser, onTaskStatusChange, onTas
                 key={task.id}
                 task={task}
                 assignees={(task.assigneeIds || []).map(id => users[id]).filter(Boolean)}
-                canDelete={canDelete}
+                canModify={canModify}
                 onStatusChange={(status) => onTaskStatusChange(task.id, status)}
                 onDelete={() => onTaskDelete(task.id)}
+                onEdit={() => onTaskEdit(task)}
             >
                 <TaskComments
                     taskId={task.id}

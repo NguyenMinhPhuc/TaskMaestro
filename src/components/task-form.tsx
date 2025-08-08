@@ -11,9 +11,8 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
   DialogFooter,
-  DialogClose
+  DialogDescription,
 } from "@/components/ui/dialog";
 import {
   Form,
@@ -34,7 +33,7 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { getSuggestedDueDate } from "@/app/actions";
-import { Plus, Sparkles, Loader2, X, Check } from "lucide-react";
+import { Sparkles, Loader2, Check } from "lucide-react";
 import type { Task, User, Project } from "@/lib/types";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "./ui/command";
@@ -51,18 +50,32 @@ const formSchema = z.object({
 type TaskFormValues = z.infer<typeof formSchema>;
 
 interface TaskFormProps {
-  allUsersMap: Record<string, User>;
-  allProjects: Project[];
-  projectId: string;
-  loggedInUser: User;
-  onTaskCreate: (task: Omit<Task, 'id' | 'createdAt' | 'comments'>) => Promise<void>;
+    isOpen: boolean;
+    onOpenChange: (isOpen: boolean) => void;
+    task: Task | null; // Null for new task, Task object for editing
+    allUsersMap: Record<string, User>;
+    allProjects: Project[];
+    projectId: string;
+    loggedInUser: User;
+    onTaskCreate: (task: Omit<Task, 'id' | 'createdAt' | 'comments'>) => Promise<void>;
+    onTaskUpdate: (taskId: string, task: Partial<Omit<Task, 'id' | 'createdAt' | 'comments'>>) => Promise<void>;
 }
 
-export function TaskForm({ allUsersMap, allProjects, projectId, loggedInUser, onTaskCreate }: TaskFormProps) {
-  const [isOpen, setIsOpen] = useState(false);
+export function TaskForm({
+    isOpen,
+    onOpenChange,
+    task,
+    allUsersMap,
+    allProjects,
+    projectId,
+    loggedInUser,
+    onTaskCreate,
+    onTaskUpdate,
+}: TaskFormProps) {
   const [isSuggesting, setIsSuggesting] = useState(false);
   const { toast } = useToast();
-
+  
+  const isNewTask = task === null;
   const isMember = loggedInUser.role === 'member';
 
   const assignableUsers = useMemo(() => {
@@ -82,10 +95,25 @@ export function TaskForm({ allUsersMap, allProjects, projectId, loggedInUser, on
   });
 
    useEffect(() => {
-    if (isMember) {
-      form.setValue('assigneeIds', [loggedInUser.id]);
-    }
-  }, [isMember, loggedInUser.id, form]);
+     if(isOpen){
+        if (isNewTask) {
+          form.reset({
+            text: "",
+            priority: "medium",
+            dueDate: null,
+            assigneeIds: isMember ? [loggedInUser.id] : [],
+          });
+        } else {
+          form.reset({
+            text: task.text,
+            priority: task.priority,
+            dueDate: task.dueDate ? new Date(task.dueDate).toISOString().split('T')[0] : null,
+            assigneeIds: task.assigneeIds || [],
+          });
+        }
+     }
+  }, [isOpen, isNewTask, task, form, isMember, loggedInUser.id]);
+
 
   const handleSuggestDueDate = async () => {
     const taskDescription = form.getValues("text");
@@ -120,49 +148,46 @@ export function TaskForm({ allUsersMap, allProjects, projectId, loggedInUser, on
 
   const onSubmit = async (data: TaskFormValues) => {
     try {
-        const newTask: Omit<Task, 'id' | 'createdAt' | 'comments'> = { 
-            ...data,
-            assigneeIds: data.assigneeIds || [],
-            priority: data.priority as "low" | "medium" | "high", 
-            projectId, 
-            creatorId: loggedInUser.id,
-            status: 'pending',
-        };
-        await onTaskCreate(newTask);
+        if (isNewTask) {
+            const newTask: Omit<Task, 'id' | 'createdAt' | 'comments'> = { 
+                ...data,
+                assigneeIds: data.assigneeIds || [],
+                priority: data.priority as "low" | "medium" | "high", 
+                projectId, 
+                creatorId: loggedInUser.id,
+                status: 'pending',
+            };
+            await onTaskCreate(newTask);
+            toast({ title: "Thêm công việc", description: "Công việc mới đã được tạo thành công." });
+        } else {
+             await onTaskUpdate(task.id, {
+                ...data,
+                assigneeIds: data.assigneeIds || [],
+                priority: data.priority as "low" | "medium" | "high",
+            });
+            toast({ title: "Cập nhật công việc", description: "Công việc đã được cập nhật thành công." });
+        }
         
-        form.reset({
-          text: "",
-          priority: "medium",
-          dueDate: null,
-          assigneeIds: isMember ? [loggedInUser.id] : [],
-        });
-        setIsOpen(false);
-        toast({
-          title: "Task Added",
-          description: "Your new task has been successfully created.",
-        });
+        onOpenChange(false);
 
     } catch (error) {
-         console.error("Error adding task:", error);
+         console.error("Error saving task:", error);
          toast({
-          title: "Error adding task",
-          description: "Could not create the new task. Please try again.",
+          title: isNewTask ? "Lỗi thêm công việc" : "Lỗi cập nhật công việc",
+          description: "Không thể lưu công việc. Vui lòng thử lại.",
           variant: "destructive"
         });
     }
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>
-        <Button>
-          <Plus className="mr-2 h-4 w-4" />
-          Thêm công việc
-        </Button>
-      </DialogTrigger>
+    <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[480px]">
         <DialogHeader>
-          <DialogTitle>Tạo công việc mới</DialogTitle>
+          <DialogTitle>{isNewTask ? 'Tạo công việc mới' : 'Chỉnh sửa công việc'}</DialogTitle>
+          <DialogDescription>
+            {isNewTask ? 'Điền thông tin chi tiết để thêm công việc mới vào dự án.' : 'Cập nhật thông tin cho công việc này.'}
+          </DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
@@ -186,7 +211,7 @@ export function TaskForm({ allUsersMap, allProjects, projectId, loggedInUser, on
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Ưu tiên</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Chọn mức độ ưu tiên" />
@@ -254,7 +279,7 @@ export function TaskForm({ allUsersMap, allProjects, projectId, loggedInUser, on
                                         "w-full justify-between h-auto",
                                         !field.value && "text-muted-foreground"
                                     )}
-                                    disabled={isMember}
+                                    disabled={isMember && !isNewTask}
                                 >
                                     <div className="flex gap-1 flex-wrap">
                                         {field.value?.map((id) => {
@@ -316,10 +341,8 @@ export function TaskForm({ allUsersMap, allProjects, projectId, loggedInUser, on
                 )}
               />
             <DialogFooter>
-              <DialogClose asChild>
-                <Button type="button" variant="secondary">Hủy</Button>
-              </DialogClose>
-              <Button type="submit" className="bg-accent hover:bg-accent/90">Thêm công việc</Button>
+                <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>Hủy</Button>
+              <Button type="submit" className="bg-accent hover:bg-accent/90">{isNewTask ? 'Thêm công việc' : 'Lưu thay đổi'}</Button>
             </DialogFooter>
           </form>
         </Form>

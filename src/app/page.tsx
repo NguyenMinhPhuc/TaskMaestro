@@ -21,6 +21,8 @@ export default function Home() {
   const { loggedInUser, tasks, users, projects, addTask, editTask, deleteTask, addCommentToTask, listenToTasks, dataLoading } = useData();
   
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
 
   const [filters, setFilters] = useState<FilterState>({
     keyword: "",
@@ -92,6 +94,17 @@ export default function Home() {
     });
   }, [tasks, filters, activeProjectId, loggedInUser]);
 
+  const openNewTaskForm = () => {
+    setEditingTask(null);
+    setIsFormOpen(true);
+  };
+
+  const openEditTaskForm = (task: Task) => {
+    setEditingTask(task);
+    setIsFormOpen(true);
+  };
+
+
   // RootLayout handles the main loading and auth guarding.
   // We can assume if this component renders, loggedInUser exists.
   if (dataLoading) {
@@ -154,13 +167,10 @@ export default function Home() {
                         </Link>
                     )}
                     {activeProjectId && (
-                        <TaskForm 
-                            allUsersMap={allUsersMap}
-                            allProjects={projects}
-                            projectId={activeProjectId} 
-                            loggedInUser={loggedInUser}
-                            onTaskCreate={addTask}
-                        />
+                        <Button onClick={openNewTaskForm}>
+                            <PlusCircle className="mr-2 h-4 w-4" />
+                            Thêm công việc
+                        </Button>
                     )}
                     <Button variant="ghost" size="icon" onClick={handleLogout} aria-label="Đăng xuất">
                         <LogOut />
@@ -202,6 +212,7 @@ export default function Home() {
                       if (task) editTask(taskId, { status });
                   }}
                   onTaskDelete={deleteTask}
+                  onTaskEdit={openEditTaskForm}
                   onCommentSubmit={addCommentToTask}
                   loggedInUser={loggedInUser}
                 />
@@ -224,6 +235,20 @@ export default function Home() {
           </CardContent>
         </Card>
       </div>
+
+       {isFormOpen && activeProjectId && (
+         <TaskForm
+            isOpen={isFormOpen}
+            onOpenChange={setIsFormOpen}
+            task={editingTask}
+            allUsersMap={allUsersMap}
+            allProjects={projects}
+            projectId={activeProjectId}
+            loggedInUser={loggedInUser}
+            onTaskCreate={addTask}
+            onTaskUpdate={editTask}
+        />
+       )}
     </main>
   );
 }
