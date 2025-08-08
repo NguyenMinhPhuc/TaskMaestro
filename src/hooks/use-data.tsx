@@ -152,7 +152,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
             usersUnsub();
             projectsUnsub();
         };
-    }, [firebaseUser?.uid, loggedInUser?.id]);
+    }, [firebaseUser, loggedInUser]); // Removed firebaseUser.uid dependency as it's redundant
 
 
     const listenToTasks = useCallback((projectId: string) => {
@@ -189,31 +189,39 @@ export function DataProvider({ children }: { children: ReactNode }) {
             throw new Error("User not found.");
         }
         const originalUser = originalUserDoc.data() as User;
-
+    
         const batch = writeBatch(db);
-        
+    
+        // 1. Update the user document itself with all new data
         batch.update(userDocRef, userData);
-        
-        const allProjectsQuery = collection(db, "projects");
-        const allProjectsSnapshot = await getDocs(allProjectsQuery);
-        const allProjects = allProjectsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Project));
-
-        // Update project memberships
+    
+        // 2. Handle changes in project memberships (projectIds)
         const originalProjectIds = new Set(originalUser.projectIds || []);
         const newProjectIds = new Set(userData.projectIds || []);
-        allProjects.forEach(project => {
-            const projectDocRef = doc(db, "projects", project.id);
-            const wasMember = originalProjectIds.has(project.id);
-            const isMember = newProjectIds.has(project.id);
-
+        const allProjectIdsInvolved = new Set([...originalProjectIds, ...newProjectIds]);
+    
+        allProjectIdsInvolved.forEach(projectId => {
+            const projectRef = doc(db, "projects", projectId);
+            const wasMember = originalProjectIds.has(projectId);
+            const isMember = newProjectIds.has(projectId);
+    
             if (wasMember && !isMember) {
-                batch.update(projectDocRef, { userIds: arrayRemove(userId) });
-            }
-            if (!wasMember && isMember) {
-                batch.update(projectDocRef, { userIds: arrayUnion(userId) });
+                batch.update(projectRef, { userIds: arrayRemove(userId) });
+            } else if (!wasMember && isMember) {
+                batch.update(projectRef, { userIds: arrayUnion(userId) });
             }
         });
-
+    
+        // 3. Handle changes in managed projects (managedProjectIds) for managers
+        const originalManagedProjectIds = new Set(originalUser.managedProjectIds || []);
+        const newManagedProjectIds = new Set(userData.managedProjectIds || []);
+        
+        // This logic is slightly different: we just need to ensure the user document
+        // is updated with the new list. The project document itself doesn't store the manager.
+        // The user document update is already handled in step 1.
+        // However, if we wanted to enforce logic (e.g., remove from project if no longer manager),
+        // we could add it here. For now, we trust the form logic.
+    
         await batch.commit();
     };
     
