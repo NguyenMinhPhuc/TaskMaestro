@@ -21,11 +21,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const { users, loading: dataLoading } = useData();
+  const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
+  useEffect(() => {
+    setLoading(true);
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
       if (firebaseUser) {
-        // If user data is still loading, do nothing yet. Wait for the next effect trigger.
         if (dataLoading) {
           return;
         }
@@ -37,18 +42,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } else {
         setUser(null);
       }
-      // Combined loading state depends on both auth and data.
-      setLoading(dataLoading);
+      setLoading(false);
     });
 
     return () => unsubscribe();
-  }, [dataLoading, users]); // Rerun when data loading state changes or users array is updated
+  }, [dataLoading, users]); 
 
   const signIn = async (email: string, password: string) => {
     setLoading(true);
     try {
         await signInWithEmailAndPassword(auth, email, password);
-        // onAuthStateChanged will handle the rest
     } catch(error: any) {
          setLoading(false);
          if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
@@ -65,7 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value = { user, loading, signIn, signOut };
   
-  if (loading) {
+  if (!isMounted || loading) {
        return (
          <div className="min-h-screen flex items-center justify-center bg-background">
             <div className="flex flex-col items-center gap-4">
