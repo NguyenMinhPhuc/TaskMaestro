@@ -4,7 +4,7 @@
 import { useState, useEffect, createContext, useContext, ReactNode, useCallback } from 'react';
 import type { User, Project, Task, Comment, Role } from '@/lib/types';
 import { v4 as uuidv4 } from 'uuid';
-import { db } from '@/lib/firebase';
+import { db, auth } from '@/lib/firebase';
 import { useAuth } from './use-auth';
 import { 
     collection, 
@@ -23,6 +23,7 @@ import {
     Timestamp,
     getDoc,
 } from 'firebase/firestore';
+import { onAuthStateChanged } from 'firebase/auth';
 
 interface DataContextType {
     loggedInUser: User | null;
