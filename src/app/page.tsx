@@ -17,7 +17,7 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 
 const initialUsers: User[] = [
     // Super Admin
-    { id: "user-1", username: "admin", name: "Quản trị viên", avatar: "https://placehold.co/32x32.png", password: "password", role: "admin", groupIds: [] },
+    { id: "user-1", username: "admin", name: "Quản trị viên", avatar: "https://placehold.co/32x32.png", password: "password", role: "admin", groupIds: ['group-1', 'group-2', 'group-3'] },
     // Group Managers
     { id: "user-2", username: "manager1", name: "Quản lý Marketing", avatar: "https://placehold.co/32x32.png", password: "password", role: "manager", managedGroupIds: ['group-1'], groupIds: ['group-1'] },
     { id: "user-3", username: "manager2", name: "Quản lý Kỹ thuật", avatar: "https://placehold.co/32x32.png", password: "password", role: "manager", managedGroupIds: ['group-2'], groupIds: ['group-2'] },
@@ -28,9 +28,9 @@ const initialUsers: User[] = [
 ];
 
 const initialGroups: Group[] = [
-  { id: 'group-1', name: 'Nhóm Marketing', userIds: ['user-2', 'user-4'] },
-  { id: 'group-2', name: 'Nhóm Kỹ thuật', userIds: ['user-3', 'user-5', 'user-6'] },
-  { id: 'group-3', name: 'Nhóm Thiết kế', userIds: ['user-5'] },
+  { id: 'group-1', name: 'Nhóm Marketing', userIds: ['user-1', 'user-2', 'user-4'] },
+  { id: 'group-2', name: 'Nhóm Kỹ thuật', userIds: ['user-1', 'user-3', 'user-5', 'user-6'] },
+  { id: 'group-3', name: 'Nhóm Thiết kế', userIds: ['user-1', 'user-5'] },
 ];
 
 export default function Home() {
@@ -49,7 +49,7 @@ export default function Home() {
   // Initial data setup and user auth check
   useEffect(() => {
     // This effect runs only on the client
-    setIsMounted(true);
+    
 
     if (typeof window !== 'undefined') {
         if (!localStorage.getItem("users")) {
@@ -88,7 +88,7 @@ export default function Home() {
         if(user.role === 'admin') {
             userGroups = allGroups;
         } else if (user.role === 'manager') {
-            userGroups = allGroups.filter((g: Group) => user.managedGroupIds?.includes(g.id));
+            userGroups = allGroups.filter((g: Group) => user.managedGroupIds?.includes(g.id) || user.groupIds?.includes(g.id));
         } else { // member
             userGroups = allGroups.filter((g: Group) => user.groupIds?.includes(g.id));
         }
@@ -104,6 +104,8 @@ export default function Home() {
         } catch (error) {
         console.error("Failed to access localStorage", error);
         router.push('/login');
+        } finally {
+            setIsMounted(true);
         }
     }
   }, [router]);
@@ -142,11 +144,12 @@ export default function Home() {
   }, []);
 
   const activeGroup = useMemo(() => {
+      if (!isMounted) return undefined;
     return groups.find(g => g.id === activeGroupId);
-  }, [groups, activeGroupId]);
+  }, [groups, activeGroupId, isMounted]);
 
   const usersInActiveGroup = useMemo(() => {
-    if (!activeGroup || !isMounted || typeof window === 'undefined') return [];
+    if (!activeGroup || !isMounted) return [];
     
     const allSystemUsers = JSON.parse(localStorage.getItem("users") || "[]");
     return allSystemUsers.filter((u: User) => activeGroup.userIds.includes(u.id));
@@ -154,7 +157,7 @@ export default function Home() {
   }, [activeGroup, isMounted]);
 
   const usersById = useMemo(() => {
-    if (!isMounted || typeof window === 'undefined') return {};
+    if (!isMounted) return {};
     const allSystemUsers = JSON.parse(localStorage.getItem("users") || "[]");
     return allSystemUsers.reduce((acc: Record<string, User>, user: User) => {
       acc[user.id] = user;
@@ -169,7 +172,7 @@ export default function Home() {
 
     // Filter tasks based on role
     if(loggedInUser.role === 'member') {
-        tasksForGroup = tasksForGroup.filter(task => task.assigneeId === loggedInUser.id || task.creatorId === loggedInUser.id);
+        tasksForGroup = tasksForGroup.filter(task => task.assigneeId === loggedInUser.id || !task.assigneeId);
     }
     // Admins and Managers see all tasks in the group
 
