@@ -44,12 +44,12 @@ export async function generateTaskSummaryFlow(input: GenerateTaskSummaryInput): 
         Here is the task and user data:
         Task:
         \`\`\`json
-        {{{task}}}
+        {{{json task}}}
         \`\`\`
 
         Assignees:
         \`\`\`json
-        {{{assignees}}}
+        {{{json assignees}}}
         \`\`\`
     `,
   });
