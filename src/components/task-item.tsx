@@ -14,7 +14,7 @@ import { toast } from "@/hooks/use-toast";
 
 interface TaskItemProps {
   task: Task;
-  assignee?: User;
+  assignees: User[];
   canDelete: boolean;
   onStatusChange: (status: Status) => void;
   onDelete: () => void;
@@ -33,7 +33,7 @@ const statusConfig: Record<Status, { label: string; icon: React.ElementType; col
   completed: { label: "Completed", icon: CheckCircle, color: "text-green-500" },
 };
 
-export function TaskItem({ task, assignee, canDelete, onStatusChange, onDelete, children }: TaskItemProps) {
+export function TaskItem({ task, assignees, canDelete, onStatusChange, onDelete, children }: TaskItemProps) {
   const CurrentStatusIcon = statusConfig[task.status].icon;
   const comments = task.comments || [];
 
@@ -121,21 +121,40 @@ export function TaskItem({ task, assignee, canDelete, onStatusChange, onDelete, 
             {task.priority}
           </Badge>
 
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Avatar className="h-8 w-8">
-                  {assignee?.avatar && <AvatarImage src={assignee.avatar} alt={assignee.name} />}
-                  <AvatarFallback>
-                    {assignee ? assignee.name.charAt(0).toUpperCase() : <UserIcon className="h-4 w-4 text-muted-foreground" />}
-                  </AvatarFallback>
-                </Avatar>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>{assignee ? `Giao cho ${assignee.name}` : "Chưa giao"}</p>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
+          <div className="flex items-center -space-x-2">
+            {assignees.length > 0 ? (
+                assignees.map(assignee => (
+                    <TooltipProvider key={assignee.id}>
+                        <Tooltip>
+                        <TooltipTrigger asChild>
+                            <Avatar className="h-8 w-8 border-2 border-background">
+                            <AvatarImage src={assignee.avatar} alt={assignee.name} />
+                            <AvatarFallback>{assignee.name.charAt(0).toUpperCase()}</AvatarFallback>
+                            </Avatar>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                            <p>Giao cho {assignee.name}</p>
+                        </TooltipContent>
+                        </Tooltip>
+                    </TooltipProvider>
+                ))
+            ) : (
+                 <TooltipProvider>
+                    <Tooltip>
+                    <TooltipTrigger asChild>
+                         <Avatar className="h-8 w-8 border-2 border-background bg-muted">
+                            <AvatarFallback>
+                                <UserIcon className="h-4 w-4 text-muted-foreground" />
+                            </AvatarFallback>
+                         </Avatar>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                        <p>Chưa giao</p>
+                    </TooltipContent>
+                    </Tooltip>
+                </TooltipProvider>
+            )}
+           </div>
 
           {canDelete && (
             <Button

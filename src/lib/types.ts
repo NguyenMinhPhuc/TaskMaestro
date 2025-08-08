@@ -36,7 +36,7 @@ export interface Task {
   priority: Priority;
   dueDate: string | null;
   status: Status;
-  assigneeId?: string | null;
+  assigneeIds: string[];
   projectId: string;
   creatorId: string;
   createdAt: string; // ISO string

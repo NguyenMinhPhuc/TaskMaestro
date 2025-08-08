@@ -152,7 +152,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
             usersUnsub();
             projectsUnsub();
         };
-    }, [firebaseUser, loggedInUser]); // Removed firebaseUser.uid dependency as it's redundant
+    }, [firebaseUser, loggedInUser]); 
 
 
     const listenToTasks = useCallback((projectId: string) => {
@@ -213,14 +213,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         });
     
         // 3. Handle changes in managed projects (managedProjectIds) for managers
-        const originalManagedProjectIds = new Set(originalUser.managedProjectIds || []);
-        const newManagedProjectIds = new Set(userData.managedProjectIds || []);
-        
-        // This logic is slightly different: we just need to ensure the user document
-        // is updated with the new list. The project document itself doesn't store the manager.
-        // The user document update is already handled in step 1.
-        // However, if we wanted to enforce logic (e.g., remove from project if no longer manager),
-        // we could add it here. For now, we trust the form logic.
+        // This is handled by updating the user document in step 1.
     
         await batch.commit();
     };
@@ -237,10 +230,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
             batch.update(projectDoc.ref, { userIds: arrayRemove(userId) });
         });
         
-        const tasksToUpdate = query(collection(db, "tasks"), where("assigneeId", "==", userId));
+        const tasksToUpdate = query(collection(db, "tasks"), where("assigneeIds", "array-contains", userId));
         const taskSnapshot = await getDocs(tasksToUpdate);
         taskSnapshot.forEach(taskDoc => {
-            batch.update(taskDoc.ref, { assigneeId: null });
+            batch.update(taskDoc.ref, { assigneeIds: arrayRemove(userId) });
         });
         
         await batch.commit();

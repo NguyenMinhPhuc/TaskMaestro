@@ -34,14 +34,18 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { getSuggestedDueDate } from "@/app/actions";
-import { Plus, Sparkles, Loader2 } from "lucide-react";
+import { Plus, Sparkles, Loader2, X, Check } from "lucide-react";
 import type { Task, User, Project } from "@/lib/types";
+import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "./ui/command";
+import { cn } from "@/lib/utils";
+import { Badge } from "./ui/badge";
 
 const formSchema = z.object({
   text: z.string().min(1, "Task description cannot be empty.").max(200),
   priority: z.enum(["low", "medium", "high"]),
   dueDate: z.string().nullable(),
-  assigneeId: z.string().nullable(),
+  assigneeIds: z.array(z.string()).min(0),
 });
 
 type TaskFormValues = z.infer<typeof formSchema>;
@@ -73,13 +77,13 @@ export function TaskForm({ allUsersMap, allProjects, projectId, loggedInUser, on
       text: "",
       priority: "medium",
       dueDate: null,
-      assigneeId: isMember ? loggedInUser.id : null,
+      assigneeIds: isMember ? [loggedInUser.id] : [],
     },
   });
 
    useEffect(() => {
     if (isMember) {
-      form.setValue('assigneeId', loggedInUser.id);
+      form.setValue('assigneeIds', [loggedInUser.id]);
     }
   }, [isMember, loggedInUser.id, form]);
 
@@ -116,11 +120,9 @@ export function TaskForm({ allUsersMap, allProjects, projectId, loggedInUser, on
 
   const onSubmit = async (data: TaskFormValues) => {
     try {
-        const assignee = data.assigneeId === 'null' ? null : data.assigneeId;
-
         const newTask: Omit<Task, 'id' | 'createdAt' | 'comments'> = { 
-            ...data, 
-            assigneeId: assignee,
+            ...data,
+            assigneeIds: data.assigneeIds || [],
             priority: data.priority as "low" | "medium" | "high", 
             projectId, 
             creatorId: loggedInUser.id,
@@ -128,7 +130,12 @@ export function TaskForm({ allUsersMap, allProjects, projectId, loggedInUser, on
         };
         await onTaskCreate(newTask);
         
-        form.reset();
+        form.reset({
+          text: "",
+          priority: "medium",
+          dueDate: null,
+          assigneeIds: isMember ? [loggedInUser.id] : [],
+        });
         setIsOpen(false);
         toast({
           title: "Task Added",
@@ -233,37 +240,77 @@ export function TaskForm({ allUsersMap, allProjects, projectId, loggedInUser, on
             </div>
              <FormField
                 control={form.control}
-                name="assigneeId"
+                name="assigneeIds"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Giao cho</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value ?? undefined} disabled={isMember}>
-                      <FormControl>
-                        <SelectTrigger>
-                           <SelectValue placeholder="Chọn một thành viên trong dự án" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {!isMember && <SelectItem value="null">Không giao</SelectItem>}
-                        {isMember ? (
-                            <SelectItem key={loggedInUser.id} value={loggedInUser.id}>
-                               <div className="flex items-center gap-2">
-                                <img src={loggedInUser.avatar} alt={loggedInUser.name} className="w-5 h-5 rounded-full" />
-                                <span>{loggedInUser.name}</span>
-                               </div>
-                            </SelectItem>
-                        ) : (
-                            assignableUsers.map((user) => (
-                                <SelectItem key={user.id} value={user.id}>
-                                    <div className="flex items-center gap-2">
-                                    <img src={user.avatar} alt={user.name} className="w-5 h-5 rounded-full" />
-                                    <span>{user.name}</span>
+                     <Popover>
+                        <PopoverTrigger asChild>
+                            <FormControl>
+                                <Button
+                                    variant="outline"
+                                    role="combobox"
+                                    className={cn(
+                                        "w-full justify-between h-auto",
+                                        !field.value && "text-muted-foreground"
+                                    )}
+                                    disabled={isMember}
+                                >
+                                    <div className="flex gap-1 flex-wrap">
+                                        {field.value?.map((id) => {
+                                            const user = allUsersMap[id];
+                                            return user ? (
+                                                <Badge
+                                                    variant="secondary"
+                                                    key={id}
+                                                    className="mr-1"
+                                                >
+                                                    {user.name}
+                                                </Badge>
+                                            ) : null;
+                                        })}
+                                        {!field.value?.length && "Chọn thành viên"}
                                     </div>
-                                </SelectItem>
-                            ))
-                        )}
-                      </SelectContent>
-                    </Select>
+                                </Button>
+                            </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                           <Command>
+                                <CommandInput placeholder="Tìm thành viên..."/>
+                                <CommandList>
+                                <CommandEmpty>Không tìm thấy thành viên nào.</CommandEmpty>
+                                <CommandGroup>
+                                    {assignableUsers.map((user) => (
+                                        <CommandItem
+                                            value={user.name}
+                                            key={user.id}
+                                            onSelect={() => {
+                                                const currentIds = field.value || [];
+                                                const newIds = currentIds.includes(user.id)
+                                                    ? currentIds.filter(id => id !== user.id)
+                                                    : [...currentIds, user.id];
+                                                form.setValue("assigneeIds", newIds, { shouldValidate: true });
+                                            }}
+                                        >
+                                            <Check
+                                                className={cn(
+                                                    "mr-2 h-4 w-4",
+                                                    (field.value || []).includes(user.id)
+                                                        ? "opacity-100"
+                                                        : "opacity-0"
+                                                )}
+                                            />
+                                            <div className="flex items-center gap-2">
+                                                <img src={user.avatar} alt={user.name} className="w-5 h-5 rounded-full" />
+                                                <span>{user.name}</span>
+                                            </div>
+                                        </CommandItem>
+                                    ))}
+                                </CommandGroup>
+                                </CommandList>
+                           </Command>
+                        </PopoverContent>
+                     </Popover>
                     <FormMessage />
                   </FormItem>
                 )}

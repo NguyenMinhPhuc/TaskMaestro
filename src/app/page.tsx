@@ -80,7 +80,7 @@ export default function Home() {
     let tasksForProject = tasks.filter(task => task.projectId === activeProjectId);
 
     if(loggedInUser.role === 'member') {
-        tasksForProject = tasksForProject.filter(task => task.assigneeId === loggedInUser.id);
+        tasksForProject = tasksForProject.filter(task => task.assigneeIds.includes(loggedInUser.id));
     }
 
     return tasksForProject.filter(task => {

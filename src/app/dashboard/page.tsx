@@ -81,32 +81,39 @@ export default function DashboardPage() {
     }, [tasks, selectedProjectId]);
 
     const userStats: UserStats[] = useMemo(() => {
-        if (!usersInProject.length || !tasksInProject.length) return [];
+        if (!usersInProject.length) return [];
 
-        const stats: UserStats[] = usersInProject.map(user => {
-            const userTasks = tasksInProject.filter(task => task.assigneeId === user.id);
-            return {
+        const statsMap: { [key: string]: UserStats } = {};
+
+        usersInProject.forEach(user => {
+            statsMap[user.id] = {
                 name: user.name,
-                tasks: {
-                    pending: userTasks.filter(t => t.status === 'pending').length,
-                    'in-progress': userTasks.filter(t => t.status === 'in-progress').length,
-                    completed: userTasks.filter(t => t.status === 'completed').length,
-                }
+                tasks: { pending: 0, 'in-progress': 0, completed: 0 },
             };
         });
-
-        const unassignedTasks = tasksInProject.filter(task => !task.assigneeId);
-        if (unassignedTasks.length > 0) {
-            stats.push({
-                name: 'Không giao',
-                tasks: {
-                    pending: unassignedTasks.filter(t => t.status === 'pending').length,
-                    'in-progress': unassignedTasks.filter(t => t.status === 'in-progress').length,
-                    completed: unassignedTasks.filter(t => t.status === 'completed').length,
-                }
-            });
-        }
         
+        const unassignedStats: UserStats = {
+            name: 'Không giao',
+            tasks: { pending: 0, 'in-progress': 0, completed: 0 },
+        };
+        
+        tasksInProject.forEach(task => {
+            if (task.assigneeIds.length === 0) {
+                 unassignedStats.tasks[task.status]++;
+            } else {
+                task.assigneeIds.forEach(assigneeId => {
+                    if (statsMap[assigneeId]) {
+                        statsMap[assigneeId].tasks[task.status]++;
+                    }
+                });
+            }
+        });
+
+        const stats = Object.values(statsMap);
+        if (unassignedStats.tasks.pending > 0 || unassignedStats.tasks['in-progress'] > 0 || unassignedStats.tasks.completed > 0) {
+            stats.push(unassignedStats);
+        }
+
         return stats.filter(s => s.tasks.pending > 0 || s.tasks['in-progress'] > 0 || s.tasks.completed > 0);
 
     }, [tasksInProject, usersInProject]);
