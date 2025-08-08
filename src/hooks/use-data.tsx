@@ -170,7 +170,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
                     dueDate: data.dueDate ? (typeof data.dueDate === 'string' ? data.dueDate : (data.dueDate as Timestamp)?.toDate().toISOString().split('T')[0]) : null,
                     comments: data.comments?.map((c: any) => ({
                         ...c,
-                        createdAt: (c.createdAt as Timestamp)?.toDate().toISOString()
+                        createdAt: c.createdAt instanceof Timestamp ? c.createdAt.toDate().toISOString() : c.createdAt
                     })) || []
                 } as Task
             });
