@@ -1,8 +1,9 @@
 
 "use client"
 
-import { TrendingUp } from "lucide-react"
-import { Pie, PieChart, Cell, Tooltip, Legend, ResponsiveContainer } from "recharts"
+import { TrendingUp, CheckCircle, Loader, CircleDashed } from "lucide-react"
+import { Bar, BarChart, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from "recharts"
+import type { UserStats } from "@/app/dashboard/page";
 
 import {
   Card,
@@ -14,19 +15,14 @@ import {
 } from "@/components/ui/card"
 
 interface TaskStatsProps {
-  data: { name: string; tasks: number }[]
+  data: UserStats[]
 }
 
-const COLORS = [
-    "hsl(var(--chart-1))",
-    "hsl(var(--chart-2))",
-    "hsl(var(--chart-3))",
-    "hsl(var(--chart-4))",
-    "hsl(var(--chart-5))",
-    "hsl(220, 70%, 50%)",
-    "hsl(160, 60%, 45%)",
-    "hsl(30, 80%, 55%)",
-];
+const statusConfig = {
+    pending: { label: "Chờ", color: "hsl(var(--chart-3))", icon: <CircleDashed className="h-4 w-4" /> },
+    'in-progress': { label: "Đang làm", color: "hsl(var(--chart-2))", icon: <Loader className="h-4 w-4" /> },
+    completed: { label: "Hoàn thành", color: "hsl(var(--chart-1))", icon: <CheckCircle className="h-4 w-4" /> },
+};
 
 
 export function TaskStats({ data }: TaskStatsProps) {
@@ -34,30 +30,45 @@ export function TaskStats({ data }: TaskStatsProps) {
     <Card>
       <CardHeader>
         <CardTitle>Phân bổ công việc thành viên</CardTitle>
-        <CardDescription>Biểu đồ này thể hiện số lượng công việc được giao cho mỗi thành viên.</CardDescription>
+        <CardDescription>Biểu đồ này thể hiện số lượng công việc theo trạng thái cho mỗi thành viên.</CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="h-[300px] w-full">
-            <ResponsiveContainer>
-                <PieChart>
-                    <Pie
-                    data={data}
-                    cx="50%"
-                    cy="50%"
-                    labelLine={false}
-                    label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
-                    outerRadius={100}
-                    fill="#8884d8"
-                    dataKey="tasks"
-                    nameKey="name"
-                    >
-                    {data.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                    ))}
-                    </Pie>
-                    <Tooltip formatter={(value, name) => [`${value} tasks`, name]}/>
+        <div className="h-[350px] w-full">
+           <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={data} layout="vertical" margin={{ top: 5, right: 20, left: 20, bottom: 5 }}>
+                    <XAxis type="number" />
+                    <YAxis dataKey="name" type="category" width={80} tick={{ fontSize: 12 }} />
+                    <Tooltip
+                        cursor={{ fill: 'hsla(var(--muted))' }}
+                        content={({ active, payload, label }) => {
+                            if (active && payload && payload.length) {
+                                return (
+                                <div className="rounded-lg border bg-background p-2 shadow-sm">
+                                    <div className="grid grid-cols-1 gap-2">
+                                        <p className="text-sm font-bold text-foreground">{label}</p>
+                                        {payload.map((entry) => (
+                                            <div key={entry.dataKey} className="flex items-center justify-between">
+                                                <div className="flex items-center">
+                                                     {statusConfig[entry.dataKey as keyof typeof statusConfig]?.icon}
+                                                    <span className="ml-2 text-sm text-muted-foreground">
+                                                        {statusConfig[entry.dataKey as keyof typeof statusConfig]?.label}:
+                                                    </span>
+                                                </div>
+                                                <span className="ml-4 font-semibold">{entry.value}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                                );
+                            }
+                            return null;
+                        }}
+                    />
                     <Legend />
-                </PieChart>
+                    <Bar dataKey="tasks.pending" stackId="a" fill={statusConfig.pending.color} name="Chờ" />
+                    <Bar dataKey="tasks.in-progress" stackId="a" fill={statusConfig['in-progress'].color} name="Đang làm" />
+                    <Bar dataKey="tasks.completed" stackId="a" fill={statusConfig.completed.color} name="Hoàn thành" />
+                </BarChart>
             </ResponsiveContainer>
         </div>
       </CardContent>

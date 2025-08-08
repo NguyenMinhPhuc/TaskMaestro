@@ -1,12 +1,15 @@
+
 "use client";
 
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Search } from "lucide-react";
+import { Status } from "@/lib/types";
+
 
 export interface FilterState {
   keyword: string;
-  status: "all" | "active" | "completed";
+  status: "all" | Status;
 }
 
 interface TaskFiltersProps {
@@ -34,16 +37,17 @@ export function TaskFilters({ onFilterChange }: TaskFiltersProps) {
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
           type="search"
-          placeholder="Filter tasks by keyword..."
+          placeholder="Lọc công việc theo từ khóa..."
           className="pl-10 w-full"
           onChange={handleKeywordChange}
         />
       </div>
       <Tabs defaultValue="all" className="w-full sm:w-auto" onValueChange={handleStatusChange}>
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="all">All</TabsTrigger>
-          <TabsTrigger value="active">Active</TabsTrigger>
-          <TabsTrigger value="completed">Completed</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-4">
+          <TabsTrigger value="all">Tất cả</TabsTrigger>
+          <TabsTrigger value="pending">Chờ</TabsTrigger>
+          <TabsTrigger value="in-progress">Đang làm</TabsTrigger>
+          <TabsTrigger value="completed">Hoàn thành</TabsTrigger>
         </TabsList>
       </Tabs>
     </div>

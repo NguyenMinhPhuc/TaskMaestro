@@ -2,13 +2,22 @@
 "use client";
 
 import { useState, useEffect, useMemo } from 'react';
-import type { Task, User, Group } from '@/lib/types';
+import type { Task, User, Group, Status } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Home, Users } from 'lucide-react';
 import { TaskStats } from '@/components/task-stats';
+
+export interface UserStats {
+    name: string;
+    tasks: {
+        pending: number;
+        'in-progress': number;
+        completed: number;
+    };
+}
 
 export default function DashboardPage() {
     const [tasks, setTasks] = useState<Task[]>([]);
@@ -53,20 +62,34 @@ export default function DashboardPage() {
         return tasks.filter(t => t.groupId === selectedGroupId);
     }, [tasks, selectedGroupId]);
 
-    const taskStats = useMemo(() => {
+    const userStats: UserStats[] = useMemo(() => {
         if (!usersInGroup.length) return [];
-        
-        const stats = usersInGroup.map(user => ({
-            name: user.name,
-            tasks: tasksInGroup.filter(task => task.assigneeId === user.id).length,
-        }));
-        
-        const unassignedTasks = tasksInGroup.filter(task => !task.assigneeId).length;
-        if(unassignedTasks > 0) {
-            stats.push({ name: 'Không giao', tasks: unassignedTasks });
+
+        const stats: UserStats[] = usersInGroup.map(user => {
+            const userTasks = tasksInGroup.filter(task => task.assigneeId === user.id);
+            return {
+                name: user.name,
+                tasks: {
+                    pending: userTasks.filter(t => t.status === 'pending').length,
+                    'in-progress': userTasks.filter(t => t.status === 'in-progress').length,
+                    completed: userTasks.filter(t => t.status === 'completed').length,
+                }
+            };
+        });
+
+        const unassignedTasks = tasksInGroup.filter(task => !task.assigneeId);
+        if (unassignedTasks.length > 0) {
+            stats.push({
+                name: 'Không giao',
+                tasks: {
+                    pending: unassignedTasks.filter(t => t.status === 'pending').length,
+                    'in-progress': unassignedTasks.filter(t => t.status === 'in-progress').length,
+                    completed: unassignedTasks.filter(t => t.status === 'completed').length,
+                }
+            });
         }
         
-        return stats.filter(s => s.tasks > 0);
+        return stats.filter(s => s.tasks.pending > 0 || s.tasks['in-progress'] > 0 || s.tasks.completed > 0);
 
     }, [tasksInGroup, usersInGroup]);
 
@@ -109,8 +132,8 @@ export default function DashboardPage() {
                         </div>
                     </CardHeader>
                     <CardContent>
-                       {selectedGroupId && taskStats && taskStats.length > 0 ? (
-                            <TaskStats data={taskStats} />
+                       {selectedGroupId && userStats && userStats.length > 0 ? (
+                            <TaskStats data={userStats} />
                         ) : (
                              <div className="flex flex-col items-center justify-center gap-4 text-center text-muted-foreground py-16">
                                 <Users className="h-12 w-12" />

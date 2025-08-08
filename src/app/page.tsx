@@ -1,7 +1,8 @@
+
 "use client";
 
 import { useState, useEffect, useMemo, useCallback } from "react";
-import type { Task, User, Group } from "@/lib/types";
+import type { Task, User, Group, Status } from "@/lib/types";
 import { TaskList } from "@/components/task-list";
 import { TaskForm } from "@/components/task-form";
 import { TaskFilters, type FilterState } from "@/components/task-filters";
@@ -75,30 +76,26 @@ export default function Home() {
     }
   }, [tasks, users, groups, activeGroupId, isMounted]);
 
-  const addTask = useCallback((task: Omit<Task, 'id' | 'completed'>) => {
+  const addTask = useCallback((task: Omit<Task, 'id' | 'status'>) => {
     setTasks(prevTasks => [
-      { ...task, id: crypto.randomUUID(), completed: false },
+      { ...task, id: crypto.randomUUID(), status: 'pending' },
       ...prevTasks,
     ]);
   }, []);
 
-  const updateTask = useCallback((updatedTask: Task) => {
+  const updateTaskStatus = useCallback((taskId: string, status: Status) => {
     setTasks(prevTasks =>
-      prevTasks.map(task => (task.id === updatedTask.id ? updatedTask : task))
+      prevTasks.map(task =>
+        task.id === taskId ? { ...task, status: status } : task
+      )
     );
   }, []);
+
 
   const deleteTask = useCallback((id: string) => {
     setTasks(prevTasks => prevTasks.filter(task => task.id !== id));
   }, []);
 
-  const toggleTaskCompletion = useCallback((id: string) => {
-    setTasks(prevTasks =>
-      prevTasks.map(task =>
-        task.id === id ? { ...task, completed: !task.completed } : task
-      )
-    );
-  }, []);
   
   const activeGroup = useMemo(() => {
     return groups.find(g => g.id === activeGroupId);
@@ -116,10 +113,7 @@ export default function Home() {
       const keywordMatch = task.text
         .toLowerCase()
         .includes(filters.keyword.toLowerCase());
-      const statusMatch =
-        filters.status === "all" ||
-        (filters.status === "completed" && task.completed) ||
-        (filters.status === "active" && !task.completed);
+      const statusMatch = filters.status === "all" || filters.status === task.status;
       return groupMatch && keywordMatch && statusMatch;
     });
   }, [tasks, filters, activeGroupId]);
@@ -182,7 +176,7 @@ export default function Home() {
                 <TaskList
                   tasks={filteredTasks}
                   users={usersById}
-                  onToggleTask={toggleTaskCompletion}
+                  onUpdateTaskStatus={updateTaskStatus}
                   onDeleteTask={deleteTask}
                 />
               </div>

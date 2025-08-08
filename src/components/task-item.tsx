@@ -1,18 +1,19 @@
+
 "use client";
 
-import type { Task, Priority, User } from "@/lib/types";
-import { Checkbox } from "@/components/ui/checkbox";
+import type { Task, Priority, User, Status } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Trash2, Calendar, User as UserIcon } from "lucide-react";
+import { Trash2, Calendar, User as UserIcon, CheckCircle, CircleDashed, Loader, Circle } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 
 interface TaskItemProps {
   task: Task;
   assignee?: User;
-  onToggle: (id: string) => void;
+  onUpdateStatus: (id: string, status: Status) => void;
   onDelete: (id: string) => void;
 }
 
@@ -22,20 +23,39 @@ const priorityStyles: Record<Priority, string> = {
   low: "bg-blue-500/20 text-blue-700 border-blue-500/50 hover:bg-blue-500/30 dark:text-blue-300",
 };
 
-export function TaskItem({ task, assignee, onToggle, onDelete }: TaskItemProps) {
+const statusConfig: Record<Status, { label: string; icon: React.ElementType; color: string }> = {
+    pending: { label: "Pending", icon: CircleDashed, color: "text-gray-500" },
+    'in-progress': { label: "In Progress", icon: Loader, color: "text-blue-500" },
+    completed: { label: "Completed", icon: CheckCircle, color: "text-green-500" },
+};
+
+
+export function TaskItem({ task, assignee, onUpdateStatus, onDelete }: TaskItemProps) {
+    const CurrentStatusIcon = statusConfig[task.status].icon;
+
   return (
     <div className="flex items-center gap-4 p-4 rounded-lg bg-card hover:bg-secondary/50 transition-colors duration-200 group">
-      <Checkbox
-        id={`task-${task.id}`}
-        checked={task.completed}
-        onCheckedChange={() => onToggle(task.id)}
-        className="h-5 w-5"
-        aria-label={`Mark task "${task.text}" as ${task.completed ? 'incomplete' : 'complete'}`}
-      />
+       <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className={`h-6 w-6 ${statusConfig[task.status].color}`}>
+                    <CurrentStatusIcon className="h-5 w-5" />
+                    <span className="sr-only">Change status</span>
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+                {(Object.keys(statusConfig) as Status[]).map(status => (
+                    <DropdownMenuItem key={status} onSelect={() => onUpdateStatus(task.id, status)}>
+                        <statusConfig[status].icon className={`mr-2 h-4 w-4 ${statusConfig[status].color}`} />
+                        <span>{statusConfig[status].label}</span>
+                    </DropdownMenuItem>
+                ))}
+            </DropdownMenuContent>
+        </DropdownMenu>
+
       <div className="flex-grow">
         <p className={cn(
           "font-medium transition-colors",
-          task.completed && "line-through text-muted-foreground"
+          task.status === "completed" && "line-through text-muted-foreground"
         )}>
           {task.text}
         </p>

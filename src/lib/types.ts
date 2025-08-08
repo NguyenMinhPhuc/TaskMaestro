@@ -1,4 +1,7 @@
+
 export type Priority = "high" | "medium" | "low";
+export type Status = "pending" | "in-progress" | "completed";
+
 
 export interface User {
   id: string;
@@ -17,7 +20,7 @@ export interface Task {
   text: string;
   priority: Priority;
   dueDate: string | null;
-  completed: boolean;
+  status: Status;
   assigneeId?: string | null;
   groupId: string;
 }
