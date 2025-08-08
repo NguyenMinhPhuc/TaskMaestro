@@ -23,6 +23,7 @@ export type GenerateTaskReportInput = z.infer<typeof GenerateTaskReportInputSche
 
 
 const GenerateTaskReportOutputSchema = z.object({
+    emailSubject: z.string().describe('A concise and professional email subject line for the report.'),
     reportHtml: z.string().describe('A comprehensive task report formatted in clean, modern HTML. This will be the body of an email.')
 });
 export type GenerateTaskReportOutput = z.infer<typeof GenerateTaskReportOutputSchema>;
@@ -35,7 +36,7 @@ export async function generateTaskReport(input: GenerateTaskReportInput): Promis
     input: { schema: GenerateTaskReportInputSchema },
     output: { schema: GenerateTaskReportOutputSchema },
     prompt: `
-        You are an expert project management assistant. Your task is to generate a concise and professional project task report in HTML format.
+        You are an expert project management assistant. Your task is to generate a concise and professional project task report in HTML format, along with a suitable email subject line.
 
         The report should be suitable for the body of an email to a manager. This report is being prepared for {{managerName}}.
         Use modern styling with TailwindCSS classes if possible, but embed them as inline styles for email compatibility if necessary. Use HSL values for colors that match the app's theme (e.g., primary: 262 52% 47%, accent: 174 100% 29.2%).

@@ -109,19 +109,13 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
     }
   };
 
-  const handleConfirmAndReport = async () => {
-    if (!canModify) return;
+  const handleSendReport = async () => {
     setIsSendingReport(true);
     try {
-        if (!task.isConfirmed) {
-             onConfirm(); // This just updates the state in Firestore
-        }
-
         // Find the project this task belongs to
         const project = allProjects.find(p => p.id === task.projectId);
         if (!project) {
             toast({ title: "Lỗi", description: "Không tìm thấy dự án của công việc này.", variant: "destructive" });
-            setIsSendingReport(false);
             return;
         }
 
@@ -139,12 +133,19 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
         
         if (!targetManager) {
             toast({ title: "Lỗi", description: "Không tìm thấy người quản lý nào để gửi báo cáo.", variant: "destructive" });
-            setIsSendingReport(false);
             return;
         }
 
-        await generateAndSendReport(task, assignees, targetManager.email, targetManager.name);
-        toast({ title: "Báo cáo được tạo", description: "Nội dung email báo cáo đã được tạo và ghi vào nhật ký server." });
+        const result = await generateAndSendReport(task, assignees, targetManager.name);
+        
+        if (result.success) {
+            const subject = encodeURIComponent(result.subject);
+            const body = encodeURIComponent(result.body);
+            window.location.href = `mailto:${targetManager.email}?subject=${subject}&body=${body}`;
+            toast({ title: "Đã tạo báo cáo", description: "Đang mở ứng dụng email của bạn..." });
+        } else {
+            toast({ title: "Lỗi", description: result.error, variant: "destructive" });
+        }
     } catch(e) {
         toast({ title: "Lỗi", description: "Không thể tạo báo cáo.", variant: "destructive" });
     } finally {
@@ -152,13 +153,18 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
     }
   };
 
-  const handleUnconfirm = () => {
+  const handleToggleConfirm = () => {
     if (!canModify) return;
     try {
-        onUnconfirm();
-        toast({ title: "Thành công", description: "Đã gỡ bỏ xác nhận công việc." });
+        if (task.isConfirmed) {
+            onUnconfirm();
+            toast({ title: "Thành công", description: "Đã gỡ bỏ xác nhận công việc." });
+        } else {
+            onConfirm();
+            toast({ title: "Thành công", description: "Công việc đã được xác nhận." });
+        }
     } catch(e) {
-        toast({ title: "Lỗi", description: "Không thể gỡ bỏ xác nhận.", variant: "destructive" });
+        toast({ title: "Lỗi", description: "Không thể thay đổi trạng thái xác nhận.", variant: "destructive" });
     }
   };
 
@@ -315,6 +321,28 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
 
             <div className="flex items-center opacity-0 group-hover:opacity-100 transition-opacity">
                 {canModify && (
+                    <>
+                     <TooltipProvider>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-8 text-muted-foreground hover:bg-orange-500/10 hover:text-orange-600"
+                                    onClick={handleSendReport}
+                                    disabled={isSendingReport}
+                                >
+                                    {isSendingReport 
+                                        ? <Loader className="h-4 w-4 animate-spin"/> 
+                                        : <Mail className="h-4 w-4" />
+                                    }
+                                </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                <p>Gửi báo cáo qua Email</p>
+                            </TooltipContent>
+                        </Tooltip>
+                    </TooltipProvider>
                     <TooltipProvider>
                         <Tooltip>
                             <TooltipTrigger asChild>
@@ -325,20 +353,17 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                                         "h-8 w-8 text-muted-foreground",
                                         task.isConfirmed ? "hover:bg-yellow-500/10 hover:text-yellow-600" : "hover:bg-green-500/10 hover:text-green-600"
                                     )}
-                                    onClick={task.isConfirmed ? handleUnconfirm : handleConfirmAndReport}
-                                    disabled={isSendingReport}
+                                    onClick={handleToggleConfirm}
                                 >
-                                    {isSendingReport 
-                                        ? <Loader className="h-4 w-4 animate-spin"/> 
-                                        : task.isConfirmed ? <ShieldAlert className="h-4 w-4" /> : <ShieldCheck className="h-4 w-4" />
-                                    }
+                                    {task.isConfirmed ? <ShieldAlert className="h-4 w-4" /> : <ShieldCheck className="h-4 w-4" />}
                                 </Button>
                             </TooltipTrigger>
                             <TooltipContent>
-                                {task.isConfirmed ? <p>Gỡ bỏ xác nhận</p> : <p>Chốt công việc và gửi báo cáo</p>}
+                                {task.isConfirmed ? <p>Gỡ bỏ xác nhận</p> : <p>Chốt công việc</p>}
                             </TooltipContent>
                         </Tooltip>
                     </TooltipProvider>
+                    </>
                 )}
                  <TooltipProvider>
                     <Tooltip>

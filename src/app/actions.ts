@@ -23,9 +23,9 @@ export async function getSuggestedDueDate(taskDescription: string): Promise<{ su
   }
 }
 
-export async function generateAndSendReport(task: Task, assignees: User[], managerEmail: string, managerName: string): Promise<{ success: boolean; error?: string }> {
-    if (!task || !managerEmail) {
-        return { success: false, error: "Dữ liệu công việc hoặc email người quản lý không hợp lệ."};
+export async function generateAndSendReport(task: Task, assignees: User[], managerName: string): Promise<{ success: true, subject: string, body: string } | { success: false, error: string }> {
+    if (!task) {
+        return { success: false, error: "Dữ liệu công việc không hợp lệ."};
     }
 
     try {
@@ -35,24 +35,14 @@ export async function generateAndSendReport(task: Task, assignees: User[], manag
             managerName,
         });
 
-        const emailSubject = `Báo cáo công việc hoàn thành: ${task.text}`;
-        const emailBody = reportResult.reportHtml;
-        
-        // TODO: Integrate a real email sending service here (e.g., SendGrid, Nodemailer).
-        // For now, we will just log the email to the server console.
-        console.log("======================================================");
-        console.log("           DỊCH VỤ EMAIL MÔ PHỎNG                      ");
-        console.log("======================================================");
-        console.log(`Gửi tới: ${managerEmail}`);
-        console.log(`Chủ đề: ${emailSubject}`);
-        console.log("Nội dung (HTML):");
-        console.log(emailBody);
-        console.log("======================================================");
-
-        return { success: true };
+        return { 
+            success: true,
+            subject: reportResult.emailSubject,
+            body: reportResult.reportHtml 
+        };
 
     } catch (error) {
-        console.error("Error generating or sending report:", error);
+        console.error("Error generating report:", error);
         return { success: false, error: "Không thể tạo báo cáo." };
     }
 }
