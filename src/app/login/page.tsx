@@ -52,16 +52,17 @@ const DemoAccounts = ({ onSelect, onSeed, isSeeding }: { onSelect: (email: strin
 export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { user, signIn, loading } = useAuth();
+  const { user, signIn, loading: authLoading } = useAuth();
   const { seedData, loading: dataLoading } = useData();
   const [isSigningIn, setIsSigningIn] = useState(false);
+  const [isSeeding, setIsSeeding] = useState(false);
 
   useEffect(() => {
     // If auth is not loading and a user is logged in, redirect them.
-    if (!loading && user) {
+    if (!authLoading && user) {
       router.push('/');
     }
-  }, [user, loading, router]);
+  }, [user, authLoading, router]);
 
 
   const form = useForm<LoginFormValues>({
@@ -77,9 +78,10 @@ export default function LoginPage() {
     form.setValue("password", "password");
   };
 
-  const handleSeedData = () => {
+  const handleSeedData = async () => {
+    setIsSeeding(true);
     try {
-      seedData();
+      await seedData();
       toast({
         title: "Thành công",
         description: "Dữ liệu mẫu đã được tạo. Vui lòng thử đăng nhập.",
@@ -90,6 +92,8 @@ export default function LoginPage() {
             description: error.message || "Không thể tạo dữ liệu mẫu.",
             variant: "destructive"
         });
+    } finally {
+        setIsSeeding(false);
     }
   }
 
@@ -101,7 +105,7 @@ export default function LoginPage() {
         title: "Đăng nhập thành công!",
         description: `Chào mừng trở lại. Đang chuyển hướng...`,
       });
-      // The useEffect hook will handle the redirect once appUser is populated.
+      // The useEffect hook will handle the redirect once user is populated.
     } catch (error: any) {
       toast({
         title: "Đăng nhập thất bại",
@@ -113,7 +117,7 @@ export default function LoginPage() {
     }
   };
   
-  if (loading) {
+  if (authLoading) {
     return (
         <div className="min-h-screen flex items-center justify-center bg-background">
             <div className="flex flex-col items-center gap-4">
@@ -169,7 +173,7 @@ export default function LoginPage() {
                           />
                       </CardContent>
                       <CardFooter>
-                      <Button type="submit" className="w-full" disabled={isSigningIn || dataLoading}>
+                      <Button type="submit" className="w-full" disabled={isSigningIn || dataLoading || isSeeding}>
                           {isSigningIn ? "Đang đăng nhập..." : "Đăng nhập"}
                       </Button>
                       </CardFooter>
@@ -177,7 +181,7 @@ export default function LoginPage() {
               </Form>
           </Card>
 
-          <DemoAccounts onSelect={handleSelectUser} onSeed={handleSeedData} isSeeding={dataLoading} />
+          <DemoAccounts onSelect={handleSelectUser} onSeed={handleSeedData} isSeeding={dataLoading || isSeeding} />
         </div>
       </main>
     )

@@ -43,13 +43,13 @@ export default function UserManagementPage() {
         }
     }, [loggedInUser, authLoading, router]);
 
-    const handleUserUpdate = (isNew: boolean, userData: Omit<User, 'id'>, id?: string) => {
+    const handleUserUpdate = async (isNew: boolean, userData: Omit<User, 'id'>, id?: string) => {
         try {
             if (isNew) {
-                addUser(userData);
+                await addUser(userData);
                 toast({ title: "Thành công", description: "Người dùng mới đã được tạo." });
             } else if (id) {
-                editUser(id, userData);
+                await editUser(id, userData);
                 toast({ title: "Thành công", description: "Thông tin người dùng đã được cập nhật." });
             }
             setIsFormOpen(false);
@@ -67,7 +67,7 @@ export default function UserManagementPage() {
         }
 
         try {
-            deleteUser(deletingUser.id);
+            await deleteUser(deletingUser.id);
             toast({ title: "Thành công", description: `Người dùng ${deletingUser.name} đã được xóa.` });
         } catch(e) {
              console.error("Delete user error:", e);
@@ -269,7 +269,7 @@ export default function UserManagementPage() {
                         <AlertDialogDescription>
                             Hành động này không thể được hoàn tác. Thao tác này sẽ xóa vĩnh viễn người dùng
                             <span className="font-bold"> {deletingUser?.name} </span>
-                            khỏi Local Storage.
+                             và dữ liệu của họ từ Firestore.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

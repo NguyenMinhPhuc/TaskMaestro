@@ -3,9 +3,9 @@
 
 import { useState, useEffect, createContext, useContext, ReactNode } from 'react';
 import type { User } from '@/lib/types';
-
-const AUTH_STORAGE_KEY = 'taskmaestro-user';
-const USERS_STORAGE_KEY = 'taskmaestro-data-users'; // Key to access the user list
+import { auth, db } from '@/lib/firebase';
+import { onAuthStateChanged, signInWithEmailAndPassword, signOut as firebaseSignOut } from 'firebase/auth';
+import { doc, getDoc } from 'firebase/firestore';
 
 interface AuthContextType {
   user: User | null;
@@ -21,49 +21,47 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    try {
-      const storedUser = localStorage.getItem(AUTH_STORAGE_KEY);
-      if (storedUser) {
-        setUser(JSON.parse(storedUser));
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      if (firebaseUser) {
+        // User is signed in, now fetch their profile from Firestore
+        const userDocRef = doc(db, "users", firebaseUser.uid);
+        const userDoc = await getDoc(userDocRef);
+        if (userDoc.exists()) {
+          setUser({ id: userDoc.id, ...userDoc.data() } as User);
+        } else {
+          // Handle case where user exists in Auth but not in Firestore
+          console.error("User not found in Firestore database.");
+          setUser(null);
+        }
+      } else {
+        // User is signed out
+        setUser(null);
       }
-    } catch (error) {
-      console.error("Failed to parse user from localStorage", error);
-    } finally {
       setLoading(false);
-    }
+    });
+
+    return () => unsubscribe();
   }, []);
 
   const signIn = async (email: string, password: string) => {
-    // CRITICAL FIX: Read the user list directly from Local Storage, not from initial data.
-    const storedUsers = localStorage.getItem(USERS_STORAGE_KEY);
-    const allUsers: User[] = storedUsers ? JSON.parse(storedUsers) : [];
-    
-    const foundUser = allUsers.find(u => u.email === email);
-
-    if (!foundUser) {
-        throw new Error("Tên đăng nhập hoặc mật khẩu không đúng.");
+    try {
+        await signInWithEmailAndPassword(auth, email, password);
+    } catch(error: any) {
+         if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
+            throw new Error("Tên đăng nhập hoặc mật khẩu không đúng.");
+        }
+        throw new Error("Đã xảy ra lỗi không mong muốn khi đăng nhập.");
     }
-    
-    // This is a mock authentication check.
-    if (foundUser.password !== password) {
-        throw new Error("Tên đăng nhập hoặc mật khẩu không đúng.");
-    }
-    
-    // Don't store the password in the user object that gets saved.
-    const { password: _, ...userToSave } = foundUser;
-
-    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(userToSave));
-    setUser(userToSave);
   };
 
   const signOut = async () => {
-    localStorage.removeItem(AUTH_STORAGE_KEY);
+    await firebaseSignOut(auth);
     setUser(null);
   };
 
   const value = { user, loading, signIn, signOut };
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={value}>{!loading && children}</AuthContext.Provider>;
 }
 
 export function useAuth() {

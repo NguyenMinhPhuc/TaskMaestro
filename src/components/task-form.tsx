@@ -50,7 +50,7 @@ interface TaskFormProps {
   users: User[];
   groupId: string;
   creatorId: string;
-  onTaskCreate: (task: Omit<Task, 'id' | 'createdAt' | 'comments'>) => void;
+  onTaskCreate: (task: Omit<Task, 'id' | 'createdAt' | 'comments'>) => Promise<void>;
 }
 
 export function TaskForm({ users, groupId, creatorId, onTaskCreate }: TaskFormProps) {
@@ -99,7 +99,7 @@ export function TaskForm({ users, groupId, creatorId, onTaskCreate }: TaskFormPr
     }
   };
 
-  const onSubmit = (data: TaskFormValues) => {
+  const onSubmit = async (data: TaskFormValues) => {
     try {
         const assignee = data.assigneeId === 'null' ? null : data.assigneeId;
 
@@ -111,7 +111,7 @@ export function TaskForm({ users, groupId, creatorId, onTaskCreate }: TaskFormPr
             creatorId,
             status: 'pending',
         };
-        onTaskCreate(newTask);
+        await onTaskCreate(newTask);
         
         form.reset();
         setIsOpen(false);

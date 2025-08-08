@@ -59,7 +59,7 @@ export default function Home() {
         const storedActiveGroupId = localStorage.getItem(`activeGroupId_${loggedInUser?.id}`);
         if (storedActiveGroupId && userGroups.some(g => g.id === storedActiveGroupId)) {
             setActiveGroupId(storedActiveGroupId);
-        } else {
+        } else if (userGroups.length > 0) {
             setActiveGroupId(userGroups[0].id);
         }
     }
@@ -195,7 +195,7 @@ export default function Home() {
                   canDelete={loggedInUser.role !== 'member'}
                   onTaskStatusChange={(taskId, status) => {
                       const task = tasks.find(t => t.id === taskId);
-                      if (task) editTask(taskId, {...task, status});
+                      if (task) editTask(taskId, { status });
                   }}
                   onTaskDelete={deleteTask}
                 />

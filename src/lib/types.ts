@@ -18,7 +18,7 @@ export interface User {
   username: string;
   name: string;
   avatar: string;
-  password?: string; // Only used for initial creation/simulation
+  // Password is now handled by Firebase Auth and not stored in the user document.
   role: Role;
   managedGroupIds?: string[]; // For managers
   groupIds: string[]; // For all users to know which groups they belong to
@@ -26,7 +26,7 @@ export interface User {
 
 export interface Group {
   id: string;
-  name: string;
+  name:string;
   userIds: string[];
 }
 
