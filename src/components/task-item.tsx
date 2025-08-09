@@ -192,7 +192,7 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
         </div>
         
         {/* Main Content */}
-        <div className="flex-grow space-y-2">
+        <div className="flex-grow space-y-2 overflow-hidden">
             <AccordionTrigger className="flex-grow p-0 text-left hover:no-underline [&>svg]:ml-auto">
                 <div className="flex-grow">
                     <p
@@ -210,8 +210,8 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                 <TooltipProvider delayDuration={100}>
                     <Tooltip>
                     <TooltipTrigger asChild>
-                        <p className="text-sm text-muted-foreground mt-1 truncate max-w-full">
-                        {task.description}
+                        <p className="text-sm text-muted-foreground mt-1 break-words">
+                            {task.description}
                         </p>
                     </TooltipTrigger>
                     <TooltipContent className="max-w-xs sm:max-w-sm md:max-w-md">
