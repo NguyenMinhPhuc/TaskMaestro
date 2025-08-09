@@ -9,10 +9,12 @@ import { v4 as uuidv4 } from 'uuid';
 if (!admin.apps.length) {
     try {
         if (process.env.FIREBASE_APP_HOSTING_SERVICE_ACCOUNT) {
+             // Production environment (App Hosting)
              admin.initializeApp({
                 credential: admin.credential.applicationDefault(),
              });
         } else {
+            // Local development environment
             const serviceAccountPath = process.env.FIREBASE_SERVICE_ACCOUNT_PATH;
             if (!serviceAccountPath) {
                 throw new Error('FIREBASE_SERVICE_ACCOUNT_PATH environment variable not set. Required for local development.');
