@@ -55,7 +55,7 @@ export function TaskList({ tasks, users, projects, loggedInUser, onTaskStatusCha
   };
 
   return (
-     <Accordion type="single" collapsible className="w-full space-y-3">
+     <Accordion type="single" collapsible className="w-full space-y-4">
         {tasks.map(task => (
             <TaskItem
                 key={task.id}

@@ -23,7 +23,7 @@ const Progress = React.forwardRef<
       style={{ transform: `translateX(-${100 - (value || 0)}%)` }}
     />
      {showValue && (
-        <span className="absolute inset-0 flex items-center justify-center text-xs font-medium text-primary-foreground">
+        <span className="absolute inset-0 flex items-center justify-center text-[10px] font-medium text-primary-foreground">
             {Math.round(value || 0)}%
         </span>
     )}

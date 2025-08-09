@@ -14,6 +14,7 @@ import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import { generateTaskSummary } from '@/app/ai-actions';
+import { Card } from './ui/card';
 
 interface TaskItemProps {
   task: Task;
@@ -152,12 +153,10 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
 
   return (
     <AccordionItem value={task.id} className="border-b-0">
-       <div className={cn(
-           "flex items-center gap-4 p-4 rounded-lg bg-card hover:bg-secondary/50 transition-colors duration-200 group",
-           isLockedForMember && "bg-muted/50 hover:bg-muted/50 opacity-70"
-       )}>
+        <Card className={cn("group transition-colors duration-200", isLockedForMember && "bg-muted/50 opacity-70")}>
+       <div className="flex items-start gap-3 p-4">
         
-        <div className="flex flex-col items-center gap-2">
+        <div className="flex flex-col items-center gap-2 pt-1">
             {/* Status Changer */}
             <DropdownMenu>
             <DropdownMenuTrigger asChild disabled={isLockedForMember}>
@@ -192,33 +191,37 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
             )}
         </div>
         
-        {/* Task Content as Accordion Trigger */}
-        <AccordionTrigger className="flex-grow p-0 text-left hover:no-underline">
-            <div className="flex-grow">
-                <p
-                    className={cn(
-                    "font-medium transition-colors",
-                    task.status === "completed" && "line-through text-muted-foreground",
-                    task.isConfirmed && "font-bold"
-                    )}
-                >
-                    {task.text}
-                </p>
-                    {task.description && (
-                    <TooltipProvider delayDuration={100}>
-                        <Tooltip>
-                        <TooltipTrigger asChild>
-                            <p className="text-sm text-muted-foreground mt-1 truncate max-w-xs sm:max-w-sm md:max-w-md">
-                            {task.description}
-                            </p>
-                        </TooltipTrigger>
-                        <TooltipContent className="max-w-xs sm:max-w-sm md:max-w-md">
-                            <p className="whitespace-pre-wrap">{task.description}</p>
-                        </TooltipContent>
-                        </Tooltip>
-                    </TooltipProvider>
-                    )}
-                <div className="flex items-center gap-4 text-xs text-muted-foreground mt-2">
+        {/* Main Content */}
+        <div className="flex-grow space-y-2">
+            <AccordionTrigger className="flex-grow p-0 text-left hover:no-underline [&>svg]:ml-auto">
+                <div className="flex-grow">
+                    <p
+                        className={cn(
+                        "font-medium transition-colors break-words",
+                        task.status === "completed" && "line-through text-muted-foreground",
+                        task.isConfirmed && "font-bold"
+                        )}
+                    >
+                        {task.text}
+                    </p>
+                </div>
+            </AccordionTrigger>
+            {task.description && (
+                <TooltipProvider delayDuration={100}>
+                    <Tooltip>
+                    <TooltipTrigger asChild>
+                        <p className="text-sm text-muted-foreground mt-1 truncate max-w-full">
+                        {task.description}
+                        </p>
+                    </TooltipTrigger>
+                    <TooltipContent className="max-w-xs sm:max-w-sm md:max-w-md">
+                        <p className="whitespace-pre-wrap">{task.description}</p>
+                    </TooltipContent>
+                    </Tooltip>
+                </TooltipProvider>
+            )}
+            <div className="space-y-2">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4 text-xs text-muted-foreground">
                     <div className="flex items-center gap-1.5">
                         <PlayCircle className="h-3.5 w-3.5 text-green-500" />
                         <span>{new Date(task.createdAt).toLocaleDateString()}</span>
@@ -233,9 +236,9 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                 {task.dueDate && task.createdAt && (
                     <TooltipProvider>
                         <Tooltip>
-                            <TooltipTrigger asChild>
+                            <TooltipTrigger asChild className="w-full">
                                 <div className="mt-2">
-                                    <Progress value={progress.value} className="h-4 bg-accent" />
+                                    <Progress value={progress.value} className="h-2" showValue={false} />
                                 </div>
                             </TooltipTrigger>
                             <TooltipContent>
@@ -245,152 +248,152 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                     </TooltipProvider>
                 )}
             </div>
-        </AccordionTrigger>
 
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+                <div className="flex items-center gap-2">
+                     <Badge variant="outline" className={cn("capitalize", priorityStyles[task.priority])}>
+                        {task.priority}
+                    </Badge>
+                     <div className="flex items-center -space-x-2">
+                        {assignees.length > 0 ? (
+                            assignees.map(assignee => (
+                                <TooltipProvider key={assignee.id}>
+                                    <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Avatar className="h-6 w-6 border-2 border-background">
+                                        <AvatarImage src={assignee.avatar} alt={assignee.name} />
+                                        <AvatarFallback>{assignee.name.charAt(0).toUpperCase()}</AvatarFallback>
+                                        </Avatar>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>Giao cho {assignee.name}</p>
+                                    </TooltipContent>
+                                    </Tooltip>
+                                </TooltipProvider>
+                            ))
+                        ) : (
+                            <TooltipProvider>
+                                <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Avatar className="h-6 w-6 border-2 border-background bg-muted">
+                                        <AvatarFallback>
+                                            <UserIcon className="h-3 w-3 text-muted-foreground" />
+                                        </AvatarFallback>
+                                    </Avatar>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>Chưa giao</p>
+                                </TooltipContent>
+                                </Tooltip>
+                            </TooltipProvider>
+                        )}
+                    </div>
+                </div>
 
-        {/* Right-side controls */}
-        <div className="flex items-center gap-2">
-           <div
-                className="relative flex items-center justify-center h-8 w-8 text-muted-foreground"
-                >
-                <MessageSquare className="h-4 w-4" />
-                {comments.length > 0 && (
-                    <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs">
-                    {comments.length}
-                    </span>
-                )}
-            </div>
-
-          <Badge variant="outline" className={cn("hidden sm:inline-flex capitalize", priorityStyles[task.priority])}>
-            {task.priority}
-          </Badge>
-
-          <div className="flex items-center -space-x-2">
-            {assignees.length > 0 ? (
-                assignees.map(assignee => (
-                    <TooltipProvider key={assignee.id}>
-                        <Tooltip>
-                        <TooltipTrigger asChild>
-                            <Avatar className="h-8 w-8 border-2 border-background">
-                            <AvatarImage src={assignee.avatar} alt={assignee.name} />
-                            <AvatarFallback>{assignee.name.charAt(0).toUpperCase()}</AvatarFallback>
-                            </Avatar>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                            <p>Giao cho {assignee.name}</p>
-                        </TooltipContent>
-                        </Tooltip>
-                    </TooltipProvider>
-                ))
-            ) : (
-                 <TooltipProvider>
-                    <Tooltip>
-                    <TooltipTrigger asChild>
-                         <Avatar className="h-8 w-8 border-2 border-background bg-muted">
-                            <AvatarFallback>
-                                <UserIcon className="h-4 w-4 text-muted-foreground" />
-                            </AvatarFallback>
-                         </Avatar>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                        <p>Chưa giao</p>
-                    </TooltipContent>
-                    </Tooltip>
-                </TooltipProvider>
-            )}
-           </div>
-
-            <div className="flex items-center opacity-0 group-hover:opacity-100 transition-opacity">
-                {canGenerateReport && (
+                 <div className="flex items-center opacity-0 group-hover:opacity-100 sm:opacity-100 transition-opacity">
+                    {canGenerateReport && (
+                        <TooltipProvider>
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="h-8 w-8 text-muted-foreground hover:bg-orange-500/10 hover:text-orange-600"
+                                        onClick={handleGenerateSummary}
+                                        disabled={isGeneratingSummary}
+                                    >
+                                        {isGeneratingSummary 
+                                            ? <Loader className="h-4 w-4 animate-spin"/> 
+                                            : <Sparkles className="h-4 w-4" />
+                                        }
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>Tạo tóm tắt bằng AI</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        </TooltipProvider>
+                    )}
+                    {canModify && (
+                        <TooltipProvider>
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className={cn(
+                                            "h-8 w-8 text-muted-foreground",
+                                            task.isConfirmed ? "hover:bg-yellow-500/10 hover:text-yellow-600" : "hover:bg-green-500/10 hover:text-green-600"
+                                        )}
+                                        onClick={handleToggleConfirm}
+                                    >
+                                        {task.isConfirmed ? <ShieldAlert className="h-4 w-4" /> : <ShieldCheck className="h-4 w-4" />}
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    {task.isConfirmed ? <p>Gỡ bỏ xác nhận</p> : <p>Chốt công việc</p>}
+                                </TooltipContent>
+                            </Tooltip>
+                        </TooltipProvider>
+                    )}
                     <TooltipProvider>
                         <Tooltip>
                             <TooltipTrigger asChild>
                                 <Button
                                     variant="ghost"
                                     size="icon"
-                                    className="h-8 w-8 text-muted-foreground hover:bg-orange-500/10 hover:text-orange-600"
-                                    onClick={handleGenerateSummary}
-                                    disabled={isGeneratingSummary}
+                                    className="h-8 w-8 text-muted-foreground hover:bg-blue-500/10 hover:text-blue-600"
+                                    onClick={onEdit}
+                                    disabled={isLockedForMember}
+                                    aria-label={`Chỉnh sửa công việc "${task.text}"`}
                                 >
-                                    {isGeneratingSummary 
-                                        ? <Loader className="h-4 w-4 animate-spin"/> 
-                                        : <Sparkles className="h-4 w-4" />
-                                    }
+                                    <Edit className="h-4 w-4" />
                                 </Button>
                             </TooltipTrigger>
                             <TooltipContent>
-                                <p>Tạo tóm tắt bằng AI</p>
+                                <p>Chỉnh sửa công việc</p>
                             </TooltipContent>
                         </Tooltip>
                     </TooltipProvider>
-                )}
-                {canModify && (
                     <TooltipProvider>
                         <Tooltip>
                             <TooltipTrigger asChild>
                                 <Button
                                     variant="ghost"
                                     size="icon"
-                                    className={cn(
-                                        "h-8 w-8 text-muted-foreground",
-                                        task.isConfirmed ? "hover:bg-yellow-500/10 hover:text-yellow-600" : "hover:bg-green-500/10 hover:text-green-600"
-                                    )}
-                                    onClick={handleToggleConfirm}
+                                    className="h-8 w-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                                    onClick={handleDelete}
+                                    disabled={isLockedForMember}
+                                    aria-label={`Xóa công việc "${task.text}"`}
                                 >
-                                    {task.isConfirmed ? <ShieldAlert className="h-4 w-4" /> : <ShieldCheck className="h-4 w-4" />}
+                                    <Trash2 className="h-4 w-4" />
                                 </Button>
                             </TooltipTrigger>
                             <TooltipContent>
-                                {task.isConfirmed ? <p>Gỡ bỏ xác nhận</p> : <p>Chốt công việc</p>}
+                                <p>Xóa công việc</p>
                             </TooltipContent>
                         </Tooltip>
                     </TooltipProvider>
-                )}
-                 <TooltipProvider>
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-8 w-8 text-muted-foreground hover:bg-blue-500/10 hover:text-blue-600"
-                                onClick={onEdit}
-                                disabled={isLockedForMember}
-                                aria-label={`Chỉnh sửa công việc "${task.text}"`}
-                            >
-                                <Edit className="h-4 w-4" />
-                            </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                            <p>Chỉnh sửa công việc</p>
-                        </TooltipContent>
-                    </Tooltip>
-                </TooltipProvider>
-                 <TooltipProvider>
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-8 w-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                                onClick={handleDelete}
-                                disabled={isLockedForMember}
-                                aria-label={`Xóa công việc "${task.text}"`}
-                            >
-                                <Trash2 className="h-4 w-4" />
-                            </Button>
-                        </TooltipTrigger>
-                         <TooltipContent>
-                            <p>Xóa công việc</p>
-                        </TooltipContent>
-                    </Tooltip>
-                </TooltipProvider>
+                 </div>
             </div>
         </div>
-      </div>
 
+        {/* Right-side info */}
+         <div
+            className="relative flex items-center justify-center h-8 w-8 text-muted-foreground"
+            >
+            <MessageSquare className="h-4 w-4" />
+            {comments.length > 0 && (
+                <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs">
+                {comments.length}
+                </span>
+            )}
+        </div>
+      </div>
+      </Card>
       {/* Accordion Content for Comments */}
       <AccordionContent>
-        <div className="pl-16 pr-6 pb-4">{children}</div>
+        <div className="px-4 pb-4">{children}</div>
       </AccordionContent>
     </AccordionItem>
   );
