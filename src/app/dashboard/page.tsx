@@ -84,8 +84,12 @@ export default function DashboardPage() {
         if (selectedProjectId === 'all') {
             const projectIdsInScope = new Set(manageableProjects.map(p => p.id));
             const userIdsInScope = new Set<string>();
-            manageableProjects.forEach(p => {
-                p.userIds.forEach(uid => userIdsInScope.add(uid));
+            
+            // Collect all users from all manageable projects, regardless of role
+            users.forEach(user => {
+                if ((user.projectIds || []).some(pid => projectIdsInScope.has(pid))) {
+                    userIdsInScope.add(user.id);
+                }
             });
 
             return {
@@ -96,9 +100,12 @@ export default function DashboardPage() {
 
         const selectedProject = projects.find(p => p.id === selectedProjectId);
         if (!selectedProject) return { usersInScope: [], tasksInScope: [] };
-
+        
+        // When a specific project is selected, get all users in that project
+        const userIdsInProject = new Set(selectedProject.userIds);
+        
         return {
-            usersInScope: users.filter(u => selectedProject.userIds.includes(u.id)),
+            usersInScope: users.filter(u => userIdsInProject.has(u.id)),
             tasksInScope: tasks.filter(task => task.projectId === selectedProjectId)
         };
     }, [users, projects, tasks, selectedProjectId, manageableProjects]);

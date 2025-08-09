@@ -86,9 +86,18 @@ export default function UserManagementPage() {
             managedProjects.forEach(p => {
                 p.userIds.forEach(uid => managedUserIds.add(uid));
             });
+            // A manager should also see other managers/admins if they are part of the managed project
+            const allUsersInManagedProjects = users.filter(u => 
+                (u.projectIds || []).some(pid => managedProjectIds.includes(pid))
+            );
+            
             // Also include self
-            managedUserIds.add(loggedInUser.id);
-            manageableUsers = users.filter(u => managedUserIds.has(u.id));
+            allUsersInManagedProjects.push(loggedInUser);
+            
+            // Deduplicate
+            const userMap = new Map<string, User>();
+            allUsersInManagedProjects.forEach(u => userMap.set(u.id, u));
+            manageableUsers = Array.from(userMap.values());
         }
 
         if (filterProjectId === 'all') {
