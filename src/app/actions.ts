@@ -84,6 +84,47 @@ export async function editUserInFirestore(userId: string, userData: Partial<Omit
     await batch.commit();
 }
 
+export async function deleteUserInFirestore(userId: string) {
+    const db = getFirestore();
+    const batch = db.batch();
+    
+    // 1. Delete user from Firebase Auth
+    try {
+        await admin.auth().deleteUser(userId);
+    } catch(error: any) {
+        console.error(`Failed to delete user from Auth: ${userId}`, error);
+        // If user not in auth, we can still proceed to delete from Firestore
+        if (error.code !== 'auth/user-not-found') {
+            throw new Error('Failed to delete user from Authentication service.');
+        }
+    }
+
+    // 2. Remove user from all projects they are a member of
+    const userDocRef = db.collection('users').doc(userId);
+    const userDoc = await userDocRef.get();
+    if (userDoc.exists) {
+        const userData = userDoc.data() as User;
+        const projectIds = userData.projectIds || [];
+        
+        projectIds.forEach(projectId => {
+            const projectRef = db.collection('projects').doc(projectId);
+            batch.update(projectRef, { userIds: arrayRemove(userId) });
+        });
+        
+        // Remove from tasks assigneeIds
+        const tasksQuery = db.collection('tasks').where('assigneeIds', 'array-contains', userId);
+        const tasksSnapshot = await tasksQuery.get();
+        tasksSnapshot.forEach(taskDoc => {
+            batch.update(taskDoc.ref, { assigneeIds: arrayRemove(userId) });
+        });
+        
+        // 3. Delete the user document from Firestore
+        batch.delete(userDocRef);
+    }
+
+    await batch.commit();
+}
+
 
 // --- Project Actions ---
 export async function addProjectInFirestore(projectData: Pick<Project, 'name' | 'userIds'>, managerIds: string[]) {
