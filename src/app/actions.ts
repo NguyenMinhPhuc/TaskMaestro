@@ -1,20 +1,41 @@
 
 "use server";
 
-import { config } from 'dotenv';
-config();
-
 import * as admin from 'firebase-admin';
 import { getFirestore, Timestamp, arrayUnion, arrayRemove, writeBatch, getDocs, query, where, getDoc, collection, doc, runTransaction } from 'firebase-admin/firestore';
-import { initFirebaseAdmin } from "@/lib/firebase-admin";
-import type { User, Project, Task, Comment, Role } from "@/lib/types";
 import { v4 as uuidv4 } from 'uuid';
+
+// --- Firebase Admin Initialization ---
+// Moved directly into actions.ts to ensure it's only run on the server.
+if (!admin.apps.length) {
+    try {
+        // When running on Firebase App Hosting, the service account credentials
+        // are automatically available in the environment.
+        if (process.env.FIREBASE_APP_HOSTING_SERVICE_ACCOUNT) {
+             admin.initializeApp({
+                credential: admin.credential.applicationDefault(),
+             });
+        } else {
+            // For local development, use the service account file.
+            const serviceAccountPath = process.env.FIREBASE_SERVICE_ACCOUNT_PATH;
+            if (!serviceAccountPath) {
+                throw new Error('FIREBASE_SERVICE_ACCOUNT_PATH environment variable not set. Required for local development.');
+            }
+            const serviceAccount = JSON.parse(require('fs').readFileSync(serviceAccountPath, 'utf8'));
+            admin.initializeApp({
+                credential: admin.credential.cert(serviceAccount)
+            });
+        }
+    } catch (error: any) {
+        console.error("Firebase Admin Initialization Error:", error);
+        // Throw a more specific error to help with debugging.
+        throw new Error(`Failed to initialize Firebase Admin SDK: ${error.message}`);
+    }
+}
 
 
 // --- User Actions ---
 export async function createUser(userData: Omit<User, 'id'> & { password?: string }): Promise<{ success: boolean; error?: string }> {
-    await initFirebaseAdmin();
-    
     if (!userData.password) {
         return { success: false, error: "Mật khẩu là bắt buộc khi tạo người dùng mới." };
     }
@@ -58,7 +79,6 @@ export async function createUser(userData: Omit<User, 'id'> & { password?: strin
 }
 
 export async function editUserInFirestore(userId: string, userData: Partial<Omit<User, 'id'>>) {
-    await initFirebaseAdmin();
     const db = getFirestore();
     const userDocRef = doc(db, "users", userId);
     const originalUserDoc = await userDocRef.get();
@@ -113,7 +133,6 @@ export async function editUserInFirestore(userId: string, userData: Partial<Omit
 
 
 export async function deleteUserInFirestore(userId: string) {
-    await initFirebaseAdmin();
     const db = getFirestore();
     const batch = db.batch();
     const userRef = doc(db, "users", userId);
@@ -143,7 +162,6 @@ export async function deleteUserInFirestore(userId: string) {
 
 // --- Project Actions ---
 export async function addProjectInFirestore(projectData: Pick<Project, 'name' | 'userIds'>, managerIds: string[]) {
-    await initFirebaseAdmin();
     const db = getFirestore();
     const batch = db.batch();
 
@@ -164,7 +182,6 @@ export async function addProjectInFirestore(projectData: Pick<Project, 'name' | 
 }
 
 export async function editProjectInFirestore(projectId: string, projectData: Pick<Project, 'name' | 'userIds'>, managerIds: string[]) {
-    await initFirebaseAdmin();
     const db = getFirestore();
     const batch = db.batch();
     const projectRef = doc(db, "projects", projectId);
@@ -215,7 +232,6 @@ export async function editProjectInFirestore(projectId: string, projectData: Pic
 }
 
 export async function deleteProjectInFirestore(projectId: string) {
-    await initFirebaseAdmin();
     const db = getFirestore();
     const batch = db.batch();
     const projectRef = doc(db, "projects", projectId);
@@ -252,7 +268,6 @@ export async function deleteProjectInFirestore(projectId: string) {
 
 // --- Task Actions ---
 export async function addTaskInFirestore(taskData: Omit<Task, 'id' | 'createdAt' | 'comments'>) {
-    await initFirebaseAdmin();
     const db = getFirestore();
     const newTaskRef = doc(collection(db, "tasks"));
     const newTaskPayload = {
@@ -269,7 +284,6 @@ export async function addTaskInFirestore(taskData: Omit<Task, 'id' | 'createdAt'
 }
 
 export async function editTaskInFirestore(taskId: string, taskData: Partial<Omit<Task, 'id' | 'createdAt' | 'comments'>>) {
-    await initFirebaseAdmin();
     const db = getFirestore();
     const taskDocRef = doc(db, "tasks", taskId);
     const dataToUpdate: { [key: string]: any } = { ...taskData };
@@ -286,14 +300,12 @@ export async function editTaskInFirestore(taskId: string, taskData: Partial<Omit
 }
 
 export async function deleteTaskInFirestore(taskId: string) {
-    await initFirebaseAdmin();
     const db = getFirestore();
     const taskDocRef = doc(db, "tasks", taskId);
     await taskDocRef.delete();
 }
 
 export async function addCommentToTaskInFirestore(taskId: string, commentData: Omit<Comment, 'id' | 'createdAt' | 'likes'>) {
-    await initFirebaseAdmin();
     const db = getFirestore();
     const taskDocRef = doc(db, "tasks", taskId);
     const newComment: Comment = {
@@ -309,7 +321,6 @@ export async function addCommentToTaskInFirestore(taskId: string, commentData: O
 
 export async function acceptTaskInFirestore(taskId: string, userId: string) {
     if (!userId) return;
-    await initFirebaseAdmin();
     const db = getFirestore();
     const taskDocRef = doc(db, "tasks", taskId);
     await taskDocRef.update({
@@ -319,7 +330,6 @@ export async function acceptTaskInFirestore(taskId: string, userId: string) {
 
 export async function toggleCommentLikeInFirestore(taskId: string, commentId: string, userId: string) {
     if (!userId) return;
-    await initFirebaseAdmin();
     const db = getFirestore();
     const taskRef = doc(db, "tasks", taskId);
   
@@ -358,5 +368,7 @@ export async function toggleCommentLikeInFirestore(taskId: string, commentId: st
       throw e;
     }
 }
+import type { User, Project, Task, Comment } from "@/lib/types";
+    
 
     
