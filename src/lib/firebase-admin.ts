@@ -9,16 +9,18 @@ export const initFirebaseAdmin = () => {
 
     const serviceAccount = process.env.FIREBASE_SERVICE_ACCOUNT;
 
-    if (!serviceAccount) {
-        throw new Error('The FIREBASE_SERVICE_ACCOUNT environment variable is not set. It is required for server-side authentication.');
+    if (!serviceAccount || serviceAccount === 'PASTE_YOUR_FIREBASE_SERVICE_ACCOUNT_JSON_HERE') {
+        throw new Error('The FIREBASE_SERVICE_ACCOUNT environment variable is not set correctly. Please check your .env file.');
     }
 
     try {
+        // Firebase service account JSON must be parsed from a string.
         const parsedServiceAccount = JSON.parse(serviceAccount);
         admin.initializeApp({
             credential: admin.credential.cert(parsedServiceAccount),
         });
     } catch (error: any) {
-        throw new Error(`Failed to parse or use FIREBASE_SERVICE_ACCOUNT: ${error.message}`);
+        // Add more context to the error message to help with debugging.
+        throw new Error(`Failed to parse FIREBASE_SERVICE_ACCOUNT. Make sure it's a valid, single-line JSON string in your .env file. Original error: ${error.message}`);
     }
 };
