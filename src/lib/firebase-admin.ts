@@ -1,5 +1,7 @@
 
 import * as admin from 'firebase-admin';
+import * as fs from 'fs';
+import * as path from 'path';
 
 export const initFirebaseAdmin = () => {
     // Check if already initialized to prevent re-initialization
@@ -7,20 +9,26 @@ export const initFirebaseAdmin = () => {
         return;
     }
 
-    const serviceAccount = process.env.FIREBASE_SERVICE_ACCOUNT;
+    const serviceAccountPath = process.env.FIREBASE_SERVICE_ACCOUNT_PATH;
 
-    if (!serviceAccount || serviceAccount === 'PASTE_YOUR_FIREBASE_SERVICE_ACCOUNT_JSON_HERE') {
-        throw new Error('The FIREBASE_SERVICE_ACCOUNT environment variable is not set correctly. Please check your .env file.');
+    if (!serviceAccountPath) {
+        throw new Error('The FIREBASE_SERVICE_ACCOUNT_PATH environment variable is not set. Please point it to your service account JSON file.');
     }
 
     try {
-        // Firebase service account JSON must be parsed from a string.
-        const parsedServiceAccount = JSON.parse(serviceAccount);
+        const resolvedPath = path.resolve(process.cwd(), serviceAccountPath);
+        if (!fs.existsSync(resolvedPath)) {
+            throw new Error(`Service account file not found at path: ${resolvedPath}. Make sure the path in FIREBASE_SERVICE_ACCOUNT_PATH is correct.`);
+        }
+
+        const serviceAccount = JSON.parse(fs.readFileSync(resolvedPath, 'utf8'));
+        
         admin.initializeApp({
-            credential: admin.credential.cert(parsedServiceAccount),
+            credential: admin.credential.cert(serviceAccount),
         });
+
     } catch (error: any) {
         // Add more context to the error message to help with debugging.
-        throw new Error(`Failed to parse FIREBASE_SERVICE_ACCOUNT. Make sure it's a valid, single-line JSON string in your .env file. Original error: ${error.message}`);
+        throw new Error(`Failed to initialize Firebase Admin SDK. Please check the service account file and path. Original error: ${error.message}`);
     }
 };
