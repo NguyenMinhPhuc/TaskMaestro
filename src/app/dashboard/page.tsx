@@ -14,6 +14,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/use-auth';
 import { useData } from '@/hooks/use-data';
 import { UserStatsTable } from '@/components/user-stats-table';
+import { UserHoursTable } from '@/components/user-hours-table';
 
 export interface UserStats {
     name: string;
@@ -23,6 +24,14 @@ export interface UserStats {
         completed: number;
     };
 }
+
+export interface UserHourStats {
+    name: string;
+    completedHours: number;
+    remainingHours: number;
+    totalHours: number;
+}
+
 
 export default function DashboardPage() {
     const router = useRouter();
@@ -132,6 +141,61 @@ export default function DashboardPage() {
 
     }, [tasksInScope, usersInScope]);
 
+    const userHourStats: UserHourStats[] = useMemo(() => {
+        if (!usersInScope.length) return [];
+        
+        const statsMap: { [key: string]: UserHourStats } = {};
+
+        usersInScope.forEach(user => {
+            statsMap[user.id] = {
+                name: user.name,
+                completedHours: 0,
+                remainingHours: 0,
+                totalHours: 0
+            };
+        });
+
+        const unassignedStats: UserHourStats = {
+            name: 'Không giao',
+            completedHours: 0,
+            remainingHours: 0,
+            totalHours: 0
+        };
+
+        tasksInScope.forEach(task => {
+            const hours = task.estimatedHours || 0;
+            if (hours === 0) return;
+
+            const processStats = (stats: UserHourStats) => {
+                if (task.status === 'completed') {
+                    stats.completedHours += hours;
+                } else {
+                    stats.remainingHours += hours;
+                }
+                stats.totalHours += hours;
+            };
+
+            if (task.assigneeIds.length === 0) {
+                processStats(unassignedStats);
+            } else {
+                task.assigneeIds.forEach(assigneeId => {
+                    if (statsMap[assigneeId]) {
+                        processStats(statsMap[assigneeId]);
+                    }
+                });
+            }
+        });
+
+        const stats = Object.values(statsMap);
+        if(unassignedStats.totalHours > 0) {
+            stats.push(unassignedStats);
+        }
+
+        return stats.filter(s => s.totalHours > 0);
+
+    }, [tasksInScope, usersInScope]);
+
+
     if (isLoading || !loggedInUser) {
         return (
             <div className="min-h-screen bg-background p-4 sm:p-6 md:p-8 flex items-center justify-center">
@@ -185,10 +249,23 @@ export default function DashboardPage() {
                         </div>
                     </CardHeader>
                     <CardContent className="space-y-8">
-                       {selectedProjectId && userStats && userStats.length > 0 ? (
+                       {selectedProjectId ? (
                             <>
-                                <TaskStats data={userStats} />
-                                <UserStatsTable data={userStats} />
+                                {userStats && userStats.length > 0 ? (
+                                    <>
+                                        <TaskStats data={userStats} />
+                                        <UserStatsTable data={userStats} />
+                                    </>
+                                ) : (
+                                    <div className="flex flex-col items-center justify-center gap-4 text-center text-muted-foreground py-16">
+                                        <FolderKanban className="h-12 w-12" />
+                                        <h3 className="text-lg font-semibold">{manageableProjects.length > 0 ? "Không có dữ liệu công việc" : "Không có dự án để hiển thị"}</h3>
+                                        <p className="text-sm">{manageableProjects.length > 0 ? "Không có công việc nào được giao trong dự án này." : (loggedInUser.role === 'manager' ? "Bạn không quản lý dự án nào." : "Bạn cần được thêm vào một dự án.")}</p>
+                                    </div>
+                                )}
+                                {userHourStats && userHourStats.length > 0 && (
+                                    <UserHoursTable data={userHourStats} />
+                                )}
                             </>
                         ) : (
                              <div className="flex flex-col items-center justify-center gap-4 text-center text-muted-foreground py-16">
