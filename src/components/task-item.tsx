@@ -275,19 +275,20 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                     )}
                 </div>
                 {task.dueDate && task.createdAt && (
-                     <div className="pt-1 group">
+                    <div className="pt-1 group flex items-center gap-2">
                         <TooltipProvider>
                             <Tooltip>
                                 <TooltipTrigger asChild className="w-full">
-                                    <div>
-                                         <Progress value={progress.value} indicatorClassName={progress.colorClass} className="h-2"/>
-                                    </div>
+                                     <Progress value={progress.value} indicatorClassName={progress.colorClass} />
                                 </TooltipTrigger>
                                 <TooltipContent>
-                                <p>{progress.tooltip}</p>
+                                    <p>{progress.tooltip}</p>
                                 </TooltipContent>
                             </Tooltip>
                         </TooltipProvider>
+                        <span className="text-xs font-medium text-muted-foreground w-12 text-right">
+                            {progress.value.toFixed(0)}%
+                        </span>
                     </div>
                 )}
             </div>
