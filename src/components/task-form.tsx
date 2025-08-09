@@ -162,7 +162,7 @@ export function TaskForm({
 
   const onSubmit = async (data: TaskFormValues) => {
     try {
-        const fullDueDate = data.dueDate ? `${data.dueDate}T${data.dueTime || '00:00'}:00` : null;
+        const fullDueDate = data.dueDate && data.dueDate.trim() !== '' ? `${data.dueDate}T${data.dueTime || '00:00'}:00` : null;
 
         if (isNewTask) {
             const newTask: Omit<Task, 'id' | 'createdAt' | 'comments'> = { 
