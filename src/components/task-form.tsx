@@ -292,7 +292,6 @@ export function TaskForm({
                               <Input 
                                 type="date"
                                 {...field}
-                                value={field.value ?? ""}
                                 className="pr-10"
                               />
                               <Button
