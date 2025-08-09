@@ -7,14 +7,11 @@ import { v4 as uuidv4 } from 'uuid';
 import type { User, Project, Task, Comment } from "@/lib/types";
 
 // --- Firebase Admin Initialization ---
-// This function ensures that Firebase Admin is initialized only once.
 const initFirebaseAdmin = () => {
     if (admin.apps.length > 0) {
         return;
     }
     try {
-        // This single method works for both local development (via gcloud auth)
-        // and production on App Hosting.
         admin.initializeApp({
             credential: admin.credential.applicationDefault(),
         });
@@ -24,12 +21,10 @@ const initFirebaseAdmin = () => {
     }
 };
 
-// Call the initialization function when the module is loaded.
-initFirebaseAdmin();
-
 
 // --- User Actions ---
 export async function createUser(userData: Omit<User, 'projectIds' | 'managedProjectIds' | 'id' | 'password'> & { id: string }): Promise<{ success: boolean; error?: string }> {
+    initFirebaseAdmin();
     try {
         const db = getFirestore();
         await db.collection('users').doc(userData.id).set({
@@ -52,6 +47,7 @@ export async function createUser(userData: Omit<User, 'projectIds' | 'managedPro
 }
 
 export async function editUserInFirestore(userId: string, userData: Partial<Omit<User, 'id'>>) {
+    initFirebaseAdmin();
     const db = getFirestore();
     const userDocRef = db.collection("users").doc(userId);
     const originalUserDoc = await userDocRef.get();
@@ -85,6 +81,7 @@ export async function editUserInFirestore(userId: string, userData: Partial<Omit
 }
 
 export async function deleteUserInFirestore(userId: string) {
+    initFirebaseAdmin();
     const db = getFirestore();
     const batch = db.batch();
     
@@ -128,6 +125,7 @@ export async function deleteUserInFirestore(userId: string) {
 
 // --- Project Actions ---
 export async function addProjectInFirestore(projectData: Pick<Project, 'name' | 'userIds'>, managerIds: string[]) {
+    initFirebaseAdmin();
     const db = getFirestore();
     const batch = db.batch();
 
@@ -150,6 +148,7 @@ export async function addProjectInFirestore(projectData: Pick<Project, 'name' | 
 }
 
 export async function editProjectInFirestore(projectId: string, projectData: Pick<Project, 'name' | 'userIds'>, managerIds: string[]) {
+    initFirebaseAdmin();
     const db = getFirestore();
     const batch = db.batch();
     const projectRef = db.collection("projects").doc(projectId);
@@ -203,6 +202,7 @@ export async function editProjectInFirestore(projectId: string, projectData: Pic
 }
 
 export async function deleteProjectInFirestore(projectId: string) {
+    initFirebaseAdmin();
     const db = getFirestore();
     const batch = db.batch();
     const projectRef = db.collection("projects").doc(projectId);
@@ -243,6 +243,7 @@ export async function deleteProjectInFirestore(projectId: string) {
 
 // --- Task Actions ---
 export async function addTaskInFirestore(taskData: Omit<Task, 'id' | 'createdAt' | 'comments'>) {
+    initFirebaseAdmin();
     const db = getFirestore();
     const newTaskRef = db.collection("tasks").doc();
     const newTaskPayload = {
@@ -259,6 +260,7 @@ export async function addTaskInFirestore(taskData: Omit<Task, 'id' | 'createdAt'
 }
 
 export async function editTaskInFirestore(taskId: string, taskData: Partial<Omit<Task, 'id' | 'createdAt' | 'comments'>>) {
+    initFirebaseAdmin();
     const db = getFirestore();
     const taskDocRef = db.collection("tasks").doc(taskId);
     const dataToUpdate: { [key: string]: any } = { ...taskData };
@@ -275,12 +277,14 @@ export async function editTaskInFirestore(taskId: string, taskData: Partial<Omit
 }
 
 export async function deleteTaskInFirestore(taskId: string) {
+    initFirebaseAdmin();
     const db = getFirestore();
     const taskDocRef = db.collection("tasks").doc(taskId);
     await taskDocRef.delete();
 }
 
 export async function addCommentToTaskInFirestore(taskId: string, commentData: Omit<Comment, 'id' | 'createdAt' | 'likes'>) {
+    initFirebaseAdmin();
     const db = getFirestore();
     const taskDocRef = db.collection("tasks").doc(taskId);
     const newComment: Comment = {
@@ -296,6 +300,7 @@ export async function addCommentToTaskInFirestore(taskId: string, commentData: O
 
 export async function acceptTaskInFirestore(taskId: string, userId: string) {
     if (!userId) return;
+    initFirebaseAdmin();
     const db = getFirestore();
     const taskDocRef = db.collection("tasks").doc(taskId);
     await taskDocRef.update({
@@ -305,6 +310,7 @@ export async function acceptTaskInFirestore(taskId: string, userId: string) {
 
 export async function toggleCommentLikeInFirestore(taskId: string, commentId: string, userId: string) {
     if (!userId) return;
+    initFirebaseAdmin();
     const db = getFirestore();
     const taskRef = db.collection("tasks").doc(taskId);
   
