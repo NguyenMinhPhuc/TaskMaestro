@@ -63,21 +63,26 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
     if (task.dueDate && task.createdAt) {
       const calculateProgress = () => {
         const now = new Date();
+        now.setHours(0, 0, 0, 0);
+
         const start = new Date(task.createdAt);
+        start.setHours(0, 0, 0, 0);
+
         const end = new Date(task.dueDate);
+        end.setHours(0, 0, 0, 0);
 
         if (task.status === 'completed') {
             setProgress({ value: 100, tooltip: 'Đã hoàn thành!', colorClass: 'bg-green-500' });
             return;
         }
-
+        
         const totalDuration = end.getTime() - start.getTime();
         const elapsedDuration = now.getTime() - start.getTime();
 
         let percentage = 0;
         if (totalDuration > 0) {
             percentage = Math.min(100, (elapsedDuration / totalDuration) * 100);
-        } else if (elapsedDuration >= 0) {
+        } else if (now.getTime() >= end.getTime()) {
             percentage = 100;
         }
 
@@ -86,9 +91,9 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
 
         if (now >= end) {
           const daysOver = Math.ceil((now.getTime() - end.getTime()) / (1000 * 3600 * 24));
-          tooltip = `Quá hạn ${daysOver} ngày`;
+          tooltip = daysOver > 0 ? `Quá hạn ${daysOver} ngày` : 'Hôm nay là hạn chót';
           percentage = 100;
-          colorClass = 'bg-red-500'; // Overdue is always red
+          colorClass = 'bg-red-500'; 
         } else {
             const daysLeft = Math.ceil((end.getTime() - now.getTime()) / (1000 * 3600 * 24));
             tooltip = `Còn lại ${daysLeft} ngày`;
@@ -99,12 +104,10 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
             }
         }
         
-        setProgress({ value: percentage, tooltip, colorClass });
+        setProgress({ value: parseFloat(percentage.toFixed(2)), tooltip, colorClass });
       };
 
       calculateProgress();
-      const interval = setInterval(calculateProgress, 60000); // Update every minute
-      return () => clearInterval(interval);
     } else {
         setProgress({ value: 0, tooltip: 'Không có ngày hết hạn', colorClass: 'bg-gray-400' });
     }
@@ -279,7 +282,7 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                         <TooltipProvider>
                             <Tooltip>
                                 <TooltipTrigger asChild className="w-full">
-                                     <Progress value={progress.value} indicatorClassName={progress.colorClass} />
+                                     <Progress value={progress.value} indicatorClassName={progress.colorClass} className="h-2" />
                                 </TooltipTrigger>
                                 <TooltipContent>
                                     <p>{progress.tooltip}</p>
@@ -287,7 +290,7 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                             </Tooltip>
                         </TooltipProvider>
                         <span className="text-xs font-medium text-muted-foreground w-12 text-right">
-                            {progress.value.toFixed(0)}%
+                            {progress.value.toFixed(2)}%
                         </span>
                     </div>
                 )}
@@ -459,3 +462,4 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
     </AccordionItem>
   );
 }
+
