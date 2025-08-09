@@ -391,7 +391,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         const dataToUpdate: { [key: string]: any } = { ...taskData };
         if (taskData.dueDate) {
             dataToUpdate.dueDate = Timestamp.fromDate(new Date(taskData.dueDate));
-        } else if (taskData.hasOwnProperty('dueDate')) { 
+        } else if (taskData.hasOwnProperty('dueDate') && taskData.dueDate === null) { 
             dataToUpdate.dueDate = null;
         }
         await updateDoc(taskDocRef, dataToUpdate);
@@ -494,3 +494,5 @@ export function useData() {
   }
   return context;
 }
+
+    
