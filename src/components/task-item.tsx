@@ -162,9 +162,9 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
   return (
     <AccordionItem value={task.id} className="border-b-0">
         <Card className={cn("transition-colors duration-200 border shadow-sm", isLockedForMember && "bg-muted/50 opacity-70")}>
-       <div className="flex items-start gap-3 p-4">
+       <div className="flex flex-col sm:flex-row items-start gap-3 p-4">
         
-        <div className="flex flex-col items-center gap-2 pt-1">
+        <div className="flex flex-row sm:flex-col items-center gap-2 pt-1 self-stretch">
             <DropdownMenu>
             <DropdownMenuTrigger asChild disabled={isLockedForMember}>
                 <Button variant="ghost" size="icon" className={cn("h-6 w-6", statusConfig[task.status].color)}>
@@ -204,7 +204,7 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                     <div className="flex-grow">
                         <p
                             className={cn(
-                            "font-medium transition-colors break-words",
+                            "font-medium break-words",
                             task.status === "completed" && "line-through text-muted-foreground",
                             task.isConfirmed && "font-bold"
                             )}
@@ -235,7 +235,7 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                             {task.description}
                         </p>
                     </TooltipTrigger>
-                    <TooltipContent className="max-w-xs sm:max-w-sm md:max-w-md bg-card text-card-foreground border-border shadow-lg">
+                    <TooltipContent className="max-w-xs sm:max-w-sm md:max-w-md bg-card text-card-foreground border shadow-lg">
                         <p className="whitespace-pre-wrap">{task.description}</p>
                     </TooltipContent>
                     </Tooltip>
