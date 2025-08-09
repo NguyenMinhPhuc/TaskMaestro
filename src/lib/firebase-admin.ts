@@ -22,6 +22,10 @@ export const initFirebaseAdmin = () => {
         }
 
         const serviceAccount = JSON.parse(fs.readFileSync(resolvedPath, 'utf8'));
+
+        if (!serviceAccount.project_id || !serviceAccount.private_key) {
+            throw new Error('The service account file is missing required fields like "project_id" or "private_key". Please ensure you have a valid service account JSON file.');
+        }
         
         admin.initializeApp({
             credential: admin.credential.cert(serviceAccount),
