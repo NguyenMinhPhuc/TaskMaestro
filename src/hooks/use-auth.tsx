@@ -37,6 +37,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // onAuthStateChanged will handle setting the user and loading state automatically.
         // We don't need to do anything else here.
     } catch(error: any) {
+        console.error("Firebase Sign-In Error:", error);
         // Handle specific auth errors to give user better feedback
          if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
             throw new Error("Tên đăng nhập hoặc mật khẩu không đúng.");
