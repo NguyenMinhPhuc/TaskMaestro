@@ -46,7 +46,6 @@ const formSchema = z.object({
   description: z.string().optional(),
   priority: z.enum(["low", "medium", "high"]),
   dueDate: z.string().nullable(),
-  dueTime: z.string().optional(),
   assigneeIds: z.array(z.string()).min(0),
   estimatedHours: z.coerce.number().min(0, "Số giờ phải là số dương").optional(),
 });
@@ -95,7 +94,6 @@ export function TaskForm({
       description: "",
       priority: "medium",
       dueDate: null,
-      dueTime: "00:00",
       assigneeIds: isMember ? [loggedInUser.id] : [],
       estimatedHours: 0,
     },
@@ -109,7 +107,6 @@ export function TaskForm({
             description: "",
             priority: "medium",
             dueDate: null,
-            dueTime: "00:00",
             assigneeIds: isMember ? [loggedInUser.id] : [],
             estimatedHours: 0
           });
@@ -120,7 +117,6 @@ export function TaskForm({
             description: task.description || "",
             priority: task.priority,
             dueDate: dueDate ? dueDate.toISOString().split('T')[0] : null,
-            dueTime: dueDate ? dueDate.toTimeString().slice(0, 5) : "00:00",
             assigneeIds: task.assigneeIds || [],
             estimatedHours: task.estimatedHours || 0,
           });
@@ -162,12 +158,12 @@ export function TaskForm({
 
   const onSubmit = async (data: TaskFormValues) => {
     try {
-        const fullDueDate = data.dueDate && data.dueDate.trim() !== '' ? `${data.dueDate}T${data.dueTime || '00:00'}:00` : null;
+        const dueDateValue = data.dueDate && data.dueDate.trim() !== '' ? data.dueDate : null;
 
         if (isNewTask) {
             const newTask: Omit<Task, 'id' | 'createdAt' | 'comments'> = { 
                 ...data,
-                dueDate: fullDueDate,
+                dueDate: dueDateValue,
                 assigneeIds: data.assigneeIds || [],
                 priority: data.priority as "low" | "medium" | "high", 
                 projectId, 
@@ -181,7 +177,7 @@ export function TaskForm({
         } else {
              await onTaskUpdate(task.id, {
                 ...data,
-                dueDate: fullDueDate,
+                dueDate: dueDateValue,
                 assigneeIds: data.assigneeIds || [],
                 priority: data.priority as "low" | "medium" | "high",
                 estimatedHours: data.estimatedHours || 0,
@@ -279,57 +275,41 @@ export function TaskForm({
                   )}
                 />
               </div>
-                <FormItem>
-                  <FormLabel>Ngày hết hạn</FormLabel>
-                  <div className="flex gap-2">
-                    <FormField
-                      control={form.control}
-                      name="dueDate"
-                      render={({ field }) => (
-                        <FormItem className="flex-1">
-                            <FormControl>
-                            <div className="relative">
-                              <Input 
-                                type="date"
-                                {...field}
-                                value={field.value ?? ''}
-                                className="pr-10"
-                              />
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 text-primary hover:text-primary"
-                                onClick={handleSuggestDueDate}
-                                disabled={isSuggesting}
-                                aria-label="Suggest Due Date"
-                              >
-                                {isSuggesting ? (
-                                  <Loader2 className="h-4 w-4 animate-spin" />
-                                ) : (
-                                  <Sparkles className="h-4 w-4" />
-                                )}
-                              </Button>
-                            </div>
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="dueTime"
-                      render={({ field }) => (
-                        <FormItem className="w-28">
-                          <FormControl>
-                            <Input type="time" {...field} />
-                          </FormControl>
-                           <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-                </FormItem>
+                <FormField
+                  control={form.control}
+                  name="dueDate"
+                  render={({ field }) => (
+                    <FormItem className="flex-1">
+                        <FormLabel>Ngày hết hạn</FormLabel>
+                        <FormControl>
+                        <div className="relative">
+                          <Input 
+                            type="date"
+                            {...field}
+                            value={field.value ?? ''}
+                            className="pr-10"
+                          />
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 text-primary hover:text-primary"
+                            onClick={handleSuggestDueDate}
+                            disabled={isSuggesting}
+                            aria-label="Suggest Due Date"
+                          >
+                            {isSuggesting ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <Sparkles className="h-4 w-4" />
+                            )}
+                          </Button>
+                        </div>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
               <FormField
                   control={form.control}
                   name="assigneeIds"

@@ -245,12 +245,12 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                 <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4 text-xs text-muted-foreground">
                     <div className="flex items-center gap-1.5">
                         <PlayCircle className="h-3.5 w-3.5 text-green-500" />
-                        <span>{new Date(task.createdAt).toLocaleDateString()}</span>
+                        <span>{format(new Date(task.createdAt), 'dd/MM/yyyy')}</span>
                     </div>
                     {task.dueDate && (
                         <div className="flex items-center gap-1.5">
                         <Calendar className="h-3.5 w-3.5 text-red-500" />
-                        <span>{format(new Date(task.dueDate), 'dd/MM/yyyy, HH:mm', { locale: vi })}</span>
+                        <span>{format(new Date(task.dueDate), 'dd/MM/yyyy')}</span>
                         </div>
                     )}
                     {task.estimatedHours && (
