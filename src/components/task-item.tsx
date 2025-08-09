@@ -82,20 +82,21 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
         }
 
         let tooltip = '';
+        let colorClass = 'bg-green-500';
+
         if (now >= end) {
           const daysOver = Math.ceil((now.getTime() - end.getTime()) / (1000 * 3600 * 24));
           tooltip = `Quá hạn ${daysOver} ngày`;
           percentage = 100;
+          colorClass = 'bg-red-500'; // Overdue is always red
         } else {
             const daysLeft = Math.ceil((end.getTime() - now.getTime()) / (1000 * 3600 * 24));
             tooltip = `Còn lại ${daysLeft} ngày`;
-        }
-
-        let colorClass = 'bg-green-500';
-        if (percentage > 90) {
-            colorClass = 'bg-red-500';
-        } else if (percentage > 70) {
-            colorClass = 'bg-yellow-500';
+            if (percentage > 90) {
+                colorClass = 'bg-red-500';
+            } else if (percentage > 70) {
+                colorClass = 'bg-yellow-500';
+            }
         }
         
         setProgress({ value: percentage, tooltip, colorClass });
@@ -274,18 +275,12 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                     )}
                 </div>
                 {task.dueDate && task.createdAt && (
-                     <div className="pt-1">
+                     <div className="pt-1 group">
                         <TooltipProvider>
                             <Tooltip>
                                 <TooltipTrigger asChild className="w-full">
-                                    <div className="relative h-2 w-full overflow-hidden rounded-full bg-secondary">
-                                        <div
-                                            className={cn("h-full w-full flex-1 transition-all", progress.colorClass)}
-                                            style={{ transform: `translateX(-${100 - (progress.value || 0)}%)` }}
-                                        />
-                                         <span className="absolute inset-0 flex items-center justify-center text-[10px] font-medium text-white">
-                                            {Math.round(progress.value || 0)}%
-                                        </span>
+                                    <div>
+                                         <Progress value={progress.value} indicatorClassName={progress.colorClass} className="h-2"/>
                                     </div>
                                 </TooltipTrigger>
                                 <TooltipContent>
