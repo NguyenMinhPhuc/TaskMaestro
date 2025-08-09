@@ -29,6 +29,7 @@ export default function DashboardPage() {
     const { authLoading } = useAuth();
     const { loggedInUser, tasks, users, projects, loading: dataLoading } = useData();
     
+    // "all" is a special value to show all manageable projects
     const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(true);
 
@@ -56,10 +57,10 @@ export default function DashboardPage() {
     useEffect(() => {
         if (manageableProjects.length > 0 && !selectedProjectId) {
              const storedActiveProjectId = localStorage.getItem(`dashboard_activeProjectId_${loggedInUser?.id}`);
-             if (storedActiveProjectId && manageableProjects.some(p => p.id === storedActiveProjectId)) {
+             if (storedActiveProjectId && (storedActiveProjectId === 'all' || manageableProjects.some(p => p.id === storedActiveProjectId))) {
                 setSelectedProjectId(storedActiveProjectId);
              } else {
-                setSelectedProjectId(manageableProjects[0].id);
+                setSelectedProjectId('all');
              }
         }
     }, [manageableProjects, selectedProjectId, loggedInUser?.id]);
@@ -70,22 +71,35 @@ export default function DashboardPage() {
         }
     }, [selectedProjectId, loggedInUser]);
 
-    const usersInProject = useMemo(() => {
+    const { usersInScope, tasksInScope } = useMemo(() => {
+        if (selectedProjectId === 'all') {
+            const projectIdsInScope = new Set(manageableProjects.map(p => p.id));
+            const userIdsInScope = new Set<string>();
+            manageableProjects.forEach(p => {
+                p.userIds.forEach(uid => userIdsInScope.add(uid));
+            });
+
+            return {
+                usersInScope: users.filter(u => userIdsInScope.has(u.id)),
+                tasksInScope: tasks.filter(t => projectIdsInScope.has(t.projectId))
+            };
+        }
+
         const selectedProject = projects.find(p => p.id === selectedProjectId);
-        if (!selectedProject) return [];
-        return users.filter(u => selectedProject.userIds.includes(u.id));
-    }, [users, projects, selectedProjectId]);
-    
-    const tasksInProject = useMemo(() => {
-        return tasks.filter(task => task.projectId === selectedProjectId);
-    }, [tasks, selectedProjectId]);
+        if (!selectedProject) return { usersInScope: [], tasksInScope: [] };
+
+        return {
+            usersInScope: users.filter(u => selectedProject.userIds.includes(u.id)),
+            tasksInScope: tasks.filter(task => task.projectId === selectedProjectId)
+        };
+    }, [users, projects, tasks, selectedProjectId, manageableProjects]);
 
     const userStats: UserStats[] = useMemo(() => {
-        if (!usersInProject.length) return [];
+        if (!usersInScope.length) return [];
 
         const statsMap: { [key: string]: UserStats } = {};
 
-        usersInProject.forEach(user => {
+        usersInScope.forEach(user => {
             statsMap[user.id] = {
                 name: user.name,
                 tasks: { pending: 0, 'in-progress': 0, completed: 0 },
@@ -97,7 +111,7 @@ export default function DashboardPage() {
             tasks: { pending: 0, 'in-progress': 0, completed: 0 },
         };
         
-        tasksInProject.forEach(task => {
+        tasksInScope.forEach(task => {
             if (task.assigneeIds.length === 0) {
                  unassignedStats.tasks[task.status]++;
             } else {
@@ -116,7 +130,7 @@ export default function DashboardPage() {
 
         return stats.filter(s => s.tasks.pending > 0 || s.tasks['in-progress'] > 0 || s.tasks.completed > 0);
 
-    }, [tasksInProject, usersInProject]);
+    }, [tasksInScope, usersInScope]);
 
     if (isLoading || !loggedInUser) {
         return (
@@ -162,6 +176,7 @@ export default function DashboardPage() {
                                     <SelectValue placeholder="Chọn một dự án..." />
                                 </SelectTrigger>
                                 <SelectContent>
+                                    <SelectItem value="all">Tất cả các dự án</SelectItem>
                                     {manageableProjects.map(project => (
                                         <SelectItem key={project.id} value={project.id}>{project.name}</SelectItem>
                                     ))}

@@ -21,9 +21,10 @@ interface TaskListProps {
   onTaskUnconfirm: (taskId: string) => void;
   onCommentSubmit: (taskId: string, commentData: Omit<Comment, 'id' | 'createdAt' | 'likes'>) => Promise<void>;
   onCommentLikeToggle: (taskId: string, commentId: string) => Promise<void>;
+  onAcceptTask: (taskId: string) => Promise<void>;
 }
 
-export function TaskList({ tasks, users, projects, loggedInUser, onTaskStatusChange, onTaskDelete, onTaskEdit, onTaskConfirm, onTaskUnconfirm, onCommentSubmit, onCommentLikeToggle }: TaskListProps) {
+export function TaskList({ tasks, users, projects, loggedInUser, onTaskStatusChange, onTaskDelete, onTaskEdit, onTaskConfirm, onTaskUnconfirm, onCommentSubmit, onCommentLikeToggle, onAcceptTask }: TaskListProps) {
   const [commentTexts, setCommentTexts] = useState<Record<string, string>>({});
 
   if (!loggedInUser) return null;
@@ -70,6 +71,7 @@ export function TaskList({ tasks, users, projects, loggedInUser, onTaskStatusCha
                 onConfirm={() => onTaskConfirm(task.id)}
                 onUnconfirm={() => onTaskUnconfirm(task.id)}
                 onGeneratedSummary={(summary) => handleCommentTextChange(task.id, summary)}
+                onAcceptTask={() => onAcceptTask(task.id)}
             >
                 <TaskComments
                     taskId={task.id}

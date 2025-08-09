@@ -44,4 +44,6 @@ export interface Task {
   createdAt: string; // ISO string
   comments: Comment[];
   isConfirmed?: boolean; // New field for manager confirmation
+  acceptedByIds?: string[]; // New field for tracking task acceptance by assignees
+  estimatedHours?: number; // New field for estimated hours
 }

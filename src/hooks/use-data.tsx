@@ -48,7 +48,8 @@ interface DataContextType {
     deleteTask: (taskId: string) => Promise<void>;
     addCommentToTask: (taskId: string, commentData: Omit<Comment, 'id' | 'createdAt' | 'likes'>) => Promise<void>;
     toggleCommentLike: (taskId: string, commentId: string) => Promise<void>;
-    listenToTasks: (projectId: string) => () => void;
+    acceptTask: (taskId: string) => Promise<void>;
+    listenToTasks: (projectId: string | null) => () => void;
 }
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
@@ -117,6 +118,25 @@ export function DataProvider({ children }: { children: ReactNode }) {
             
             const projectsData = projectsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Project));
             setProjects(projectsData);
+            
+            // Fetch all tasks for dashboard view initially
+            const allTasksQuery = collection(db, "tasks");
+            const allTasksSnapshot = await getDocs(allTasksQuery);
+            const tasksData = allTasksSnapshot.docs.map(doc => {
+                 const data = doc.data();
+                return {
+                    id: doc.id,
+                    ...data,
+                    createdAt: (data.createdAt as Timestamp)?.toDate().toISOString(),
+                    dueDate: data.dueDate ? (data.dueDate as Timestamp)?.toDate().toISOString() : null,
+                    comments: data.comments?.map((c: any) => ({
+                        ...c,
+                        createdAt: c.createdAt instanceof Timestamp ? c.createdAt.toDate().toISOString() : c.createdAt
+                    })) || []
+                } as Task
+            });
+            setTasks(tasksData);
+
         } catch (error) {
             console.error("Error fetching initial data:", error);
             setLoggedInUser(null); // Reset on error
@@ -149,25 +169,15 @@ export function DataProvider({ children }: { children: ReactNode }) {
             const projectsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Project));
             setProjects(projectsData);
         });
-
-        return () => {
-            usersUnsub();
-            projectsUnsub();
-        };
-    }, [firebaseUser, loggedInUser]); 
-
-
-    const listenToTasks = useCallback((projectId: string) => {
-        const tasksQuery = query(collection(db, "tasks"), where("projectId", "==", projectId));
-
-        const unsubscribeTasks = onSnapshot(tasksQuery, (snapshot) => {
+        
+         const tasksUnsub = onSnapshot(collection(db, "tasks"), (snapshot) => {
             const tasksData = snapshot.docs.map(doc => {
                 const data = doc.data();
                 return {
                     id: doc.id,
                     ...data,
                     createdAt: (data.createdAt as Timestamp)?.toDate().toISOString(),
-                    dueDate: data.dueDate ? (typeof data.dueDate === 'string' ? data.dueDate : (data.dueDate as Timestamp)?.toDate().toISOString().split('T')[0]) : null,
+                    dueDate: data.dueDate ? (data.dueDate as Timestamp)?.toDate().toISOString() : null,
                     comments: data.comments?.map((c: any) => ({
                         ...c,
                         createdAt: c.createdAt instanceof Timestamp ? c.createdAt.toDate().toISOString() : c.createdAt
@@ -175,6 +185,28 @@ export function DataProvider({ children }: { children: ReactNode }) {
                 } as Task
             });
             setTasks(tasksData);
+        }, (error) => {
+            console.error(`Error fetching all tasks:`, error);
+        });
+
+        return () => {
+            usersUnsub();
+            projectsUnsub();
+            tasksUnsub();
+        };
+    }, [firebaseUser, loggedInUser]); 
+
+
+    const listenToTasks = useCallback((projectId: string | null) => {
+        if (!projectId) {
+            // Return a no-op unsubscribe function if projectId is null
+            return () => {};
+        }
+
+        const tasksQuery = query(collection(db, "tasks"), where("projectId", "==", projectId));
+        const unsubscribeTasks = onSnapshot(tasksQuery, (snapshot) => {
+             // We only update the tasks state if we get updates from a specific project.
+             // The global task listener will handle the "all projects" case.
         }, (error) => {
             console.error(`Error fetching tasks for project ${projectId}:`, error);
         });
@@ -194,10 +226,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
     
         const batch = writeBatch(db);
     
-        // 1. Update the user document itself with all new data
         batch.update(userDocRef, userData);
     
-        // 2. Handle changes in project memberships (projectIds)
         const originalProjectIds = new Set(originalUser.projectIds || []);
         const newProjectIds = new Set(userData.projectIds || []);
         const allProjectIdsInvolved = new Set([...originalProjectIds, ...newProjectIds]);
@@ -213,9 +243,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
                 batch.update(projectRef, { userIds: arrayUnion(userId) });
             }
         });
-    
-        // 3. Handle changes in managed projects (managedProjectIds) for managers
-        // This is handled by updating the user document in step 1.
     
         await batch.commit();
     };
@@ -353,6 +380,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
             dueDate: taskData.dueDate ? Timestamp.fromDate(new Date(taskData.dueDate)) : null,
             createdAt: Timestamp.now(),
             comments: [],
+            acceptedByIds: [],
+            estimatedHours: taskData.estimatedHours || 0,
         };
         await addDoc(collection(db, "tasks"), newTask);
     };
@@ -385,6 +414,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
             comments: arrayUnion(newComment)
         });
     };
+    
+    const acceptTask = async (taskId: string) => {
+        if (!loggedInUser) return;
+        const taskDocRef = doc(db, "tasks", taskId);
+        await updateDoc(taskDocRef, {
+            acceptedByIds: arrayUnion(loggedInUser.id)
+        });
+    };
 
     const toggleCommentLike = async (taskId: string, commentId: string) => {
         if (!loggedInUser) return;
@@ -410,10 +447,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
             const userLikeIndex = likes.indexOf(loggedInUser.id);
       
             if (userLikeIndex === -1) {
-              // User has not liked, so add like
               likes.push(loggedInUser.id);
             } else {
-              // User has liked, so remove like
               likes.splice(userLikeIndex, 1);
             }
       
@@ -445,6 +480,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         deleteTask,
         addCommentToTask,
         toggleCommentLike,
+        acceptTask,
         listenToTasks
     };
 

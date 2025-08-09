@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import type { Task, Priority, User, Status, Project } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Trash2, Calendar, User as UserIcon, CheckCircle, CircleDashed, Loader, MessageSquare, Edit, PlayCircle, ShieldCheck, Sparkles, ShieldAlert, Mail } from "lucide-react";
+import { Trash2, Calendar, User as UserIcon, CheckCircle, CircleDashed, Loader, MessageSquare, Edit, PlayCircle, ShieldCheck, Sparkles, ShieldAlert, Clock, CheckCheck, Hand } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -15,6 +15,8 @@ import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import { generateTaskSummary } from '@/app/ai-actions';
 import { Card } from './ui/card';
+import { format } from 'date-fns';
+import { vi } from 'date-fns/locale';
 
 interface TaskItemProps {
   task: Task;
@@ -28,6 +30,7 @@ interface TaskItemProps {
   onConfirm: () => void;
   onUnconfirm: () => void;
   onGeneratedSummary: (summary: string) => void;
+  onAcceptTask: () => void;
   children: React.ReactNode;
 }
 
@@ -43,7 +46,7 @@ const statusConfig: Record<Status, { label: string; icon: React.ElementType; col
   completed: { label: "Completed", icon: CheckCircle, color: "text-green-500" },
 };
 
-export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser, onStatusChange, onDelete, onEdit, onConfirm, onUnconfirm, onGeneratedSummary, children }: TaskItemProps) {
+export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser, onStatusChange, onDelete, onEdit, onConfirm, onUnconfirm, onGeneratedSummary, onAcceptTask, children }: TaskItemProps) {
   const CurrentStatusIcon = statusConfig[task.status].icon;
   const comments = task.comments || [];
   
@@ -52,6 +55,7 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
 
   const canModify = loggedInUser.role === 'admin' || loggedInUser.role === 'manager';
   const isAssignee = (task.assigneeIds || []).includes(loggedInUser.id);
+  const hasAccepted = (task.acceptedByIds || []).includes(loggedInUser.id);
   const canGenerateReport = canModify || isAssignee;
   const isLockedForMember = task.isConfirmed && loggedInUser.role === 'member';
 
@@ -61,7 +65,6 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
         const now = new Date();
         const start = new Date(task.createdAt);
         const end = new Date(task.dueDate);
-        end.setHours(23, 59, 59, 999); // Set due date to end of day
 
         if (task.status === 'completed') {
             setProgress({ value: 100, tooltip: 'Đã hoàn thành!' });
@@ -112,15 +115,21 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
       toast({ title: "Lỗi", description: "Không thể xóa công việc.", variant: "destructive" });
     }
   };
+  
+  const handleAcceptTask = () => {
+    if (!isAssignee || hasAccepted) return;
+    try {
+        onAcceptTask();
+        toast({ title: "Thành công", description: "Bạn đã tiếp nhận công việc này." });
+    } catch(e) {
+        toast({ title: "Lỗi", description: "Không thể tiếp nhận công việc.", variant: "destructive" });
+    }
+  }
 
   const handleGenerateSummary = async () => {
     setIsGeneratingSummary(true);
-    console.log('[Client] handleGenerateSummary triggered for task:', task.text);
-    console.log('[Client] Assignees:', assignees);
     try {
         const result = await generateTaskSummary(task, assignees);
-        console.log('[Client] Received from server action:', result);
-        
         if (result.summaryText) {
             onGeneratedSummary(result.summaryText);
             toast({ title: "Đã tạo tóm tắt", description: "Nội dung tóm tắt đã được điền vào khung chat của bạn." });
@@ -128,7 +137,6 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
             toast({ title: "Lỗi", description: result.error, variant: "destructive" });
         }
     } catch(e: any) {
-        console.error('[Client] Error calling generateTaskSummary:', e);
         toast({ title: "Lỗi", description: `Không thể tạo báo cáo tóm tắt. ${e.message}`, variant: "destructive" });
     } finally {
         setIsGeneratingSummary(false);
@@ -157,7 +165,6 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
        <div className="flex items-start gap-3 p-4">
         
         <div className="flex flex-col items-center gap-2 pt-1">
-            {/* Status Changer */}
             <DropdownMenu>
             <DropdownMenuTrigger asChild disabled={isLockedForMember}>
                 <Button variant="ghost" size="icon" className={cn("h-6 w-6", statusConfig[task.status].color)}>
@@ -191,21 +198,35 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
             )}
         </div>
         
-        {/* Main Content */}
         <div className="flex-grow space-y-2 overflow-hidden">
-            <AccordionTrigger className="flex-grow p-0 text-left hover:no-underline [&>svg]:ml-auto">
-                <div className="flex-grow">
-                    <p
-                        className={cn(
-                        "font-medium transition-colors break-words",
-                        task.status === "completed" && "line-through text-muted-foreground",
-                        task.isConfirmed && "font-bold"
+            <div className="flex flex-col sm:flex-row justify-between sm:items-start gap-2">
+                <AccordionTrigger className="flex-grow p-0 text-left hover:no-underline [&>svg]:ml-auto">
+                    <div className="flex-grow">
+                        <p
+                            className={cn(
+                            "font-medium transition-colors break-words",
+                            task.status === "completed" && "line-through text-muted-foreground",
+                            task.isConfirmed && "font-bold"
+                            )}
+                        >
+                            {task.text}
+                        </p>
+                    </div>
+                </AccordionTrigger>
+                <div className="flex items-center self-start sm:self-center shrink-0">
+                    <div
+                        className="relative flex items-center justify-center h-8 w-8 text-muted-foreground"
+                        >
+                        <MessageSquare className="h-4 w-4" />
+                        {comments.length > 0 && (
+                            <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs">
+                            {comments.length}
+                            </span>
                         )}
-                    >
-                        {task.text}
-                    </p>
-                </div>
-            </AccordionTrigger>
+                    </div>
+                 </div>
+            </div>
+            
             {task.description && (
                 <TooltipProvider delayDuration={100}>
                     <Tooltip>
@@ -229,7 +250,13 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                     {task.dueDate && (
                         <div className="flex items-center gap-1.5">
                         <Calendar className="h-3.5 w-3.5 text-red-500" />
-                        <span>{new Date(task.dueDate).toLocaleDateString(undefined, { timeZone: "UTC" })}</span>
+                        <span>{format(new Date(task.dueDate), 'dd/MM/yyyy, HH:mm', { locale: vi })}</span>
+                        </div>
+                    )}
+                    {task.estimatedHours && (
+                        <div className="flex items-center gap-1.5">
+                            <Clock className="h-3.5 w-3.5 text-blue-500" />
+                            <span>{task.estimatedHours} giờ</span>
                         </div>
                     )}
                 </div>
@@ -260,13 +287,23 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                                 <TooltipProvider key={assignee.id}>
                                     <Tooltip>
                                     <TooltipTrigger asChild>
-                                        <Avatar className="h-6 w-6 border-2 border-background">
-                                        <AvatarImage src={assignee.avatar} alt={assignee.name} />
-                                        <AvatarFallback>{assignee.name.charAt(0).toUpperCase()}</AvatarFallback>
-                                        </Avatar>
+                                        <div className="relative">
+                                            <Avatar className="h-6 w-6 border-2 border-background">
+                                                <AvatarImage src={assignee.avatar} alt={assignee.name} />
+                                                <AvatarFallback>{assignee.name.charAt(0).toUpperCase()}</AvatarFallback>
+                                            </Avatar>
+                                            {(task.acceptedByIds || []).includes(assignee.id) && (
+                                                <div className="absolute -bottom-1 -right-1 bg-background rounded-full p-px">
+                                                    <CheckCheck className="h-2.5 w-2.5 text-green-600" />
+                                                </div>
+                                            )}
+                                        </div>
                                     </TooltipTrigger>
                                     <TooltipContent>
-                                        <p>Giao cho {assignee.name}</p>
+                                        <p>
+                                            Giao cho {assignee.name} - 
+                                            {(task.acceptedByIds || []).includes(assignee.id) ? ' Đã tiếp nhận' : ' Chưa tiếp nhận'}
+                                        </p>
                                     </TooltipContent>
                                     </Tooltip>
                                 </TooltipProvider>
@@ -291,6 +328,26 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                 </div>
 
                  <div className="flex items-center">
+                    {isAssignee && !hasAccepted && !isLockedForMember && (
+                        <TooltipProvider>
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        className="h-8 mr-2"
+                                        onClick={handleAcceptTask}
+                                    >
+                                        <Hand className="mr-2 h-4 w-4" />
+                                        Tiếp nhận
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>Xác nhận bạn đã thấy công việc này</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        </TooltipProvider>
+                    )}
                     {canGenerateReport && (
                         <TooltipProvider>
                             <Tooltip>
@@ -377,21 +434,8 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                  </div>
             </div>
         </div>
-
-        {/* Right-side info */}
-         <div
-            className="relative flex items-center justify-center h-8 w-8 text-muted-foreground"
-            >
-            <MessageSquare className="h-4 w-4" />
-            {comments.length > 0 && (
-                <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs">
-                {comments.length}
-                </span>
-            )}
-        </div>
       </div>
       </Card>
-      {/* Accordion Content for Comments */}
       <AccordionContent>
         <div className="px-4 pb-4">{children}</div>
       </AccordionContent>
