@@ -5,49 +5,49 @@ import * as admin from 'firebase-admin';
 import { getFirestore, Timestamp, arrayUnion, arrayRemove } from 'firebase-admin/firestore';
 import { v4 as uuidv4 } from 'uuid';
 import type { User, Project, Task, Comment } from "@/lib/types";
-import { initFirebaseAdmin } from '@/lib/firebase-admin';
 
+// --- Firebase Admin Initialization ---
+// This function ensures that Firebase Admin is initialized only once.
+const initFirebaseAdmin = () => {
+    if (admin.apps.length > 0) {
+        return;
+    }
+    try {
+        // This single method works for both local development (via gcloud auth)
+        // and production on App Hosting.
+        admin.initializeApp({
+            credential: admin.credential.applicationDefault(),
+        });
+    } catch (error: any) {
+        console.error("Firebase Admin Initialization Error:", error);
+        throw new Error(`Failed to initialize Firebase Admin SDK. Ensure you've run 'gcloud auth application-default login' for local development. Original error: ${error.message}`);
+    }
+};
+
+// Call the initialization function when the module is loaded.
 initFirebaseAdmin();
 
-// --- User Actions ---
-export async function createUser(userData: Omit<User, 'projectIds' | 'managedProjectIds' | 'id'> & { password?: string; projectIds?: string[], managedProjectIds?: string[] }): Promise<{ success: boolean; error?: string }> {
-    try {
-        const userRecord = await admin.auth().createUser({
-            email: userData.email,
-            password: userData.password,
-            displayName: userData.name,
-            photoURL: userData.avatar,
-        });
 
+// --- User Actions ---
+export async function createUser(userData: Omit<User, 'projectIds' | 'managedProjectIds' | 'id' | 'password'> & { id: string }): Promise<{ success: boolean; error?: string }> {
+    try {
         const db = getFirestore();
-        await db.collection('users').doc(userRecord.uid).set({
-            id: userRecord.uid,
+        await db.collection('users').doc(userData.id).set({
+            id: userData.id,
             email: userData.email,
             username: userData.username,
             name: userData.name,
             avatar: userData.avatar,
             role: userData.role,
-            projectIds: userData.projectIds || [],
-            managedProjectIds: userData.managedProjectIds || [],
+            projectIds: [],
+            managedProjectIds: [],
         });
-
-        if (userData.projectIds && userData.projectIds.length > 0) {
-            const batch = db.batch();
-            userData.projectIds.forEach(projectId => {
-                const projectRef = db.collection('projects').doc(projectId);
-                batch.update(projectRef, { userIds: arrayUnion(userRecord.uid) });
-            });
-            await batch.commit();
-        }
 
         return { success: true };
 
     } catch (error: any) {
-        console.error("Error creating user:", error);
-        if (error.code === 'auth/email-already-exists') {
-            return { success: false, error: "Email này đã được sử dụng." };
-        }
-        return { success: false, error: "Đã xảy ra lỗi khi tạo người dùng." };
+        console.error("Error creating user in Firestore:", error);
+        return { success: false, error: "Đã xảy ra lỗi khi tạo hồ sơ người dùng trong Firestore." };
     }
 }
 
@@ -155,7 +155,7 @@ export async function editProjectInFirestore(projectId: string, projectData: Pic
     const projectRef = db.collection("projects").doc(projectId);
 
     const originalProjectDoc = await projectRef.get();
-    if (!originalProjectDoc.exists) throw new Error("Project not found.");
+    if (!originalProjectDoc.exists()) throw new Error("Project not found.");
     const originalProject = originalProjectDoc.data() as Project;
 
     // Update project details
@@ -343,4 +343,6 @@ export async function toggleCommentLikeInFirestore(taskId: string, commentId: st
       throw e;
     }
 }
+    
+
     
