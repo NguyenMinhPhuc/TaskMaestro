@@ -153,7 +153,7 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
 
   return (
     <AccordionItem value={task.id} className="border-b-0">
-        <Card className={cn("group transition-colors duration-200", isLockedForMember && "bg-muted/50 opacity-70")}>
+        <Card className={cn("transition-colors duration-200 border shadow-sm", isLockedForMember && "bg-muted/50 opacity-70")}>
        <div className="flex items-start gap-3 p-4">
         
         <div className="flex flex-col items-center gap-2 pt-1">
@@ -234,18 +234,18 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                     )}
                 </div>
                 {task.dueDate && task.createdAt && (
-                    <TooltipProvider>
-                        <Tooltip>
-                            <TooltipTrigger asChild className="w-full">
-                                <div className="mt-2">
+                     <div className="pt-1">
+                        <TooltipProvider>
+                            <Tooltip>
+                                <TooltipTrigger asChild className="w-full">
                                     <Progress value={progress.value} className="h-2" showValue={false} />
-                                </div>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                            <p>{progress.tooltip}</p>
-                            </TooltipContent>
-                        </Tooltip>
-                    </TooltipProvider>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                <p>{progress.tooltip}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        </TooltipProvider>
+                    </div>
                 )}
             </div>
 
@@ -290,7 +290,7 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                     </div>
                 </div>
 
-                 <div className="flex items-center opacity-0 group-hover:opacity-100 sm:opacity-100 transition-opacity">
+                 <div className="flex items-center">
                     {canGenerateReport && (
                         <TooltipProvider>
                             <Tooltip>
