@@ -377,7 +377,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         const newTask = {
             ...taskData,
             description: taskData.description || "",
-            dueDate: taskData.dueDate && taskData.dueDate.trim() !== '' ? Timestamp.fromDate(new Date(taskData.dueDate)) : null,
+            dueDate: (taskData.dueDate && typeof taskData.dueDate === 'string' && taskData.dueDate.trim() !== '') ? Timestamp.fromDate(new Date(taskData.dueDate)) : null,
             createdAt: Timestamp.now(),
             comments: [],
             acceptedByIds: [],
@@ -389,11 +389,15 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const editTask = async (taskId: string, taskData: Partial<Omit<Task, 'id' | 'createdAt' | 'comments'>>) => {
         const taskDocRef = doc(db, "tasks", taskId);
         const dataToUpdate: { [key: string]: any } = { ...taskData };
-        if (taskData.dueDate && taskData.dueDate.trim() !== '') {
-            dataToUpdate.dueDate = Timestamp.fromDate(new Date(taskData.dueDate));
-        } else if (taskData.hasOwnProperty('dueDate') && (taskData.dueDate === null || taskData.dueDate.trim() === '')) { 
-            dataToUpdate.dueDate = null;
+        
+        if (taskData.hasOwnProperty('dueDate')) {
+            if (taskData.dueDate && typeof taskData.dueDate === 'string' && taskData.dueDate.trim() !== '') {
+                dataToUpdate.dueDate = Timestamp.fromDate(new Date(taskData.dueDate));
+            } else {
+                dataToUpdate.dueDate = null;
+            }
         }
+        
         await updateDoc(taskDocRef, dataToUpdate);
     };
 
