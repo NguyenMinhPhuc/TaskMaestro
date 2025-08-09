@@ -254,8 +254,10 @@ export async function deleteProjectInFirestore(projectId: string) {
 export async function addTaskInFirestore(taskData: Omit<Task, 'id' | 'createdAt' | 'comments'>) {
     await initFirebaseAdmin();
     const db = getFirestore();
-    const newTask = {
+    const newTaskRef = doc(collection(db, "tasks"));
+    const newTaskPayload = {
         ...taskData,
+        id: newTaskRef.id,
         description: taskData.description || "",
         dueDate: (taskData.dueDate && typeof taskData.dueDate === 'string' && taskData.dueDate.trim() !== '') ? Timestamp.fromDate(new Date(taskData.dueDate)) : null,
         createdAt: Timestamp.now(),
@@ -263,7 +265,7 @@ export async function addTaskInFirestore(taskData: Omit<Task, 'id' | 'createdAt'
         acceptedByIds: [],
         estimatedHours: taskData.estimatedHours || 0,
     };
-    await collection(db, "tasks").add(newTask);
+    await newTaskRef.set(newTaskPayload);
 }
 
 export async function editTaskInFirestore(taskId: string, taskData: Partial<Omit<Task, 'id' | 'createdAt' | 'comments'>>) {
@@ -356,3 +358,5 @@ export async function toggleCommentLikeInFirestore(taskId: string, commentId: st
       throw e;
     }
 }
+
+    

@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Checkbox } from '@/components/ui/checkbox';
 import type { User, Project, Role } from '@/lib/types';
 import { ScrollArea } from './ui/scroll-area';
-import { createUser } from '@/app/actions';
+import { createUser, editUserInFirestore } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
 import { useData } from '@/hooks/use-data';
@@ -56,10 +56,8 @@ export function UserForm({
   user,
   allProjects,
   loggedInUserRole,
-  onUserUpdate,
 }: UserFormProps) {
   const { toast } = useToast();
-  const { editUser } = useData();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isNewUser = user === null;
 
@@ -133,8 +131,8 @@ export function UserForm({
                 toast({ variant: "destructive", title: "Lỗi", description: result.error });
             }
         } else if(user) {
-            delete finalUserData.password;
-            await editUser(user.id, finalUserData);
+            const { password, ...updateData } = finalUserData;
+            await editUserInFirestore(user.id, updateData);
             toast({ title: 'Thành công', description: 'Thông tin người dùng đã được cập nhật.' });
             onOpenChange(false);
         }
@@ -269,3 +267,5 @@ export function UserForm({
     </Dialog>
   );
 }
+
+    

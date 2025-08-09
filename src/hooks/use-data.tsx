@@ -12,8 +12,7 @@ import {
     query,
     where,
     Timestamp,
-    getDoc,
-    getDocs,
+    getDoc
 } from 'firebase/firestore';
 import { 
     editUserInFirestore, 
@@ -59,23 +58,6 @@ interface DataContextType {
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
 
-const createUserInFirestore = async (firebaseUser: import('firebase/auth').User): Promise<User> => {
-    const newUserRef = doc(db, 'users', firebaseUser.uid);
-    const isAdmin = firebaseUser.email === 'admin@example.com';
-    
-    const newUser: User = {
-        id: firebaseUser.uid,
-        email: firebaseUser.email || 'no-email@example.com',
-        name: firebaseUser.displayName || (isAdmin ? 'Admin' : 'New User'),
-        username: firebaseUser.email?.split('@')[0] || 'newuser',
-        role: isAdmin ? 'admin' : 'member',
-        projectIds: [],
-        avatar: firebaseUser.photoURL || `https://placehold.co/32x32.png`,
-    };
-    await newUserRef.set(newUser);
-    return newUser;
-};
-
 export function DataProvider({ children }: { children: ReactNode }) {
     const { firebaseUser, authLoading } = useAuth();
     const [loggedInUser, setLoggedInUser] = useState<User | null>(null);
@@ -97,21 +79,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
         try {
             const userDocRef = doc(db, 'users', currentFirebaseUser.uid);
-            let userDoc = await getDoc(userDocRef);
-            let currentUser: User;
-
-            if (!userDoc.exists()) {
-                currentUser = await createUserInFirestore(currentFirebaseUser);
-            } else {
-                currentUser = { id: userDoc.id, ...userDoc.data() } as User;
+            const userDoc = await getDoc(userDocRef);
+            if (userDoc.exists()) {
+                setLoggedInUser({ id: userDoc.id, ...userDoc.data() } as User);
             }
-            setLoggedInUser(currentUser);
+            // User creation is handled by the first login logic or admin panel now
             
-            // Set up listeners after user is confirmed
-            // No need to fetch here, listeners will populate the state.
-
         } catch (error) {
-            console.error("Error fetching initial data:", error);
+            console.error("Error fetching initial user data:", error);
             setLoggedInUser(null); // Reset on error
         } finally {
             setDataLoading(false);
@@ -127,6 +102,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
     useEffect(() => {
         if (!firebaseUser) {
+            setUsers([]);
+            setProjects([]);
+            setTasks([]);
             return;
         }
 
@@ -263,3 +241,5 @@ export function useData() {
   }
   return context;
 }
+
+    
