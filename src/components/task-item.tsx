@@ -235,7 +235,7 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                             {task.description}
                         </p>
                     </TooltipTrigger>
-                    <TooltipContent className="max-w-xs sm:max-w-sm md:max-w-md">
+                    <TooltipContent className="max-w-xs sm:max-w-sm md:max-w-md bg-card text-card-foreground border-border shadow-lg">
                         <p className="whitespace-pre-wrap">{task.description}</p>
                     </TooltipContent>
                     </Tooltip>
