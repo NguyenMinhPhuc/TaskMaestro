@@ -50,7 +50,7 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
   const CurrentStatusIcon = statusConfig[task.status].icon;
   const comments = task.comments || [];
   
-  const [progress, setProgress] = useState({ value: 0, tooltip: '' });
+  const [progress, setProgress] = useState({ value: 0, tooltip: '', colorClass: 'bg-green-500' });
   const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);
 
   const canModify = loggedInUser.role === 'admin' || loggedInUser.role === 'manager';
@@ -67,32 +67,45 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
         const end = new Date(task.dueDate);
 
         if (task.status === 'completed') {
-            setProgress({ value: 100, tooltip: 'Đã hoàn thành!' });
+            setProgress({ value: 100, tooltip: 'Đã hoàn thành!', colorClass: 'bg-green-500' });
             return;
-        }
-
-        if (now >= end) {
-          const daysOver = Math.ceil((now.getTime() - end.getTime()) / (1000 * 3600 * 24));
-          setProgress({ value: 100, tooltip: `Quá hạn ${daysOver} ngày` });
-          return;
         }
 
         const totalDuration = end.getTime() - start.getTime();
         const elapsedDuration = now.getTime() - start.getTime();
-        
-        if (totalDuration <= 0 || elapsedDuration < 0) {
-             setProgress({ value: 0, tooltip: 'Sắp bắt đầu' });
-             return;
+
+        let percentage = 0;
+        if (totalDuration > 0) {
+            percentage = Math.min(100, (elapsedDuration / totalDuration) * 100);
+        } else if (elapsedDuration >= 0) {
+            percentage = 100;
         }
 
-        const percentage = Math.min(100, (elapsedDuration / totalDuration) * 100);
-        const daysLeft = Math.ceil((end.getTime() - now.getTime()) / (1000 * 3600 * 24));
-        setProgress({ value: percentage, tooltip: `Còn lại ${daysLeft} ngày` });
+        let tooltip = '';
+        if (now >= end) {
+          const daysOver = Math.ceil((now.getTime() - end.getTime()) / (1000 * 3600 * 24));
+          tooltip = `Quá hạn ${daysOver} ngày`;
+          percentage = 100;
+        } else {
+            const daysLeft = Math.ceil((end.getTime() - now.getTime()) / (1000 * 3600 * 24));
+            tooltip = `Còn lại ${daysLeft} ngày`;
+        }
+
+        let colorClass = 'bg-green-500';
+        if (percentage > 90) {
+            colorClass = 'bg-red-500';
+        } else if (percentage > 70) {
+            colorClass = 'bg-yellow-500';
+        }
+        
+        setProgress({ value: percentage, tooltip, colorClass });
       };
 
       calculateProgress();
       const interval = setInterval(calculateProgress, 60000); // Update every minute
       return () => clearInterval(interval);
+    } else {
+        setProgress({ value: 0, tooltip: 'Không có ngày hết hạn', colorClass: 'bg-gray-400' });
     }
   }, [task.createdAt, task.dueDate, task.status]);
 
@@ -265,7 +278,15 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                         <TooltipProvider>
                             <Tooltip>
                                 <TooltipTrigger asChild className="w-full">
-                                    <Progress value={progress.value} className="h-2" showValue={false} />
+                                    <div className="relative h-2 w-full overflow-hidden rounded-full bg-secondary">
+                                        <div
+                                            className={cn("h-full w-full flex-1 transition-all", progress.colorClass)}
+                                            style={{ transform: `translateX(-${100 - (progress.value || 0)}%)` }}
+                                        />
+                                         <span className="absolute inset-0 flex items-center justify-center text-[10px] font-medium text-white">
+                                            {Math.round(progress.value || 0)}%
+                                        </span>
+                                    </div>
                                 </TooltipTrigger>
                                 <TooltipContent>
                                 <p>{progress.tooltip}</p>
