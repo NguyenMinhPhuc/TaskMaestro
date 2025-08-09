@@ -4,7 +4,7 @@
 import { useState, useEffect, createContext, useContext, ReactNode, useCallback } from 'react';
 import type { User, Project, Task, Comment, Role } from '@/lib/types';
 import { v4 as uuidv4 } from 'uuid';
-import { db, auth } from '@/lib/firebase';
+import { db } from '@/lib/firebase';
 import { useAuth } from './use-auth';
 import { 
     collection, 
@@ -24,6 +24,8 @@ import {
     getDoc,
     runTransaction,
 } from 'firebase/firestore';
+import { deleteUserInFirestore, deleteProjectInFirestore } from '@/app/actions';
+
 
 interface DataContextType {
     loggedInUser: User | null;
@@ -248,25 +250,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
     };
     
     const deleteUser = async (userId: string) => {
-        
-        const batch = writeBatch(db);
-        const userRef = doc(db, "users", userId);
-        batch.delete(userRef);
-
-        const projectsQuery = query(collection(db, "projects"), where("userIds", "array-contains", userId));
-        const projectSnapshots = await getDocs(projectsQuery);
-        projectSnapshots.forEach(projectDoc => {
-            batch.update(projectDoc.ref, { userIds: arrayRemove(userId) });
-        });
-        
-        const tasksToUpdate = query(collection(db, "tasks"), where("assigneeIds", "array-contains", userId));
-        const taskSnapshot = await getDocs(tasksToUpdate);
-        taskSnapshot.forEach(taskDoc => {
-            batch.update(taskDoc.ref, { assigneeIds: arrayRemove(userId) });
-        });
-        
-        await batch.commit();
-        
+        // This will now call the server action.
+        await deleteUserInFirestore(userId);
     };
 
     // --- Project Actions ---
@@ -340,36 +325,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     };
 
     const deleteProject = async (projectId: string) => {
-        const batch = writeBatch(db);
-        const projectRef = doc(db, "projects", projectId);
-
-        const projectDoc = await getDoc(projectRef);
-        if (!projectDoc.exists()) throw new Error("Project not found.");
-        const project = projectDoc.data() as Project;
-
-        const tasksQuery = query(collection(db, "tasks"), where("projectId", "==", projectId));
-        const tasksSnapshot = await getDocs(tasksQuery);
-        if(!tasksSnapshot.empty){
-            tasksSnapshot.forEach(taskDoc => {
-                batch.delete(taskDoc.ref);
-            });
-        }
-
-        project.userIds.forEach(userId => {
-            const userRef = doc(db, "users", userId);
-            batch.update(userRef, { projectIds: arrayRemove(projectId) });
-        });
-
-        const managersQuery = query(collection(db, "users"), where("role", "==", "manager"), where("managedProjectIds", "array-contains", projectId));
-        const managersSnapshot = await getDocs(managersQuery);
-        managersSnapshot.forEach(managerDoc => {
-            const managerRef = doc(db, "users", managerDoc.id);
-            batch.update(managerRef, { managedProjectIds: arrayRemove(projectId) });
-        });
-        
-        batch.delete(projectRef);
-
-        await batch.commit();
+        await deleteProjectInFirestore(projectId);
     };
     
     // --- Task Actions ---
