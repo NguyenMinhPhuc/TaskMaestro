@@ -1,6 +1,9 @@
 
 "use server";
 
+import { config } from 'dotenv';
+config();
+
 import { auth as adminAuth } from 'firebase-admin';
 import { getFirestore, Timestamp, arrayUnion, updateDoc } from 'firebase-admin/firestore';
 import { initFirebaseAdmin } from "@/lib/firebase-admin";
