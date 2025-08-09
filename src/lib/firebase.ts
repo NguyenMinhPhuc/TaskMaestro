@@ -4,12 +4,12 @@ import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 
 const firebaseConfig = {
-  projectId: "taskmaestro-zgqm5",
-  appId: "1:76409150220:web:f4e45ea12231ba8fc80729",
-  storageBucket: "taskmaestro-zgqm5.firebasestorage.app",
-  apiKey: "AIzaSyALk5EdhO229ttyQ6ixa3Qv743F0AsN1y0",
-  authDomain: "taskmaestro-zgqm5.firebaseapp.com",
-  messagingSenderId: "76409150220",
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
 };
 
 // Initialize Firebase
