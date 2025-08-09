@@ -16,6 +16,7 @@ import { ScrollArea } from './ui/scroll-area';
 import { createUser } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
+import { useData } from '@/hooks/use-data';
 
 const userFormSchema = z.object({
   name: z.string().min(1, "Tên không được để trống."),
@@ -58,6 +59,7 @@ export function UserForm({
   onUserUpdate,
 }: UserFormProps) {
   const { toast } = useToast();
+  const { editUser } = useData();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isNewUser = user === null;
 
@@ -121,20 +123,26 @@ export function UserForm({
       avatar: user?.avatar || `https://placehold.co/32x32.png`,
     };
 
-    if (isNewUser) {
-        const result = await createUser(finalUserData);
-        if (result.success) {
-            toast({ title: "Thành công", description: "Người dùng mới đã được tạo và có thể đăng nhập ngay." });
+    try {
+        if (isNewUser) {
+            const result = await createUser(finalUserData);
+            if (result.success) {
+                toast({ title: "Thành công", description: "Người dùng mới đã được tạo và có thể đăng nhập ngay." });
+                onOpenChange(false);
+            } else {
+                toast({ variant: "destructive", title: "Lỗi", description: result.error });
+            }
+        } else if(user) {
+            delete finalUserData.password;
+            await editUser(user.id, finalUserData);
+            toast({ title: 'Thành công', description: 'Thông tin người dùng đã được cập nhật.' });
             onOpenChange(false);
-        } else {
-            toast({ variant: "destructive", title: "Lỗi", description: result.error });
         }
-    } else {
-        // We don't want to send the password on edit
-        delete finalUserData.password;
-        onUserUpdate(false, finalUserData, user?.id);
+    } catch (error: any) {
+        toast({ variant: "destructive", title: "Lỗi", description: error.message });
+    } finally {
+        setIsSubmitting(false);
     }
-    setIsSubmitting(false);
   };
 
   const role = form.watch("role");
