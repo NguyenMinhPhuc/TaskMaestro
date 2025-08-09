@@ -31,10 +31,12 @@ interface ProjectFormProps {
   onProjectUpdate: (isNew: boolean, data: Pick<Project, 'name' | 'userIds'>, managerIds: string[], id?: string) => void;
 }
 
-interface ProjectFormContentProps extends Omit<ProjectFormProps, 'isOpen'> {}
+interface ProjectFormContentProps extends Omit<ProjectFormProps, 'isOpen' | 'onOpenChange'> {
+    onClose: () => void;
+}
 
 
-function ProjectFormContent({ onOpenChange, project, allUsers, onProjectUpdate }: ProjectFormContentProps) {
+function ProjectFormContent({ onClose, project, allUsers, onProjectUpdate }: ProjectFormContentProps) {
     const isNewProject = project === null;
     const managers = useMemo(() => allUsers.filter(u => u.role === 'manager'), [allUsers]);
 
@@ -58,6 +60,11 @@ function ProjectFormContent({ onOpenChange, project, allUsers, onProjectUpdate }
         resolver: zodResolver(formSchema),
         defaultValues,
     });
+    
+    useEffect(() => {
+        form.reset(defaultValues);
+    }, [project, defaultValues, form]);
+
 
     const handleFormSubmit = (data: ProjectFormValues) => {
         onProjectUpdate(isNewProject, { name: data.name, userIds: data.userIds || [] }, data.managerIds || [], project?.id);
@@ -185,7 +192,7 @@ function ProjectFormContent({ onOpenChange, project, allUsers, onProjectUpdate }
               </div>
             </ScrollArea>
             <DialogFooter className="pt-4 pr-4">
-              <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>Hủy</Button>
+              <Button type="button" variant="secondary" onClick={onClose}>Hủy</Button>
               <Button type="submit">Lưu dự án</Button>
             </DialogFooter>
           </form>
@@ -203,7 +210,7 @@ export function ProjectForm({ isOpen, onOpenChange, ...props }: ProjectFormProps
             Đặt tên cho dự án, chỉ định người quản lý và thêm thành viên.
           </DialogDescription>
         </DialogHeader>
-        {isOpen && <ProjectFormContent onOpenChange={onOpenChange} {...props} />}
+        {isOpen && <ProjectFormContent onClose={() => onOpenChange(false)} {...props} />}
       </DialogContent>
     </Dialog>
   );
