@@ -279,52 +279,57 @@ export function TaskForm({
                   )}
                 />
               </div>
-                <FormField
-                  control={form.control}
-                  name="dueDate"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Ngày hết hạn</FormLabel>
-                      <div className="flex gap-2">
-                        <div className="relative flex-1">
+                <FormItem>
+                  <FormLabel>Ngày hết hạn</FormLabel>
+                  <div className="flex gap-2">
+                    <FormField
+                      control={form.control}
+                      name="dueDate"
+                      render={({ field }) => (
+                        <FormItem className="flex-1">
                             <FormControl>
+                            <div className="relative">
                               <Input 
                                 type="date"
                                 {...field}
                                 value={field.value ?? ""}
                                 className="pr-10"
                               />
-                            </FormControl>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 text-primary hover:text-primary"
-                              onClick={handleSuggestDueDate}
-                              disabled={isSuggesting}
-                              aria-label="Suggest Due Date"
-                            >
-                              {isSuggesting ? (
-                                <Loader2 className="h-4 w-4 animate-spin" />
-                              ) : (
-                                <Sparkles className="h-4 w-4" />
-                              )}
-                            </Button>
-                        </div>
-                         <FormField
-                            control={form.control}
-                            name="dueTime"
-                            render={({ field }) => (
-                                <FormControl>
-                                    <Input type="time" {...field} className="w-28"/>
-                                </FormControl>
-                            )}
-                        />
-                      </div>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 text-primary hover:text-primary"
+                                onClick={handleSuggestDueDate}
+                                disabled={isSuggesting}
+                                aria-label="Suggest Due Date"
+                              >
+                                {isSuggesting ? (
+                                  <Loader2 className="h-4 w-4 animate-spin" />
+                                ) : (
+                                  <Sparkles className="h-4 w-4" />
+                                )}
+                              </Button>
+                            </div>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="dueTime"
+                      render={({ field }) => (
+                        <FormItem className="w-28">
+                          <FormControl>
+                            <Input type="time" {...field} />
+                          </FormControl>
+                           <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </FormItem>
               <FormField
                   control={form.control}
                   name="assigneeIds"
