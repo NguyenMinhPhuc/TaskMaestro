@@ -210,7 +210,7 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                 <TooltipProvider delayDuration={100}>
                     <Tooltip>
                     <TooltipTrigger asChild>
-                        <p className="text-sm text-muted-foreground mt-1 break-words">
+                        <p className="text-sm text-muted-foreground mt-1 break-words line-clamp-2">
                             {task.description}
                         </p>
                     </TooltipTrigger>
