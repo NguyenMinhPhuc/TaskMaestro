@@ -19,7 +19,7 @@ export interface User {
   username: string;
   name: string;
   avatar: string;
-  // Password is now handled by Firebase Auth and not stored in the user document.
+  password?: string; // Only used for creation, not stored
   role: Role;
   managedProjectIds?: string[]; // For managers
   projectIds: string[]; // For all users to know which projects they belong to

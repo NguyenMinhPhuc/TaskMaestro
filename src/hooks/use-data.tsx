@@ -12,21 +12,18 @@ import {
     query,
     where,
     Timestamp,
-    getDoc
+    getDoc,
+    writeBatch,
+    getFirestore,
+    arrayUnion,
+    arrayRemove,
+    updateDoc,
+    runTransaction,
+    deleteDoc,
+    setDoc,
+    getDocs,
 } from 'firebase/firestore';
-import { 
-    editUserInFirestore, 
-    deleteUserInFirestore,
-    addProjectInFirestore,
-    editProjectInFirestore,
-    deleteProjectInFirestore,
-    addTaskInFirestore,
-    editTaskInFirestore,
-    deleteTaskInFirestore,
-    addCommentToTaskInFirestore,
-    toggleCommentLikeInFirestore,
-    acceptTaskInFirestore
-} from '@/app/actions';
+import { v4 as uuidv4 } from 'uuid';
 
 
 interface DataContextType {
@@ -39,7 +36,6 @@ interface DataContextType {
     
     // User actions
     editUser: (userId: string, userData: Partial<Omit<User, 'id'>>) => Promise<void>;
-    deleteUser: (userId: string) => Promise<void>;
     
     // Project actions
     addProject: (projectData: Pick<Project, 'name' | 'userIds'>, managerIds: string[]) => Promise<void>;
@@ -163,51 +159,238 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }, []);
     
     
-    // --- Actions now call Server Actions ---
+    // --- Data Manipulation Functions ---
     const editUser = async (userId: string, userData: Partial<Omit<User, 'id'>>) => {
-        await editUserInFirestore(userId, userData);
+        const userDocRef = doc(db, "users", userId);
+        const originalUserDoc = await getDoc(userDocRef);
+        if (!originalUserDoc.exists()) {
+            throw new Error("User not found.");
+        }
+        const originalUser = originalUserDoc.data() as User;
+    
+        const batch = writeBatch(db);
+    
+        batch.update(userDocRef, userData);
+    
+        // Handle project membership changes
+        const originalProjectIds = new Set(originalUser.projectIds || []);
+        const newProjectIds = new Set(userData.projectIds || []);
+        const allProjectIdsInvolved = new Set([...originalProjectIds, ...newProjectIds]);
+    
+        allProjectIdsInvolved.forEach(projectId => {
+            const projectRef = doc(db, "projects", projectId);
+            const wasMember = originalProjectIds.has(projectId);
+            const isMember = newProjectIds.has(projectId);
+    
+            if (wasMember && !isMember) {
+                batch.update(projectRef, { userIds: arrayRemove(userId) });
+            } else if (!wasMember && isMember) {
+                batch.update(projectRef, { userIds: arrayUnion(userId) });
+            }
+        });
+    
+        await batch.commit();
     };
     
-    const deleteUser = async (userId: string) => {
-        await deleteUserInFirestore(userId);
-    };
-
     const addProject = async (projectData: Pick<Project, 'name' | 'userIds'>, managerIds: string[]) => {
-        await addProjectInFirestore(projectData, managerIds);
+        const batch = writeBatch(db);
+        const newProjectRef = doc(collection(db, "projects"));
+        
+        batch.set(newProjectRef, { ...projectData, id: newProjectRef.id });
+
+        projectData.userIds.forEach(userId => {
+            const userRef = doc(db, "users", userId);
+            batch.update(userRef, { projectIds: arrayUnion(newProjectRef.id) });
+        });
+
+        managerIds.forEach(managerId => {
+            const managerRef = doc(db, "users", managerId);
+            batch.update(managerRef, { managedProjectIds: arrayUnion(newProjectRef.id) });
+        });
+
+        await batch.commit();
     };
 
     const editProject = async (projectId: string, projectData: Pick<Project, 'name' | 'userIds'>, managerIds: string[]) => {
-        await editProjectInFirestore(projectId, projectData, managerIds);
+        const batch = writeBatch(db);
+        const projectRef = doc(db, "projects", projectId);
+    
+        const originalProjectDoc = await getDoc(projectRef);
+        if (!originalProjectDoc.exists()) throw new Error("Project not found.");
+        const originalProject = originalProjectDoc.data() as Project;
+    
+        // Update project details
+        batch.update(projectRef, { name: projectData.name, userIds: projectData.userIds });
+        
+        // Update user memberships
+        const originalUserIds = new Set(originalProject.userIds);
+        const newUserIds = new Set(projectData.userIds);
+        const allUserIdsInvolved = new Set([...originalUserIds, ...newUserIds]);
+    
+        allUserIdsInvolved.forEach(userId => {
+            const userRef = doc(db, "users", userId);
+            const wasMember = originalUserIds.has(userId);
+            const isMember = newUserIds.has(userId);
+            if (wasMember && !isMember) {
+                batch.update(userRef, { projectIds: arrayRemove(projectId) });
+            } else if (!wasMember && isMember) {
+                batch.update(userRef, { projectIds: arrayUnion(projectId) });
+            }
+        });
+    
+        // Update manager assignments
+        const allManagersQuery = query(collection(db, "users"), where("role", "==", "manager"));
+        const allManagersSnapshot = await getDocs(allManagersQuery);
+        const allManagers = allManagersSnapshot.docs.map(d => d.data() as User);
+    
+        const originalManagerIds = new Set(
+            allManagers.filter(m => m.managedProjectIds?.includes(projectId)).map(m => m.id)
+        );
+        const newManagerIds = new Set(managerIds);
+        const allManagerIdsInvolved = new Set([...originalManagerIds, ...newManagerIds]);
+    
+        allManagerIdsInvolved.forEach(managerId => {
+            const managerRef = doc(db, "users", managerId);
+            const wasManager = originalManagerIds.has(managerId);
+            const isManager = newManagerIds.has(managerId);
+            if (wasManager && !isManager) {
+                batch.update(managerRef, { managedProjectIds: arrayRemove(projectId) });
+            } else if (!wasManager && isManager) {
+                batch.update(managerRef, { managedProjectIds: arrayUnion(projectId) });
+            }
+        });
+        
+        await batch.commit();
     };
 
     const deleteProject = async (projectId: string) => {
-        await deleteProjectInFirestore(projectId);
+        const batch = writeBatch(db);
+        const projectRef = doc(db, "projects", projectId);
+
+        const projectDoc = await getDoc(projectRef);
+        if (!projectDoc.exists()) throw new Error("Project not found.");
+        const project = projectDoc.data() as Project;
+
+        // Delete all tasks in the project
+        const tasksQuery = query(collection(db, "tasks"), where("projectId", "==", projectId));
+        const tasksSnapshot = await getDocs(tasksQuery);
+        if(!tasksSnapshot.empty){
+            tasksSnapshot.forEach(taskDoc => {
+                batch.delete(taskDoc.ref);
+            });
+        }
+        
+        project.userIds.forEach(userId => {
+            const userRef = doc(db, "users", userId);
+            batch.update(userRef, { projectIds: arrayRemove(projectId) });
+        });
+
+        const managersQuery = query(collection(db, "users"), where("role", "==", "manager"), where("managedProjectIds", "array-contains", projectId));
+        const managersSnapshot = await getDocs(managersQuery);
+        managersSnapshot.forEach(managerDoc => {
+            const managerRef = doc(db, "users", managerDoc.id);
+            batch.update(managerRef, { managedProjectIds: arrayRemove(projectId) });
+        });
+        
+        batch.delete(projectRef);
+
+        await batch.commit();
     };
     
     const addTask = async (taskData: Omit<Task, 'id' | 'createdAt' | 'comments'>) => {
-        await addTaskInFirestore(taskData);
+        const newTaskRef = doc(collection(db, "tasks"));
+        const newTaskPayload = {
+            ...taskData,
+            id: newTaskRef.id,
+            description: taskData.description || "",
+            dueDate: (taskData.dueDate && typeof taskData.dueDate === 'string' && taskData.dueDate.trim() !== '') ? Timestamp.fromDate(new Date(taskData.dueDate)) : null,
+            createdAt: Timestamp.now(),
+            comments: [],
+            acceptedByIds: [],
+            estimatedHours: taskData.estimatedHours || 0,
+        };
+        await setDoc(newTaskRef, newTaskPayload);
     };
 
     const editTask = async (taskId: string, taskData: Partial<Omit<Task, 'id' | 'createdAt' | 'comments'>>) => {
-        await editTaskInFirestore(taskId, taskData);
+        const taskDocRef = doc(db, "tasks", taskId);
+        const dataToUpdate: { [key: string]: any } = { ...taskData };
+        
+        if (taskData.hasOwnProperty('dueDate')) {
+            if (taskData.dueDate && typeof taskData.dueDate === 'string' && taskData.dueDate.trim() !== '') {
+                dataToUpdate.dueDate = Timestamp.fromDate(new Date(taskData.dueDate));
+            } else {
+                dataToUpdate.dueDate = null;
+            }
+        }
+        
+        await updateDoc(taskDocRef, dataToUpdate);
     };
 
     const deleteTask = async (taskId: string) => {
-        await deleteTaskInFirestore(taskId);
+        const taskDocRef = doc(db, "tasks", taskId);
+        await deleteDoc(taskDocRef);
     };
     
     const addCommentToTask = async (taskId: string, commentData: Omit<Comment, 'id' | 'createdAt' | 'likes'>) => {
-        await addCommentToTaskInFirestore(taskId, commentData);
+        const taskDocRef = doc(db, "tasks", taskId);
+        const newComment: Comment = {
+            ...commentData,
+            id: uuidv4(),
+            createdAt: new Date().toISOString(),
+            likes: [],
+        };
+        await updateDoc(taskDocRef, {
+            comments: arrayUnion(newComment)
+        });
     };
     
     const acceptTask = async (taskId: string) => {
         if (!loggedInUser) return;
-        await acceptTaskInFirestore(taskId, loggedInUser.id);
+        const taskDocRef = doc(db, "tasks", taskId);
+        await updateDoc(taskDocRef, {
+            acceptedByIds: arrayUnion(loggedInUser.id)
+        });
     };
 
     const toggleCommentLike = async (taskId: string, commentId: string) => {
         if (!loggedInUser) return;
-        await toggleCommentLikeInFirestore(taskId, commentId, loggedInUser.id);
+        const taskRef = doc(db, "tasks", taskId);
+      
+        try {
+          await runTransaction(db, async (transaction) => {
+            const taskDoc = await transaction.get(taskRef);
+            if (!taskDoc.exists()) {
+              throw "Task does not exist!";
+            }
+      
+            const taskData = taskDoc.data() as Task;
+            const comments = taskData.comments || [];
+            const commentIndex = comments.findIndex(c => c.id === commentId);
+      
+            if (commentIndex === -1) {
+              throw "Comment not found!";
+            }
+      
+            const comment = comments[commentIndex];
+            const likes = comment.likes || [];
+            const userLikeIndex = likes.indexOf(loggedInUser.id);
+      
+            if (userLikeIndex === -1) {
+              likes.push(loggedInUser.id);
+            } else {
+              likes.splice(userLikeIndex, 1);
+            }
+      
+            comment.likes = likes;
+            comments[commentIndex] = comment;
+      
+            transaction.update(taskRef, { comments: comments });
+          });
+        } catch (e) {
+          console.error("Transaction failed: ", e);
+          throw e;
+        }
     };
 
     const value = { 
@@ -218,7 +401,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
         dataLoading,
         refreshData: () => fetchData(firebaseUser),
         editUser,
-        deleteUser,
         addProject,
         editProject,
         deleteProject,
@@ -241,5 +423,3 @@ export function useData() {
   }
   return context;
 }
-
-    

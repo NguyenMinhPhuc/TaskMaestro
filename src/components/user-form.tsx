@@ -13,24 +13,18 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Checkbox } from '@/components/ui/checkbox';
 import type { User, Project, Role } from '@/lib/types';
 import { ScrollArea } from './ui/scroll-area';
-import { createUser, editUserInFirestore } from '@/app/actions';
+import { createUser } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
 import { useData } from '@/hooks/use-data';
 
-const baseSchema = z.object({
+const formSchema = z.object({
   name: z.string().min(1, "Tên không được để trống."),
   email: z.string().email("Email không hợp lệ."),
+  password: z.string().min(6, "Mật khẩu phải có ít nhất 6 ký tự."),
   role: z.enum(["admin", "manager", "member"]),
   projectIds: z.array(z.string()).optional(),
   managedProjectIds: z.array(z.string()).optional(),
-  avatar: z.string().url().optional(),
-});
-
-const editUserSchema = baseSchema;
-
-const createUserSchema = baseSchema.extend({
-    id: z.string().min(1, "User ID (UID) là bắt buộc.")
 }).refine(
     (data) => {
       if (data.role === 'manager' && (!data.managedProjectIds || data.managedProjectIds.length === 0)) {
@@ -44,7 +38,7 @@ const createUserSchema = baseSchema.extend({
     }
 );
 
-type UserFormValues = z.infer<typeof createUserSchema>;
+type UserFormValues = z.infer<typeof formSchema>;
 
 interface UserFormProps {
   isOpen: boolean;
@@ -61,17 +55,19 @@ export function UserForm({
   user,
   allProjects,
   loggedInUserRole,
+  onUserUpdate,
 }: UserFormProps) {
   const { toast } = useToast();
+  const { editUser } = useData();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isNewUser = user === null;
 
   const form = useForm<UserFormValues>({
-    resolver: zodResolver(isNewUser ? createUserSchema : editUserSchema),
+    resolver: zodResolver(formSchema),
     defaultValues: {
-      id: '',
       name: '',
       email: '',
+      password: '',
       role: 'member',
       projectIds: [],
       managedProjectIds: [],
@@ -82,18 +78,18 @@ export function UserForm({
     if (isOpen) {
       if (user) {
         form.reset({
-          id: user.id,
           name: user.name,
           email: user.email,
+          password: '', // Password is not fetched or displayed
           role: user.role,
           projectIds: user.projectIds || [],
           managedProjectIds: user.managedProjectIds || [],
         });
       } else {
         form.reset({
-          id: '',
           name: '',
           email: '',
+          password: '',
           role: 'member',
           projectIds: [],
           managedProjectIds: [],
@@ -105,28 +101,28 @@ export function UserForm({
   const handleFormSubmit = async (data: UserFormValues) => {
     setIsSubmitting(true);
     
-    const finalUserData: Partial<User> = {
-      ...data,
-      username: data.email.split('@')[0],
-      projectIds: data.projectIds || [],
-      managedProjectIds: data.role === 'manager' ? data.managedProjectIds : [],
-      avatar: user?.avatar || `https://placehold.co/32x32.png`,
-    };
-
     try {
-        if (isNewUser) {
-            const result = await createUser(finalUserData as User);
-            if (result.success) {
-                toast({ title: "Thành công", description: "Hồ sơ người dùng mới đã được tạo trong Firestore." });
-                onOpenChange(false);
-            } else {
-                toast({ variant: "destructive", title: "Lỗi", description: result.error });
-            }
-        } else if(user) {
-            await editUserInFirestore(user.id, finalUserData);
-            toast({ title: 'Thành công', description: 'Thông tin người dùng đã được cập nhật.' });
+      if (isNewUser) {
+        const result = await createUser({
+            ...data,
+            username: data.email.split('@')[0],
+            avatar: `https://placehold.co/32x32.png`,
+        });
+        if (result.success) {
+            toast({ title: "Thành công", description: "Người dùng mới đã được tạo." });
             onOpenChange(false);
+        } else {
+            toast({ variant: "destructive", title: "Lỗi", description: result.error });
         }
+      } else if(user) {
+        const { password, ...updateData } = data;
+        await editUser(user.id, {
+            ...updateData,
+            managedProjectIds: data.role === 'manager' ? data.managedProjectIds : [],
+        });
+        toast({ title: 'Thành công', description: 'Thông tin người dùng đã được cập nhật.' });
+        onOpenChange(false);
+      }
     } catch (error: any) {
         toast({ variant: "destructive", title: "Lỗi", description: error.message });
     } finally {
@@ -142,22 +138,13 @@ export function UserForm({
         <DialogHeader>
           <DialogTitle>{user ? 'Chỉnh sửa người dùng' : 'Thêm người dùng mới'}</DialogTitle>
            <DialogDescription>
-                {isNewUser ? "Tạo hồ sơ người dùng trong Firestore. Bạn phải tạo tài khoản trong Firebase Authentication trước." : "Chỉnh sửa thông tin người dùng trong Firestore."}
+                {user ? "Chỉnh sửa thông tin và quyền truy cập của người dùng." : "Tạo tài khoản người dùng mới và chỉ định vai trò."}
            </DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-4">
             <ScrollArea className="h-[60vh] p-4">
               <div className="space-y-4">
-                 {isNewUser && (
-                    <FormField control={form.control} name="id" render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>User ID (UID)</FormLabel>
-                            <FormControl><Input placeholder="Dán UID từ Firebase Auth vào đây" {...field} /></FormControl>
-                            <FormMessage />
-                        </FormItem>
-                    )} />
-                 )}
                 <FormField control={form.control} name="name" render={({ field }) => (
                   <FormItem>
                     <FormLabel>Họ và Tên</FormLabel>
@@ -172,6 +159,16 @@ export function UserForm({
                     <FormMessage />
                   </FormItem>
                 )} />
+                
+                {isNewUser && (
+                  <FormField control={form.control} name="password" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Mật khẩu</FormLabel>
+                      <FormControl><Input type="password" {...field} /></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                )}
                 
                 <FormField control={form.control} name="role" render={({ field }) => (
                   <FormItem>
@@ -257,5 +254,3 @@ export function UserForm({
     </Dialog>
   );
 }
-
-    
