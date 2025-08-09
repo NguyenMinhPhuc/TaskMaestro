@@ -6,17 +6,13 @@ import { getFirestore, Timestamp, arrayUnion, arrayRemove, writeBatch, getDocs, 
 import { v4 as uuidv4 } from 'uuid';
 
 // --- Firebase Admin Initialization ---
-// Moved directly into actions.ts to ensure it's only run on the server.
 if (!admin.apps.length) {
     try {
-        // When running on Firebase App Hosting, the service account credentials
-        // are automatically available in the environment.
         if (process.env.FIREBASE_APP_HOSTING_SERVICE_ACCOUNT) {
              admin.initializeApp({
                 credential: admin.credential.applicationDefault(),
              });
         } else {
-            // For local development, use the service account file.
             const serviceAccountPath = process.env.FIREBASE_SERVICE_ACCOUNT_PATH;
             if (!serviceAccountPath) {
                 throw new Error('FIREBASE_SERVICE_ACCOUNT_PATH environment variable not set. Required for local development.');
@@ -28,41 +24,33 @@ if (!admin.apps.length) {
         }
     } catch (error: any) {
         console.error("Firebase Admin Initialization Error:", error);
-        // Throw a more specific error to help with debugging.
         throw new Error(`Failed to initialize Firebase Admin SDK: ${error.message}`);
     }
 }
 
 
 // --- User Actions ---
-export async function createUser(userData: Omit<User, 'id'> & { password?: string }): Promise<{ success: boolean; error?: string }> {
-    if (!userData.password) {
-        return { success: false, error: "Mật khẩu là bắt buộc khi tạo người dùng mới." };
-    }
-
+export async function createUser(userData: Omit<User, 'projectIds' | 'managedProjectIds'> & { projectIds?: string[], managedProjectIds?: string[] }): Promise<{ success: boolean; error?: string }> {
     try {
-        const userRecord = await admin.auth().createUser({
-            email: userData.email,
-            password: userData.password,
-            displayName: userData.name,
-            photoURL: userData.avatar,
-        });
-
         const db = getFirestore();
-        const userDocRef = doc(db, 'users', userRecord.uid);
-        
-        const { password, ...firestoreUserData } = userData;
+        const userDocRef = doc(db, 'users', userData.id);
 
+        const existingUser = await userDocRef.get();
+        if(existingUser.exists()){
+            return { success: false, error: "Người dùng với ID này đã tồn tại trong Firestore." };
+        }
+        
         await userDocRef.set({
-            ...firestoreUserData,
-            id: userRecord.uid 
+            ...userData,
+            projectIds: userData.projectIds || [],
+            managedProjectIds: userData.managedProjectIds || [],
         });
 
-        if (firestoreUserData.projectIds && firestoreUserData.projectIds.length > 0) {
+        if (userData.projectIds && userData.projectIds.length > 0) {
             const batch = db.batch();
-            firestoreUserData.projectIds.forEach(projectId => {
+            userData.projectIds.forEach(projectId => {
                 const projectRef = doc(db, 'projects', projectId);
-                batch.update(projectRef, { userIds: arrayUnion(userRecord.uid) });
+                batch.update(projectRef, { userIds: arrayUnion(userData.id) });
             });
             await batch.commit();
         }
@@ -70,11 +58,8 @@ export async function createUser(userData: Omit<User, 'id'> & { password?: strin
         return { success: true };
 
     } catch (error: any) {
-        console.error("Error creating user:", error);
-        if (error.code === 'auth/email-already-exists') {
-            return { success: false, error: "Email này đã được sử dụng." };
-        }
-        return { success: false, error: "Đã xảy ra lỗi khi tạo người dùng." };
+        console.error("Error creating user in Firestore:", error);
+        return { success: false, error: "Đã xảy ra lỗi khi tạo người dùng trong Firestore." };
     }
 }
 
@@ -116,7 +101,7 @@ export async function editUserInFirestore(userId: string, userData: Partial<Omit
         allManagedIdsInvolved.forEach(projectId => {
             const projectRef = doc(db, "projects", projectId);
             const wasManager = originalManagedIds.has(projectId);
-            const isManager = newManagedIds.has(projectId);
+            const isManager = newManagerIds.has(projectId);
 
             if (wasManager && !isManager) {
                 // This logic seems complex to handle here, as we don't remove managers from projects, just their role.
@@ -369,6 +354,5 @@ export async function toggleCommentLikeInFirestore(taskId: string, commentId: st
     }
 }
 import type { User, Project, Task, Comment } from "@/lib/types";
-    
 
     
