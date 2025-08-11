@@ -13,19 +13,9 @@ import {
     where,
     Timestamp,
     getDoc,
-    writeBatch,
-    getFirestore,
-    arrayUnion,
-    arrayRemove,
-    updateDoc,
-    runTransaction,
-    deleteDoc,
-    setDoc,
-    getDocs,
 } from 'firebase/firestore';
-import { v4 as uuidv4 } from 'uuid';
 import {
-    createUser as createNewUser,
+    createUser,
     editUserInFirestore,
     deleteUserInFirestore,
     addProjectInFirestore,
@@ -49,6 +39,7 @@ interface DataContextType {
     refreshData: () => void;
     
     // User actions
+    addUser: (userData: Omit<User, 'projectIds' | 'managedProjectIds' | 'id'>) => Promise<{ success: boolean; error?: string }>;
     editUser: (userId: string, userData: Partial<Omit<User, 'id'>>) => Promise<void>;
     deleteUser: (userId: string) => Promise<void>;
     
@@ -175,6 +166,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
     
     
     // --- Data Manipulation Functions ---
+    const addUser = async (userData: Omit<User, 'projectIds' | 'managedProjectIds' | 'id'>) => {
+        return createUser(userData);
+    };
+
     const editUser = async (userId: string, userData: Partial<Omit<User, 'id'>>) => {
         await editUserInFirestore(userId, userData);
     };
@@ -234,6 +229,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         tasks,
         dataLoading,
         refreshData: () => fetchData(firebaseUser),
+        addUser,
         editUser,
         deleteUser,
         addProject,

@@ -13,15 +13,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Checkbox } from '@/components/ui/checkbox';
 import type { User, Project, Role } from '@/lib/types';
 import { ScrollArea } from './ui/scroll-area';
-import { createUser } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
 import { useData } from '@/hooks/use-data';
 
 const formSchema = z.object({
-  id: z.string().min(1, "User ID không được để trống."), // UID from Firebase Auth
   name: z.string().min(1, "Tên không được để trống."),
   email: z.string().email("Email không hợp lệ."),
+  password: z.string().min(6, "Mật khẩu phải có ít nhất 6 ký tự."),
   role: z.enum(["admin", "manager", "member"]),
   projectIds: z.array(z.string()).optional(),
   managedProjectIds: z.array(z.string()).optional(),
@@ -58,16 +57,21 @@ export function UserForm({
   onUserUpdate,
 }: UserFormProps) {
   const { toast } = useToast();
-  const { editUser } = useData();
+  const { addUser, editUser } = useData();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isNewUser = user === null;
+  
+  // Refine schema for editing to make password optional
+  const editFormSchema = formSchema.omit({ password: true }).extend({
+    password: z.string().optional(),
+  });
 
   const form = useForm<UserFormValues>({
-    resolver: zodResolver(formSchema),
+    resolver: zodResolver(isNewUser ? formSchema : editFormSchema),
     defaultValues: {
-      id: '',
       name: '',
       email: '',
+      password: '',
       role: 'member',
       projectIds: [],
       managedProjectIds: [],
@@ -78,18 +82,18 @@ export function UserForm({
     if (isOpen) {
       if (user) {
         form.reset({
-          id: user.id,
           name: user.name,
           email: user.email,
+          password: '', // Password is not fetched, so it's always empty for edits
           role: user.role,
           projectIds: user.projectIds || [],
           managedProjectIds: user.managedProjectIds || [],
         });
       } else {
         form.reset({
-          id: '',
           name: '',
           email: '',
+          password: '',
           role: 'member',
           projectIds: [],
           managedProjectIds: [],
@@ -103,7 +107,7 @@ export function UserForm({
     
     try {
       if (isNewUser) {
-        const result = await createUser({
+        const result = await addUser({
             ...data,
             username: data.email.split('@')[0],
             avatar: `https://placehold.co/32x32.png`,
@@ -115,7 +119,8 @@ export function UserForm({
             toast({ variant: "destructive", title: "Lỗi", description: result.error });
         }
       } else if(user) {
-        const { id, ...updateData } = data;
+        // Don't send password if it's empty during edit
+        const { password, ...updateData } = data;
         await editUser(user.id, {
             ...updateData,
             managedProjectIds: data.role === 'manager' ? data.managedProjectIds : [],
@@ -138,7 +143,7 @@ export function UserForm({
         <DialogHeader>
           <DialogTitle>{user ? 'Chỉnh sửa người dùng' : 'Thêm người dùng mới'}</DialogTitle>
            <DialogDescription>
-                {user ? "Chỉnh sửa thông tin và quyền truy cập của người dùng." : "Tạo hồ sơ người dùng tương ứng với tài khoản Authentication đã tạo."}
+                {user ? "Chỉnh sửa thông tin và quyền truy cập của người dùng." : "Tạo hồ sơ người dùng và tài khoản đăng nhập."}
            </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -146,19 +151,6 @@ export function UserForm({
             <ScrollArea className="h-[60vh] p-4">
               <div className="space-y-4">
                 
-                {isNewUser && (
-                  <FormField control={form.control} name="id" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>User ID (UID)</FormLabel>
-                      <FormControl><Input placeholder="Dán UID từ Firebase Auth" {...field} /></FormControl>
-                       <FormDescription>
-                        Tạo tài khoản trong Firebase Auth trước, sau đó dán UID vào đây.
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )} />
-                )}
-
                 <FormField control={form.control} name="name" render={({ field }) => (
                   <FormItem>
                     <FormLabel>Họ và Tên</FormLabel>
@@ -170,10 +162,20 @@ export function UserForm({
                 <FormField control={form.control} name="email" render={({ field }) => (
                   <FormItem>
                     <FormLabel>Email</FormLabel>
-                    <FormControl><Input type="email" placeholder="e.g., john@example.com" {...field} /></FormControl>
+                    <FormControl><Input type="email" placeholder="e.g., john@example.com" {...field} disabled={!isNewUser} /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
+
+                {isNewUser && (
+                    <FormField control={form.control} name="password" render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Mật khẩu</FormLabel>
+                            <FormControl><Input type="password" {...field} /></FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    )} />
+                )}
                 
                 <FormField control={form.control} name="role" render={({ field }) => (
                   <FormItem>

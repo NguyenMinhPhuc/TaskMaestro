@@ -23,12 +23,21 @@ const initFirebaseAdmin = () => {
 
 
 // --- User Actions ---
-export async function createUser(userData: Omit<User, 'projectIds' | 'managedProjectIds' | 'id' | 'password'> & { id: string }): Promise<{ success: boolean; error?: string }> {
+export async function createUser(userData: Omit<User, 'projectIds' | 'managedProjectIds' | 'id'>): Promise<{ success: boolean; error?: string }> {
     initFirebaseAdmin();
     try {
+        // Create user in Firebase Authentication
+        const userRecord = await admin.auth().createUser({
+            email: userData.email,
+            password: userData.password,
+            displayName: userData.name,
+            photoURL: userData.avatar,
+        });
+
+        // Create user profile in Firestore
         const db = getFirestore();
-        await db.collection('users').doc(userData.id).set({
-            id: userData.id,
+        await db.collection('users').doc(userRecord.uid).set({
+            id: userRecord.uid,
             email: userData.email,
             username: userData.username,
             name: userData.name,
@@ -41,8 +50,11 @@ export async function createUser(userData: Omit<User, 'projectIds' | 'managedPro
         return { success: true };
 
     } catch (error: any) {
-        console.error("Error creating user in Firestore:", error);
-        return { success: false, error: "Đã xảy ra lỗi khi tạo hồ sơ người dùng trong Firestore." };
+        console.error("Error creating user:", error);
+        if (error.code === 'auth/email-already-exists') {
+            return { success: false, error: "Email này đã được sử dụng." };
+        }
+        return { success: false, error: "Đã xảy ra lỗi khi tạo người dùng." };
     }
 }
 
