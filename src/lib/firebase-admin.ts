@@ -2,7 +2,7 @@
 'use server';
 
 import * as admin from 'firebase-admin';
-import serviceAccount from '@/serviceAccountKey.json';
+import serviceAccount from '@/../serviceAccountKey.json';
 
 // Check if the app is already initialized to prevent re-initialization
 if (!admin.apps.length) {
