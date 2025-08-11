@@ -2,24 +2,26 @@
 'use server';
 
 import * as admin from 'firebase-admin';
+import serviceAccount from '@/serviceAccountKey.json';
 
 // Check if the app is already initialized to prevent re-initialization
 if (!admin.apps.length) {
   try {
-    // When running on Firebase App Hosting, the service account is automatically discovered.
-    // For local development and preview links, we use the service account file.
-    const serviceAccount = JSON.parse(
-      process.env.SERVICE_ACCOUNT_KEY || '{}'
-    );
+    // Cast the imported JSON object to the type expected by the credential method
+    const serviceAccountParams = {
+      projectId: serviceAccount.project_id,
+      clientEmail: serviceAccount.client_email,
+      privateKey: serviceAccount.private_key,
+    };
 
     admin.initializeApp({
-      credential: admin.credential.cert(serviceAccount),
+      credential: admin.credential.cert(serviceAccountParams),
     });
   } catch (error: any) {
     console.error('Firebase Admin Initialization Error:', error);
     // Throw a more descriptive error to help with debugging
     throw new Error(
-      `Failed to initialize Firebase Admin SDK. Ensure your SERVICE_ACCOUNT_KEY environment variable is set correctly. Original error: ${error.message}`
+      `Failed to initialize Firebase Admin SDK. Ensure your serviceAccountKey.json file is valid. Original error: ${error.message}`
     );
   }
 }
