@@ -1,14 +1,37 @@
 
 "use server";
 
-import { adminDb, adminAuth } from '@/lib/firebase-admin';
-import { Timestamp, arrayUnion, arrayRemove } from 'firebase-admin/firestore';
-import { v4 as uuidv4 } from 'uuid';
 import type { User, Project, Task, Comment } from "@/lib/types";
+import { v4 as uuidv4 } from 'uuid';
+import * as admin from 'firebase-admin';
+import serviceAccount from '@/../serviceAccountKey.json';
+
+// Helper function to initialize Firebase Admin SDK lazily
+const initFirebaseAdmin = () => {
+    if (!admin.apps.length) {
+        try {
+            admin.initializeApp({
+                credential: admin.credential.cert({
+                    projectId: serviceAccount.project_id,
+                    clientEmail: serviceAccount.client_email,
+                    privateKey: serviceAccount.private_key.replace(/\\n/g, '\n'),
+                }),
+            });
+        } catch (error: any) {
+            console.error('Firebase Admin Initialization Error:', error);
+            throw new Error(`Failed to initialize Firebase Admin SDK. Ensure your serviceAccountKey.json file is valid. Original error: ${error.message}`);
+        }
+    }
+    return {
+        adminDb: admin.firestore(),
+        adminAuth: admin.auth(),
+    };
+};
 
 
 // --- User Actions ---
 export async function createUser(userData: Omit<User, 'projectIds' | 'managedProjectIds' | 'id'>): Promise<{ success: boolean; error?: string }> {
+    const { adminAuth, adminDb } = initFirebaseAdmin();
     try {
         // Create user in Firebase Authentication
         const userRecord = await adminAuth.createUser({
@@ -42,6 +65,9 @@ export async function createUser(userData: Omit<User, 'projectIds' | 'managedPro
 }
 
 export async function editUserInFirestore(userId: string, userData: Partial<Omit<User, 'id'>>) {
+    const { adminDb } = initFirebaseAdmin();
+    const { arrayUnion, arrayRemove } = admin.firestore.FieldValue;
+    
     const userDocRef = adminDb.collection("users").doc(userId);
     const originalUserDoc = await userDocRef.get();
     if (!originalUserDoc.exists) {
@@ -74,6 +100,8 @@ export async function editUserInFirestore(userId: string, userData: Partial<Omit
 }
 
 export async function deleteUserInFirestore(userId: string) {
+    const { adminAuth, adminDb } = initFirebaseAdmin();
+    const { arrayRemove } = admin.firestore.FieldValue;
     const batch = adminDb.batch();
     
     // 1. Delete user from Firebase Auth
@@ -116,6 +144,8 @@ export async function deleteUserInFirestore(userId: string) {
 
 // --- Project Actions ---
 export async function addProjectInFirestore(projectData: Pick<Project, 'name' | 'userIds'>, managerIds: string[]) {
+    const { adminDb } = initFirebaseAdmin();
+    const { arrayUnion } = admin.firestore.FieldValue;
     const batch = adminDb.batch();
 
     const newProjectRef = adminDb.collection("projects").doc();
@@ -137,6 +167,8 @@ export async function addProjectInFirestore(projectData: Pick<Project, 'name' | 
 }
 
 export async function editProjectInFirestore(projectId: string, projectData: Pick<Project, 'name' | 'userIds'>, managerIds: string[]) {
+    const { adminDb } = initFirebaseAdmin();
+    const { arrayUnion, arrayRemove } = admin.firestore.FieldValue;
     const batch = adminDb.batch();
     const projectRef = adminDb.collection("projects").doc(projectId);
 
@@ -189,6 +221,8 @@ export async function editProjectInFirestore(projectId: string, projectData: Pic
 }
 
 export async function deleteProjectInFirestore(projectId: string) {
+    const { adminDb } = initFirebaseAdmin();
+    const { arrayRemove } = admin.firestore.FieldValue;
     const batch = adminDb.batch();
     const projectRef = adminDb.collection("projects").doc(projectId);
 
@@ -228,6 +262,8 @@ export async function deleteProjectInFirestore(projectId: string) {
 
 // --- Task Actions ---
 export async function addTaskInFirestore(taskData: Omit<Task, 'id' | 'createdAt' | 'comments'>) {
+    const { adminDb } = initFirebaseAdmin();
+    const { Timestamp } = admin.firestore;
     const newTaskRef = adminDb.collection("tasks").doc();
     const newTaskPayload = {
         ...taskData,
@@ -243,6 +279,8 @@ export async function addTaskInFirestore(taskData: Omit<Task, 'id' | 'createdAt'
 }
 
 export async function editTaskInFirestore(taskId: string, taskData: Partial<Omit<Task, 'id' | 'createdAt' | 'comments'>>) {
+    const { adminDb } = initFirebaseAdmin();
+    const { Timestamp } = admin.firestore;
     const taskDocRef = adminDb.collection("tasks").doc(taskId);
     const dataToUpdate: { [key: string]: any } = { ...taskData };
     
@@ -258,11 +296,14 @@ export async function editTaskInFirestore(taskId: string, taskData: Partial<Omit
 }
 
 export async function deleteTaskInFirestore(taskId: string) {
+    const { adminDb } = initFirebaseAdmin();
     const taskDocRef = adminDb.collection("tasks").doc(taskId);
     await taskDocRef.delete();
 }
 
 export async function addCommentToTaskInFirestore(taskId: string, commentData: Omit<Comment, 'id' | 'createdAt' | 'likes'>) {
+    const { adminDb } = initFirebaseAdmin();
+    const { arrayUnion } = admin.firestore.FieldValue;
     const taskDocRef = adminDb.collection("tasks").doc(taskId);
     const newComment: Comment = {
         ...commentData,
@@ -276,6 +317,8 @@ export async function addCommentToTaskInFirestore(taskId: string, commentData: O
 }
 
 export async function acceptTaskInFirestore(taskId: string, userId: string) {
+    const { adminDb } = initFirebaseAdmin();
+    const { arrayUnion } = admin.firestore.FieldValue;
     if (!userId) return;
     const taskDocRef = adminDb.collection("tasks").doc(taskId);
     await taskDocRef.update({
@@ -284,6 +327,7 @@ export async function acceptTaskInFirestore(taskId: string, userId: string) {
 }
 
 export async function toggleCommentLikeInFirestore(taskId: string, commentId: string, userId: string) {
+    const { adminDb } = initFirebaseAdmin();
     if (!userId) return;
     const taskRef = adminDb.collection("tasks").doc(taskId);
   
