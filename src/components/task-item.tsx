@@ -115,7 +115,14 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
 
 
   const handleUpdateStatus = (status: Status) => {
-    if (isLockedForMember) return;
+    if (isLockedForMember) {
+      toast({ 
+        variant: "destructive",
+        title: "Thao tác bị từ chối", 
+        description: "Không thể thay đổi trạng thái. Công việc này đã được quản lý chốt." 
+      });
+      return;
+    };
     try {
       onStatusChange(status);
     } catch {
@@ -462,4 +469,3 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
     </AccordionItem>
   );
 }
-
