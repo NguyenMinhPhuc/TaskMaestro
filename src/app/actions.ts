@@ -4,16 +4,15 @@
 import type { User, Project, Task, Comment } from "@/lib/types";
 import { v4 as uuidv4 } from 'uuid';
 import * as admin from 'firebase-admin';
+import serviceAccountJson from '@/../serviceAccountKey.json';
+
+// Cast the imported JSON to the type Firebase Admin expects
+const serviceAccount = serviceAccountJson as admin.ServiceAccount;
 
 // Helper function to initialize Firebase Admin SDK lazily
 const initFirebaseAdmin = () => {
     if (!admin.apps.length) {
         try {
-            if (!process.env.SERVICE_ACCOUNT_KEY) {
-                throw new Error('SERVICE_ACCOUNT_KEY environment variable is not set.');
-            }
-            const serviceAccount = JSON.parse(process.env.SERVICE_ACCOUNT_KEY);
-
             admin.initializeApp({
                 credential: admin.credential.cert({
                     projectId: serviceAccount.project_id,
@@ -23,7 +22,7 @@ const initFirebaseAdmin = () => {
             });
         } catch (error: any) {
             console.error('Firebase Admin Initialization Error:', error);
-            throw new Error(`Failed to initialize Firebase Admin SDK. Ensure your SERVICE_ACCOUNT_KEY is a valid JSON string. Original error: ${error.message}`);
+            throw new Error(`Failed to initialize Firebase Admin SDK. Ensure your serviceAccountKey.json file is valid. Original error: ${error.message}`);
         }
     }
     return {
