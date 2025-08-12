@@ -13,7 +13,7 @@ import { AccordionContent, AccordionItem, AccordionTrigger } from "@/components/
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
-import { generateTaskSummary } from '@/app/ai-actions';
+import { generateTaskSummary } from '@/app/actions';
 import { Card } from './ui/card';
 import { format } from 'date-fns';
 import { vi } from 'date-fns/locale';

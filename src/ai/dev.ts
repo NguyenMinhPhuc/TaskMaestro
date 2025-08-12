@@ -1,5 +1,5 @@
 import { config } from 'dotenv';
 config();
 
-import '@/ai/flows/suggest-due-date.ts';
-import '@/ai/flows/generate-task-report.ts';
+// This file is used to start Genkit in development mode.
+// Genkit flows are now loaded dynamically via server actions.
