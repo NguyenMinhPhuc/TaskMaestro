@@ -17,27 +17,36 @@ import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
 import { useData } from '@/hooks/use-data';
 
-const formSchema = z.object({
+const baseSchema = z.object({
   name: z.string().min(1, "Tên không được để trống."),
   email: z.string().email("Email không hợp lệ."),
-  password: z.string().min(6, "Mật khẩu phải có ít nhất 6 ký tự."),
   role: z.enum(["admin", "manager", "member"]),
   projectIds: z.array(z.string()).optional(),
   managedProjectIds: z.array(z.string()).optional(),
-}).refine(
-    (data) => {
-      if (data.role === 'manager' && (!data.managedProjectIds || data.managedProjectIds.length === 0)) {
-        return false;
-      }
-      return true;
-    },
-    {
-      message: "Quản lý phải được giao ít nhất một dự án để quản lý.",
-      path: ["managedProjectIds"],
-    }
-);
+});
 
-type UserFormValues = z.infer<typeof formSchema>;
+const refinement = (data: z.infer<typeof baseSchema>) => {
+    if (data.role === 'manager' && (!data.managedProjectIds || data.managedProjectIds.length === 0)) {
+        return false;
+    }
+    return true;
+};
+
+const refinementArgs = {
+    message: "Quản lý phải được giao ít nhất một dự án để quản lý.",
+    path: ["managedProjectIds"],
+};
+
+const createFormSchema = baseSchema.extend({
+    password: z.string().min(6, "Mật khẩu phải có ít nhất 6 ký tự."),
+}).refine(refinement, refinementArgs);
+
+const editFormSchema = baseSchema.extend({
+    password: z.string().optional(),
+}).refine(refinement, refinementArgs);
+
+
+type UserFormValues = z.infer<typeof createFormSchema>;
 
 interface UserFormProps {
   isOpen: boolean;
@@ -61,13 +70,8 @@ export function UserForm({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isNewUser = user === null;
   
-  // Refine schema for editing to make password optional
-  const editFormSchema = formSchema.omit({ password: true }).extend({
-    password: z.string().optional(),
-  });
-
   const form = useForm<UserFormValues>({
-    resolver: zodResolver(isNewUser ? formSchema : editFormSchema),
+    resolver: zodResolver(isNewUser ? createFormSchema : editFormSchema),
     defaultValues: {
       name: '',
       email: '',
@@ -121,10 +125,15 @@ export function UserForm({
       } else if(user) {
         // Don't send password if it's empty during edit
         const { password, ...updateData } = data;
-        await editUser(user.id, {
+        const finalUpdateData: Partial<User> = {
             ...updateData,
             managedProjectIds: data.role === 'manager' ? data.managedProjectIds : [],
-        });
+        };
+        if (password) {
+            // This field should not exist on the type, but we handle it just in case
+            // In a real app, you would have a separate API for password changes.
+        }
+        await editUser(user.id, finalUpdateData);
         toast({ title: 'Thành công', description: 'Thông tin người dùng đã được cập nhật.' });
         onOpenChange(false);
       }
