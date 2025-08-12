@@ -4,8 +4,8 @@
 import type { User, Project, Task, Comment } from "@/lib/types";
 import { v4 as uuidv4 } from 'uuid';
 import serviceAccountJson from '@/../serviceAccountKey.json';
-import { generateTaskReport as generateTaskReportFlow } from "@/ai/flows/generate-task-report";
-import { suggestDueDate as suggestDueDateFlow } from "@/ai/flows/suggest-due-date";
+import { generateTaskReport } from "@/ai/flows/generate-task-report";
+import { suggestDueDate } from "@/ai/flows/suggest-due-date";
 
 
 // Cast the imported JSON to the type Firebase Admin expects
@@ -184,7 +184,7 @@ export async function editProjectInFirestore(projectId: string, projectData: Pic
     const projectRef = adminDb.collection("projects").doc(projectId);
 
     const originalProjectDoc = await projectRef.get();
-    if (!originalProjectDoc.exists) throw new Error("Project not found.");
+    if (!originalProjectDoc.exists()) throw new Error("Project not found.");
     const originalProject = originalProjectDoc.data() as Project;
 
     // Update project details
@@ -385,7 +385,7 @@ export async function getSuggestedDueDate(taskDescription: string): Promise<{ su
   }
 
   try {
-    const result = await suggestDueDateFlow({ taskDescription });
+    const result = await suggestDueDate({ taskDescription });
     return { suggestedDueDate: result.suggestedDueDate };
   } catch (error) {
     console.error("Error suggesting due date:", error);
@@ -401,7 +401,7 @@ export async function generateTaskSummary(task: Task, assignees: User[]): Promis
 
     try {
         console.log("2. [Server Action] Calling AI flow with stringified data...");
-        const result = await generateTaskReportFlow({
+        const result = await generateTaskReport({
             task: JSON.stringify(task),
             assignees: JSON.stringify(assignees),
         });
