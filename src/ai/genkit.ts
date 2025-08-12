@@ -7,7 +7,4 @@ export const ai = genkit({
     googleAI({apiKey: process.env.GEMINI_API_KEY}),
     next(),
   ],
-  model: 'googleai/gemini-2.0-flash',
-  logLevel: 'debug',
-  enableTracingAndMetrics: true,
 });
