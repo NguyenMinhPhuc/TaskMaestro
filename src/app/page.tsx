@@ -264,7 +264,7 @@ export default function Home() {
 
             {/* Bottom Header Section: Project selector and actions */}
             {userProjects.length > 0 && (
-                <div className="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                <div className="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                     <div className="flex-1 flex items-center gap-3">
                         <FolderKanban className="h-5 w-5 text-muted-foreground"/>
                         <Select value={activeProjectId ?? ""} onValueChange={setActiveProjectId}>
@@ -277,12 +277,13 @@ export default function Home() {
                                 ))}
                             </SelectContent>
                         </Select>
-                         {activeProjectId && (
-                            <Button onClick={openNewTaskForm} variant="ghost" size="icon">
-                                <PlusCircle className="h-5 w-5" />
-                            </Button>
-                        )}
                     </div>
+                    {activeProjectId && (
+                        <Button onClick={openNewTaskForm}>
+                            <PlusCircle className="mr-2" />
+                            Thêm công việc
+                        </Button>
+                    )}
                 </div>
             )}
           </CardHeader>
@@ -344,3 +345,5 @@ export default function Home() {
     </main>
   );
 }
+
+    
