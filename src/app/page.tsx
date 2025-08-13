@@ -173,45 +173,10 @@ export default function Home() {
       <div className="mx-auto max-w-4xl">
         <Card className="shadow-lg border-2 border-transparent hover:border-primary/20 transition-all duration-300">
           <CardHeader>
+             {/* Top Header Section */}
              <div className="flex items-center justify-between gap-4">
+                {/* Left side: Avatar, Welcome, Role */}
                 <div className="flex items-center gap-2 sm:gap-4 flex-1">
-                    {/* Mobile Menu (Left) */}
-                    <div className="sm:hidden">
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon">
-                                    <Menu />
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="start">
-                                {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
-                                    <DropdownMenuItem asChild>
-                                        <Link href="/dashboard">
-                                            <BarChart2 className="mr-2 h-4 w-4" />
-                                            <span>Bảng điều khiển</span>
-                                        </Link>
-                                    </DropdownMenuItem>
-                                )}
-                                {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
-                                    <DropdownMenuItem asChild>
-                                        <Link href="/admin/projects">
-                                            <FolderKanban className="mr-2 h-4 w-4" />
-                                            <span>Quản lý dự án</span>
-                                        </Link>
-                                    </DropdownMenuItem>
-                                )}
-                                {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
-                                     <DropdownMenuItem asChild>
-                                        <Link href="/admin/users">
-                                            <UserCog className="mr-2 h-4 w-4" />
-                                            <span>Quản lý người dùng</span>
-                                        </Link>
-                                    </DropdownMenuItem>
-                                )}
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                    </div>
-
                     <Popover open={isAvatarPopoverOpen} onOpenChange={setIsAvatarPopoverOpen}>
                       <PopoverTrigger asChild>
                         <div className="relative group cursor-pointer">
@@ -256,6 +221,7 @@ export default function Home() {
                     </div>
                 </div>
 
+                {/* Right side: Menus & Logout */}
                 <div className="flex items-center gap-2">
                     {/* Desktop Menu */}
                     <div className="hidden sm:flex items-center gap-2 flex-wrap justify-end">
@@ -285,43 +251,83 @@ export default function Home() {
                         )}
                     </div>
                     
-                    {/* Always visible actions */}
-                    {activeProjectId && (
-                        <Button onClick={openNewTaskForm} size="icon" className="sm:hidden">
-                            <PlusCircle />
-                        </Button>
-                    )}
-                    {activeProjectId && (
-                        <Button onClick={openNewTaskForm} className="hidden sm:flex">
-                            <PlusCircle className="mr-2 h-4 w-4" />
-                            Thêm công việc
-                        </Button>
-                    )}
-                    <Button variant="ghost" size="icon" onClick={handleLogout} aria-label="Đăng xuất">
+                     {/* Mobile Menu */}
+                    <div className="sm:hidden">
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="icon">
+                                    <Menu />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                                {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
+                                    <>
+                                        <DropdownMenuItem asChild>
+                                            <Link href="/dashboard">
+                                                <BarChart2 className="mr-2 h-4 w-4" />
+                                                <span>Bảng điều khiển</span>
+                                            </Link>
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem asChild>
+                                            <Link href="/admin/projects">
+                                                <FolderKanban className="mr-2 h-4 w-4" />
+                                                <span>Quản lý dự án</span>
+                                            </Link>
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem asChild>
+                                            <Link href="/admin/users">
+                                                <UserCog className="mr-2 h-4 w-4" />
+                                                <span>Quản lý người dùng</span>
+                                            </Link>
+                                        </DropdownMenuItem>
+                                        <DropdownMenuSeparator />
+                                    </>
+                                )}
+                                <DropdownMenuItem onClick={handleLogout} className="text-red-500 focus:text-red-500 focus:bg-red-50">
+                                    <LogOut className="mr-2 h-4 w-4" />
+                                    <span>Đăng xuất</span>
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    </div>
+
+                    <Button variant="ghost" size="icon" onClick={handleLogout} aria-label="Đăng xuất" className="hidden sm:inline-flex">
                         <LogOut />
                     </Button>
                 </div>
             </div>
+
+            {/* Bottom Header Section: Project selector and actions */}
             {userProjects.length > 0 && (
-                <div className="mt-6 flex items-center gap-3">
-                    <FolderKanban className="h-5 w-5 text-muted-foreground"/>
-                    <Select value={activeProjectId ?? ""} onValueChange={setActiveProjectId}>
-                        <SelectTrigger className="w-full sm:w-[280px]">
-                            <SelectValue placeholder="Chọn một dự án..." />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {userProjects.map(project => (
-                                <SelectItem key={project.id} value={project.id}>{project.name}</SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                     {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
-                         <Link href="/admin/projects" passHref>
-                            <Button variant="outline" size="icon">
-                                <PlusCircle />
+                <div className="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                    <div className="flex-1 flex items-center gap-3">
+                        <FolderKanban className="h-5 w-5 text-muted-foreground"/>
+                        <Select value={activeProjectId ?? ""} onValueChange={setActiveProjectId}>
+                            <SelectTrigger className="w-full sm:w-[280px]">
+                                <SelectValue placeholder="Chọn một dự án..." />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {userProjects.map(project => (
+                                    <SelectItem key={project.id} value={project.id}>{project.name}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <div className="flex items-center gap-2">
+                         {activeProjectId && (
+                            <Button onClick={openNewTaskForm} className="flex-1 sm:flex-initial">
+                                <PlusCircle className="mr-2 h-4 w-4" />
+                                Thêm công việc
                             </Button>
-                        </Link>
-                    )}
+                        )}
+                        {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
+                            <Link href="/admin/projects" passHref>
+                                <Button variant="outline" className="flex-1 sm:flex-initial">
+                                    Quản lý
+                                </Button>
+                            </Link>
+                        )}
+                    </div>
                 </div>
             )}
           </CardHeader>
