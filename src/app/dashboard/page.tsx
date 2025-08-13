@@ -252,25 +252,29 @@ export default function DashboardPage() {
         return stats.filter(s => s.totalHours > 0);
 
     }, [tasksInScope, usersInScope]);
+    
+    const projectsMap = useMemo(() => {
+        return projects.reduce((acc, p) => {
+            acc[p.id] = p.name;
+            return acc;
+        }, {} as Record<string, string>)
+    }, [projects]);
 
     const handleExportToExcel = () => {
         const dataToExport = usersInScope.map(user => {
             const uStats = userStats.find(s => s.userId === user.id);
             const uHourStats = userHourStats.find(h => h.userId === user.id);
-            const projectCount = (user.projectIds || []).filter(pid => {
-                if (selectedProjectId === 'all') {
-                    return manageableProjects.some(p => p.id === pid);
-                }
-                return pid === selectedProjectId;
-            }).length;
+            
+            const projectNames = (user.projectIds || []).map(pid => projectsMap[pid]).filter(Boolean).join(', ');
 
             return {
                 'Thành viên': user.name,
-                'Số dự án': projectCount,
-                'Công việc chờ': uStats?.tasks.pending ?? 0,
-                'Công việc đang làm': uStats?.tasks['in-progress'] ?? 0,
-                'Công việc hoàn thành': uStats?.tasks.completed ?? 0,
-                'Công việc trễ hạn': uStats?.tasks.overdue ?? 0,
+                'Vai trò': user.role,
+                'Danh sách dự án': projectNames,
+                'Công việc Chờ': uStats?.tasks.pending ?? 0,
+                'Công việc Đang làm': uStats?.tasks['in-progress'] ?? 0,
+                'Công việc Hoàn thành': uStats?.tasks.completed ?? 0,
+                'Công việc Trễ hạn': uStats?.tasks.overdue ?? 0,
                 'Tổng giờ ước tính': uHourStats?.totalHours ?? 0,
             };
         });
@@ -420,3 +424,5 @@ export default function DashboardPage() {
         </main>
     );
 }
+
+    
