@@ -10,12 +10,13 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { BarChart2, FolderKanban, LogOut, UserCog, PlusCircle, Pencil, Save, Upload } from 'lucide-react';
+import { BarChart2, FolderKanban, LogOut, UserCog, PlusCircle, Pencil, Upload, Menu } from 'lucide-react';
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { useAuth } from "@/hooks/use-auth";
 import { useData } from "@/hooks/use-data";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 
@@ -217,40 +218,87 @@ export default function Home() {
                         <CardDescription>Vai trò của bạn: <span className="font-semibold capitalize">{loggedInUser.role}</span></CardDescription>
                     </div>
                 </div>
-                <div className="flex items-center gap-2 flex-wrap justify-end">
-                    {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
-                       <Link href="/admin/users" passHref>
-                            <Button variant="outline">
-                                <UserCog className="mr-2" />
-                                Quản lý người dùng
+                <div className="flex items-center gap-2">
+                    {/* Desktop Menu */}
+                    <div className="hidden sm:flex items-center gap-2 flex-wrap justify-end">
+                        {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
+                        <Link href="/admin/users" passHref>
+                                <Button variant="outline">
+                                    <UserCog className="mr-2" />
+                                    Quản lý người dùng
+                                </Button>
+                            </Link>
+                        )}
+                        {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
+                        <Link href="/admin/projects" passHref>
+                                <Button variant="outline">
+                                    <FolderKanban className="mr-2" />
+                                    Quản lý dự án
+                                </Button>
+                            </Link>
+                        )}
+                        {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
+                        <Link href="/dashboard" passHref>
+                                <Button variant="outline">
+                                    <BarChart2 className="mr-2" />
+                                    Bảng điều khiển
+                                </Button>
+                            </Link>
+                        )}
+                        {activeProjectId && (
+                            <Button onClick={openNewTaskForm}>
+                                <PlusCircle className="mr-2 h-4 w-4" />
+                                Thêm công việc
                             </Button>
-                        </Link>
-                    )}
-                     {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
-                       <Link href="/admin/projects" passHref>
-                            <Button variant="outline">
-                                <FolderKanban className="mr-2" />
-                                Quản lý dự án
-                            </Button>
-                        </Link>
-                    )}
-                    {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
-                       <Link href="/dashboard" passHref>
-                            <Button variant="outline">
-                                <BarChart2 className="mr-2" />
-                                Bảng điều khiển
-                            </Button>
-                        </Link>
-                    )}
-                    {activeProjectId && (
-                        <Button onClick={openNewTaskForm}>
-                            <PlusCircle className="mr-2 h-4 w-4" />
-                            Thêm công việc
-                        </Button>
-                    )}
+                        )}
+                    </div>
+                    
                     <Button variant="ghost" size="icon" onClick={handleLogout} aria-label="Đăng xuất">
                         <LogOut />
                     </Button>
+                    
+                     {/* Mobile Menu */}
+                    <div className="sm:hidden">
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="icon">
+                                    <Menu />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                                {activeProjectId && (
+                                    <DropdownMenuItem onClick={openNewTaskForm}>
+                                        <PlusCircle className="mr-2 h-4 w-4" />
+                                        <span>Thêm công việc</span>
+                                    </DropdownMenuItem>
+                                )}
+                                {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
+                                    <DropdownMenuItem asChild>
+                                        <Link href="/dashboard">
+                                            <BarChart2 className="mr-2 h-4 w-4" />
+                                            <span>Bảng điều khiển</span>
+                                        </Link>
+                                    </DropdownMenuItem>
+                                )}
+                                {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
+                                    <DropdownMenuItem asChild>
+                                        <Link href="/admin/projects">
+                                            <FolderKanban className="mr-2 h-4 w-4" />
+                                            <span>Quản lý dự án</span>
+                                        </Link>
+                                    </DropdownMenuItem>
+                                )}
+                                {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
+                                     <DropdownMenuItem asChild>
+                                        <Link href="/admin/users">
+                                            <UserCog className="mr-2 h-4 w-4" />
+                                            <span>Quản lý người dùng</span>
+                                        </Link>
+                                    </DropdownMenuItem>
+                                )}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    </div>
                 </div>
             </div>
             {userProjects.length > 0 && (
@@ -334,3 +382,5 @@ export default function Home() {
     </main>
   );
 }
+
+    
