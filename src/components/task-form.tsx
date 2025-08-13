@@ -199,7 +199,7 @@ export function TaskForm({
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[480px]">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{isNewTask ? 'Tạo công việc mới' : 'Chỉnh sửa công việc'}</DialogTitle>
           <DialogDescription>
@@ -207,83 +207,83 @@ export function TaskForm({
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-           <ScrollArea className="max-h-[60vh] p-1">
-             <div className="space-y-4 p-3">
-              <FormField
-                control={form.control}
-                name="text"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Tên công việc</FormLabel>
-                    <FormControl>
-                      <Input placeholder="e.g., Hoàn thành báo cáo dự án" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="description"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Mô tả chi tiết</FormLabel>
-                    <FormControl>
-                      <Textarea placeholder="Thêm mô tả, yêu cầu, hoặc hướng dẫn cho công việc này..." {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <form onSubmit={form.handleSubmit(onSubmit)}>
+            <ScrollArea className="max-h-[60vh] p-1">
+              <div className="space-y-4 p-3">
                 <FormField
                   control={form.control}
-                  name="priority"
+                  name="text"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Ưu tiên</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value}>
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Chọn mức độ ưu tiên" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="low">Thấp</SelectItem>
-                          <SelectItem value="medium">Vừa</SelectItem>
-                          <SelectItem value="high">Cao</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                 <FormField
-                  control={form.control}
-                  name="estimatedHours"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Số giờ ước tính</FormLabel>
+                      <FormLabel>Tên công việc</FormLabel>
                       <FormControl>
-                        <Input type="number" placeholder="e.g., 8" {...field} />
+                        <Input placeholder="e.g., Hoàn thành báo cáo dự án" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-              </div>
+
+                <FormField
+                  control={form.control}
+                  name="description"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Mô tả chi tiết</FormLabel>
+                      <FormControl>
+                        <Textarea placeholder="Thêm mô tả, yêu cầu, hoặc hướng dẫn cho công việc này..." {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="priority"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Ưu tiên</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Chọn mức độ ưu tiên" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="low">Thấp</SelectItem>
+                            <SelectItem value="medium">Vừa</SelectItem>
+                            <SelectItem value="high">Cao</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="estimatedHours"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Số giờ ước tính</FormLabel>
+                        <FormControl>
+                          <Input type="number" placeholder="e.g., 8" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
                 <FormField
                   control={form.control}
                   name="dueDate"
                   render={({ field }) => (
                     <FormItem className="flex-1">
-                        <FormLabel>Ngày hết hạn</FormLabel>
-                        <FormControl>
+                      <FormLabel>Ngày hết hạn</FormLabel>
+                      <FormControl>
                         <div className="relative">
-                          <Input 
+                          <Input
                             type="date"
                             {...field}
                             value={field.value ?? ''}
@@ -310,87 +310,87 @@ export function TaskForm({
                     </FormItem>
                   )}
                 />
-              <FormField
+                <FormField
                   control={form.control}
                   name="assigneeIds"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Giao cho</FormLabel>
                       <Popover>
-                          <PopoverTrigger asChild>
-                              <FormControl>
-                                  <Button
-                                      variant="outline"
-                                      role="combobox"
-                                      className={cn(
-                                          "w-full justify-between h-auto",
-                                          !field.value && "text-muted-foreground"
-                                      )}
-                                      disabled={isMember && !isNewTask}
+                        <PopoverTrigger asChild>
+                          <FormControl>
+                            <Button
+                              variant="outline"
+                              role="combobox"
+                              className={cn(
+                                "w-full justify-between h-auto",
+                                !field.value && "text-muted-foreground"
+                              )}
+                              disabled={isMember && !isNewTask}
+                            >
+                              <div className="flex gap-1 flex-wrap">
+                                {field.value?.map((id) => {
+                                  const user = allUsersMap[id];
+                                  return user ? (
+                                    <Badge
+                                      variant="secondary"
+                                      key={id}
+                                      className="mr-1"
+                                    >
+                                      {user.name}
+                                    </Badge>
+                                  ) : null;
+                                })}
+                                {!field.value?.length && "Chọn thành viên"}
+                              </div>
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                          <Command>
+                            <CommandInput placeholder="Tìm thành viên..." />
+                            <CommandList>
+                              <CommandEmpty>Không tìm thấy thành viên nào.</CommandEmpty>
+                              <CommandGroup>
+                                {assignableUsers.map((user) => (
+                                  <CommandItem
+                                    value={user.name}
+                                    key={user.id}
+                                    onSelect={() => {
+                                      const currentIds = field.value || [];
+                                      const newIds = currentIds.includes(user.id)
+                                        ? currentIds.filter(id => id !== user.id)
+                                        : [...currentIds, user.id];
+                                      form.setValue("assigneeIds", newIds, { shouldValidate: true });
+                                    }}
                                   >
-                                      <div className="flex gap-1 flex-wrap">
-                                          {field.value?.map((id) => {
-                                              const user = allUsersMap[id];
-                                              return user ? (
-                                                  <Badge
-                                                      variant="secondary"
-                                                      key={id}
-                                                      className="mr-1"
-                                                  >
-                                                      {user.name}
-                                                  </Badge>
-                                              ) : null;
-                                          })}
-                                          {!field.value?.length && "Chọn thành viên"}
-                                      </div>
-                                  </Button>
-                              </FormControl>
-                          </PopoverTrigger>
-                          <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                            <Command>
-                                  <CommandInput placeholder="Tìm thành viên..."/>
-                                  <CommandList>
-                                  <CommandEmpty>Không tìm thấy thành viên nào.</CommandEmpty>
-                                  <CommandGroup>
-                                      {assignableUsers.map((user) => (
-                                          <CommandItem
-                                              value={user.name}
-                                              key={user.id}
-                                              onSelect={() => {
-                                                  const currentIds = field.value || [];
-                                                  const newIds = currentIds.includes(user.id)
-                                                      ? currentIds.filter(id => id !== user.id)
-                                                      : [...currentIds, user.id];
-                                                  form.setValue("assigneeIds", newIds, { shouldValidate: true });
-                                              }}
-                                          >
-                                              <Check
-                                                  className={cn(
-                                                      "mr-2 h-4 w-4",
-                                                      (field.value || []).includes(user.id)
-                                                          ? "opacity-100"
-                                                          : "opacity-0"
-                                                  )}
-                                              />
-                                              <div className="flex items-center gap-2">
-                                                  <img src={user.avatar} alt={user.name} className="w-5 h-5 rounded-full" />
-                                                  <span>{user.name}</span>
-                                              </div>
-                                          </CommandItem>
-                                      ))}
-                                  </CommandGroup>
-                                  </CommandList>
-                            </Command>
-                          </PopoverContent>
+                                    <Check
+                                      className={cn(
+                                        "mr-2 h-4 w-4",
+                                        (field.value || []).includes(user.id)
+                                          ? "opacity-100"
+                                          : "opacity-0"
+                                      )}
+                                    />
+                                    <div className="flex items-center gap-2">
+                                      <img src={user.avatar} alt={user.name} className="w-5 h-5 rounded-full" />
+                                      <span>{user.name}</span>
+                                    </div>
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            </CommandList>
+                          </Command>
+                        </PopoverContent>
                       </Popover>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-             </div>
+              </div>
             </ScrollArea>
             <DialogFooter className="pt-4 pr-4">
-                <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>Hủy</Button>
+              <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>Hủy</Button>
               <Button type="submit" className="bg-accent hover:bg-accent/90">{isNewTask ? 'Thêm công việc' : 'Lưu thay đổi'}</Button>
             </DialogFooter>
           </form>
@@ -399,3 +399,5 @@ export function TaskForm({
     </Dialog>
   );
 }
+
+    

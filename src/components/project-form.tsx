@@ -33,12 +33,7 @@ interface ProjectFormProps {
   onProjectUpdate: (isNew: boolean, data: Omit<Project, 'id'>, managerIds: string[], id?: string) => void;
 }
 
-interface ProjectFormContentProps extends Omit<ProjectFormProps, 'isOpen' | 'onOpenChange'> {
-    onClose: () => void;
-}
-
-
-function ProjectFormContent({ onClose, project, allUsers, onProjectUpdate }: ProjectFormContentProps) {
+export function ProjectForm({ isOpen, onOpenChange, project, allUsers, onProjectUpdate }: ProjectFormProps) {
     const isNewProject = project === null;
     const managers = useMemo(() => allUsers.filter(u => u.role === 'manager'), [allUsers]);
 
@@ -68,186 +63,183 @@ function ProjectFormContent({ onClose, project, allUsers, onProjectUpdate }: Pro
     });
     
     useEffect(() => {
-        form.reset(defaultValues);
-    }, [project, defaultValues, form]);
+        if (isOpen) {
+            form.reset(defaultValues);
+        }
+    }, [isOpen, project, defaultValues, form]);
 
 
     const handleFormSubmit = (data: ProjectFormValues) => {
         const { managerIds, ...projectData } = data;
         onProjectUpdate(isNewProject, projectData, managerIds || [], project?.id);
+        onOpenChange(false);
     };
 
     return (
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-4">
-            <ScrollArea className="max-h-[60vh] p-1">
-              <div className="space-y-4 p-3">
-                <FormField control={form.control} name="name" render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Tên dự án</FormLabel>
-                    <FormControl><Input placeholder="e.g., Chiến dịch Marketing Quý 4" {...field} /></FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )} />
-
-                <div className="grid grid-cols-2 gap-4">
-                  <FormField control={form.control} name="startDate" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Ngày bắt đầu</FormLabel>
-                      <FormControl>
-                        <Input 
-                          type="date"
-                          {...field}
-                          value={field.value ?? ''}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )} />
-                  <FormField control={form.control} name="endDate" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Ngày kết thúc</FormLabel>
-                      <FormControl>
-                         <Input 
-                          type="date"
-                          {...field}
-                          value={field.value ?? ''}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )} />
-                </div>
-
-                <Separator />
-
-                {/* Assign Managers */}
-                <FormField
-                  control={form.control}
-                  name="managerIds"
-                  render={() => (
-                    <FormItem>
-                      <FormLabel>Chỉ định Quản lý</FormLabel>
-                      <p className="text-xs text-muted-foreground">Chọn một hoặc nhiều người dùng có vai trò 'Quản lý' để quản lý dự án này.</p>
-                      <div className="rounded-md border p-4 max-h-40 overflow-y-auto">
-                        {managers.length > 0 ? (
-                          managers.map((manager) => (
-                             <FormField
-                              key={manager.id}
-                              control={form.control}
-                              name="managerIds"
-                              render={({ field }) => (
-                                <FormItem className="flex flex-row items-center space-x-3 space-y-0 p-2 rounded-md hover:bg-secondary">
-                                  <FormControl>
-                                    <Checkbox
-                                      checked={field.value?.includes(manager.id)}
-                                      onCheckedChange={(checked) => {
-                                        return checked
-                                          ? field.onChange([...(field.value || []), manager.id])
-                                          : field.onChange(
-                                              field.value?.filter(
-                                                (value) => value !== manager.id
-                                              )
-                                            );
-                                      }}
-                                    />
-                                  </FormControl>
-                                  <FormLabel className="font-normal flex-1 cursor-pointer">
-                                      <div className="flex items-center gap-2">
-                                          <Avatar className="h-6 w-6">
-                                              <AvatarImage src={manager.avatar} alt={manager.name} />
-                                              <AvatarFallback>{manager.name.charAt(0)}</AvatarFallback>
-                                          </Avatar>
-                                          <span>{manager.name}</span>
-                                      </div>
-                                  </FormLabel>
+        <Dialog open={isOpen} onOpenChange={onOpenChange}>
+            <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                    <DialogTitle>{project ? 'Chỉnh sửa dự án' : 'Tạo dự án mới'}</DialogTitle>
+                    <DialogDescription>
+                        Đặt tên cho dự án, chỉ định người quản lý và thêm thành viên.
+                    </DialogDescription>
+                </DialogHeader>
+                <Form {...form}>
+                    <form onSubmit={form.handleSubmit(handleFormSubmit)}>
+                        <ScrollArea className="max-h-[60vh] p-1">
+                            <div className="space-y-4 p-3">
+                                <FormField control={form.control} name="name" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Tên dự án</FormLabel>
+                                    <FormControl><Input placeholder="e.g., Chiến dịch Marketing Quý 4" {...field} /></FormControl>
+                                    <FormMessage />
                                 </FormItem>
-                              )}
-                            />
-                          ))
-                        ) : (
-                          <p className="text-sm text-muted-foreground text-center">Không có người dùng nào có vai trò 'Quản lý'.</p>
-                        )}
-                      </div>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                
-                <Separator />
+                                )} />
 
-                {/* Assign Members */}
-                <FormField
-                  control={form.control}
-                  name="userIds"
-                  render={() => (
-                    <FormItem>
-                      <FormLabel>Thành viên</FormLabel>
-                      <p className="text-xs text-muted-foreground">Chọn thành viên sẽ làm việc trong dự án này.</p>
-                      <div className="rounded-md border p-4 max-h-40 overflow-y-auto">
-                        {allUsers.map((user) => (
-                          <FormField
-                            key={user.id}
-                            control={form.control}
-                            name="userIds"
-                            render={({ field }) => (
-                               <FormItem className="flex flex-row items-center space-x-3 space-y-0 p-2 rounded-md hover:bg-secondary">
-                                  <FormControl>
-                                    <Checkbox
-                                      checked={field.value?.includes(user.id)}
-                                      onCheckedChange={(checked) => {
-                                        return checked
-                                          ? field.onChange([...(field.value || []), user.id])
-                                          : field.onChange(
-                                              field.value?.filter(
-                                                (value) => value !== user.id
-                                              )
-                                            );
-                                      }}
-                                    />
-                                  </FormControl>
-                                  <FormLabel className="font-normal flex-1 cursor-pointer">
-                                      <div className="flex items-center gap-2">
-                                          <Avatar className="h-6 w-6">
-                                              <AvatarImage src={user.avatar} alt={user.name} />
-                                              <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
-                                          </Avatar>
-                                          <span>{user.name}</span>
-                                          <span className="text-xs text-muted-foreground capitalize">({user.role})</span>
-                                      </div>
-                                  </FormLabel>
-                                </FormItem>
-                            )}
-                          />
-                        ))}
-                      </div>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-            </ScrollArea>
-            <DialogFooter className="pt-4 pr-4">
-              <Button type="button" variant="secondary" onClick={onClose}>Hủy</Button>
-              <Button type="submit">Lưu dự án</Button>
-            </DialogFooter>
-          </form>
-        </Form>
+                                <div className="grid grid-cols-2 gap-4">
+                                <FormField control={form.control} name="startDate" render={({ field }) => (
+                                    <FormItem>
+                                    <FormLabel>Ngày bắt đầu</FormLabel>
+                                    <FormControl>
+                                        <Input 
+                                        type="date"
+                                        {...field}
+                                        value={field.value ?? ''}
+                                        />
+                                    </FormControl>
+                                    <FormMessage />
+                                    </FormItem>
+                                )} />
+                                <FormField control={form.control} name="endDate" render={({ field }) => (
+                                    <FormItem>
+                                    <FormLabel>Ngày kết thúc</FormLabel>
+                                    <FormControl>
+                                        <Input 
+                                        type="date"
+                                        {...field}
+                                        value={field.value ?? ''}
+                                        />
+                                    </FormControl>
+                                    <FormMessage />
+                                    </FormItem>
+                                )} />
+                                </div>
+
+                                <Separator />
+
+                                <FormField
+                                control={form.control}
+                                name="managerIds"
+                                render={() => (
+                                    <FormItem>
+                                    <FormLabel>Chỉ định Quản lý</FormLabel>
+                                    <p className="text-xs text-muted-foreground">Chọn một hoặc nhiều người dùng có vai trò 'Quản lý' để quản lý dự án này.</p>
+                                    <ScrollArea className="rounded-md border p-4 max-h-40">
+                                        {managers.length > 0 ? (
+                                        managers.map((manager) => (
+                                            <FormField
+                                            key={manager.id}
+                                            control={form.control}
+                                            name="managerIds"
+                                            render={({ field }) => (
+                                                <FormItem className="flex flex-row items-center space-x-3 space-y-0 p-2 rounded-md hover:bg-secondary">
+                                                <FormControl>
+                                                    <Checkbox
+                                                    checked={field.value?.includes(manager.id)}
+                                                    onCheckedChange={(checked) => {
+                                                        return checked
+                                                        ? field.onChange([...(field.value || []), manager.id])
+                                                        : field.onChange(
+                                                            field.value?.filter(
+                                                                (value) => value !== manager.id
+                                                            )
+                                                            );
+                                                    }}
+                                                    />
+                                                </FormControl>
+                                                <FormLabel className="font-normal flex-1 cursor-pointer">
+                                                    <div className="flex items-center gap-2">
+                                                        <Avatar className="h-6 w-6">
+                                                            <AvatarImage src={manager.avatar} alt={manager.name} />
+                                                            <AvatarFallback>{manager.name.charAt(0)}</AvatarFallback>
+                                                        </Avatar>
+                                                        <span>{manager.name}</span>
+                                                    </div>
+                                                </FormLabel>
+                                                </FormItem>
+                                            )}
+                                            />
+                                        ))
+                                        ) : (
+                                        <p className="text-sm text-muted-foreground text-center">Không có người dùng nào có vai trò 'Quản lý'.</p>
+                                        )}
+                                    </ScrollArea>
+                                    <FormMessage />
+                                    </FormItem>
+                                )}
+                                />
+                                
+                                <Separator />
+
+                                <FormField
+                                control={form.control}
+                                name="userIds"
+                                render={() => (
+                                    <FormItem>
+                                    <FormLabel>Thành viên</FormLabel>
+                                    <p className="text-xs text-muted-foreground">Chọn thành viên sẽ làm việc trong dự án này.</p>
+                                    <ScrollArea className="rounded-md border p-4 max-h-40">
+                                        {allUsers.map((user) => (
+                                        <FormField
+                                            key={user.id}
+                                            control={form.control}
+                                            name="userIds"
+                                            render={({ field }) => (
+                                            <FormItem className="flex flex-row items-center space-x-3 space-y-0 p-2 rounded-md hover:bg-secondary">
+                                                <FormControl>
+                                                    <Checkbox
+                                                    checked={field.value?.includes(user.id)}
+                                                    onCheckedChange={(checked) => {
+                                                        return checked
+                                                        ? field.onChange([...(field.value || []), user.id])
+                                                        : field.onChange(
+                                                            field.value?.filter(
+                                                                (value) => value !== user.id
+                                                            )
+                                                            );
+                                                    }}
+                                                    />
+                                                </FormControl>
+                                                <FormLabel className="font-normal flex-1 cursor-pointer">
+                                                    <div className="flex items-center gap-2">
+                                                        <Avatar className="h-6 w-6">
+                                                            <AvatarImage src={user.avatar} alt={user.name} />
+                                                            <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
+                                                        </Avatar>
+                                                        <span>{user.name}</span>
+                                                        <span className="text-xs text-muted-foreground capitalize">({user.role})</span>
+                                                    </div>
+                                                </FormLabel>
+                                                </FormItem>
+                                            )}
+                                        />
+                                        ))}
+                                    </ScrollArea>
+                                    <FormMessage />
+                                    </FormItem>
+                                )}
+                                />
+                            </div>
+                        </ScrollArea>
+                        <DialogFooter className="pt-4 pr-4 border-t">
+                            <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>Hủy</Button>
+                            <Button type="submit">Lưu dự án</Button>
+                        </DialogFooter>
+                    </form>
+                </Form>
+            </DialogContent>
+        </Dialog>
     );
 }
 
-export function ProjectForm({ isOpen, onOpenChange, ...props }: ProjectFormProps) {
-  return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{props.project ? 'Chỉnh sửa dự án' : 'Tạo dự án mới'}</DialogTitle>
-          <DialogDescription>
-            Đặt tên cho dự án, chỉ định người quản lý và thêm thành viên.
-          </DialogDescription>
-        </DialogHeader>
-        {isOpen && <ProjectFormContent onClose={() => onOpenChange(false)} {...props} />}
-      </DialogContent>
-    </Dialog>
-  );
-}
+    

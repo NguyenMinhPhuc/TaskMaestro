@@ -156,9 +156,9 @@ export function UserForm({
            </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-4">
-            <ScrollArea className="h-[60vh] p-4">
-              <div className="space-y-4">
+          <form onSubmit={form.handleSubmit(handleFormSubmit)}>
+            <ScrollArea className="max-h-[60vh] p-1">
+              <div className="space-y-4 p-3">
                 
                 <FormField control={form.control} name="name" render={({ field }) => (
                   <FormItem>
@@ -205,10 +205,10 @@ export function UserForm({
                 <FormField control={form.control} name="projectIds" render={() => (
                   <FormItem>
                     <FormLabel>Là thành viên của Dự án</FormLabel>
-                    <div className="space-y-2 rounded-md border p-4 max-h-40 overflow-y-auto">
+                    <ScrollArea className="rounded-md border p-4 max-h-40">
                       {allProjects.map((project) => (
                         <FormField key={project.id} control={form.control} name="projectIds" render={({ field }) => (
-                          <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                          <FormItem className="flex flex-row items-start space-x-3 space-y-0 mb-2 last:mb-0">
                             <FormControl>
                               <Checkbox
                                 checked={field.value?.includes(project.id)}
@@ -223,7 +223,7 @@ export function UserForm({
                           </FormItem>
                         )} />
                       ))}
-                    </div>
+                    </ScrollArea>
                     <FormMessage />
                   </FormItem>
                 )} />
@@ -233,10 +233,10 @@ export function UserForm({
                   <FormField control={form.control} name="managedProjectIds" render={() => (
                     <FormItem>
                       <FormLabel>Quản lý các Dự án</FormLabel>
-                      <div className="space-y-2 rounded-md border p-4 max-h-40 overflow-y-auto">
+                      <ScrollArea className="rounded-md border p-4 max-h-40">
                         {allProjects.map((project) => (
                           <FormField key={project.id} control={form.control} name="managedProjectIds" render={({ field }) => (
-                            <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                            <FormItem className="flex flex-row items-start space-x-3 space-y-0 mb-2 last:mb-0">
                               <FormControl>
                                 <Checkbox
                                   checked={field.value?.includes(project.id)}
@@ -251,14 +251,14 @@ export function UserForm({
                             </FormItem>
                           )} />
                         ))}
-                      </div>
+                      </ScrollArea>
                       <FormMessage />
                     </FormItem>
                   )} />
                 )}
               </div>
             </ScrollArea>
-            <DialogFooter className="pr-4 pt-4">
+            <DialogFooter className="pr-4 pt-4 border-t">
               <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSubmitting}>Hủy</Button>
               <Button type="submit" disabled={isSubmitting}>
                 {isSubmitting ? <Loader2 className="animate-spin" /> : 'Lưu'}
