@@ -53,7 +53,6 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
   
   const [progress, setProgress] = useState({ value: 0, tooltip: '', colorClass: 'bg-green-500' });
   const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);
-  const [isPastDue, setIsPastDue] = useState(false);
 
   const canModify = loggedInUser.role === 'admin' || loggedInUser.role === 'manager';
   const isAssignee = (task.assigneeIds || []).includes(loggedInUser.id);
@@ -61,17 +60,16 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
   const canGenerateReport = canModify || isAssignee;
   const isLockedForMember = task.isConfirmed && loggedInUser.role === 'member';
 
-  useEffect(() => {
-    if (task.dueDate) {
-      const now = new Date();
-      now.setHours(0, 0, 0, 0);
-      const end = new Date(task.dueDate);
-      end.setHours(0, 0, 0, 0);
-      setIsPastDue(now > end && task.status !== 'completed');
-    } else {
-        setIsPastDue(false);
-    }
+  const isPastDue = (() => {
+    if (!task.dueDate) return false;
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
+    const end = new Date(task.dueDate);
+    end.setHours(0, 0, 0, 0);
+    return now > end && task.status !== 'completed';
+  })();
 
+  useEffect(() => {
     if (task.dueDate && task.createdAt) {
       const calculateProgress = () => {
         const now = new Date();
@@ -510,3 +508,5 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
     </AccordionItem>
   );
 }
+
+    
