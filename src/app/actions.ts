@@ -345,7 +345,7 @@ export async function acceptTaskInFirestore(taskId: string, userId: string) {
     const { adminDb, admin } = await initFirebaseAdmin();
     const { arrayUnion } = admin.firestore.FieldValue;
     if (!userId) return;
-    const taskDocRef = adminDb.collection("tasks").doc(userId);
+    const taskDocRef = adminDb.collection("tasks").doc(taskId);
     await taskDocRef.update({
         acceptedByIds: arrayUnion(userId)
     });
