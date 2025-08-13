@@ -40,7 +40,7 @@ export function UserHoursTable({ data }: UserHoursTableProps) {
             </TableHeader>
             <TableBody>
               {data.map((user, index) => (
-                  <TableRow key={user.name}>
+                  <TableRow key={user.userId}>
                     <TableCell className="font-medium">{index + 1}</TableCell>
                     <TableCell>{user.name}</TableCell>
                     <TableCell className="text-center">

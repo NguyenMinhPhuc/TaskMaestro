@@ -46,7 +46,7 @@ export function UserStatsTable({ data }: UserStatsTableProps) {
               {data.map((user, index) => {
                 const totalTasks = user.tasks.pending + user.tasks['in-progress'] + user.tasks.completed + user.tasks.overdue;
                 return (
-                  <TableRow key={user.name}>
+                  <TableRow key={user.userId}>
                     <TableCell className="font-medium">{index + 1}</TableCell>
                     <TableCell>{user.name}</TableCell>
                     <TableCell className="text-center">
