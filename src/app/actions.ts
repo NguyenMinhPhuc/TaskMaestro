@@ -184,7 +184,7 @@ export async function editProjectInFirestore(projectId: string, projectData: Pic
     const projectRef = adminDb.collection("projects").doc(projectId);
 
     const originalProjectDoc = await projectRef.get();
-    if (!originalProjectDoc.exists()) throw new Error("Project not found.");
+    if (!originalProjectDoc.exists) throw new Error("Project not found.");
     const originalProject = originalProjectDoc.data() as Project;
 
     // Update project details
@@ -285,6 +285,7 @@ export async function addTaskInFirestore(taskData: Omit<Task, 'id' | 'createdAt'
         comments: [],
         acceptedByIds: [],
         estimatedHours: taskData.estimatedHours || 0,
+        isOverdue: false,
     };
     await newTaskRef.set(newTaskPayload);
 }
@@ -376,6 +377,12 @@ export async function toggleCommentLikeInFirestore(taskId: string, commentId: st
       console.error("Transaction failed: ", e);
       throw e;
     }
+}
+
+export async function confirmTaskOverdueInFirestore(taskId: string) {
+    const { adminDb } = await initFirebaseAdmin();
+    const taskDocRef = adminDb.collection("tasks").doc(taskId);
+    await taskDocRef.update({ isOverdue: true });
 }
 
 // --- AI Flow Actions ---

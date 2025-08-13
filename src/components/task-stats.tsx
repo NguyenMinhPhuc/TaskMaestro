@@ -1,7 +1,7 @@
 
 "use client"
 
-import { TrendingUp, CheckCircle, Loader, CircleDashed } from "lucide-react"
+import { TrendingUp, CheckCircle, Loader, CircleDashed, AlertTriangle } from "lucide-react"
 import { Bar, BarChart, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from "recharts"
 import type { UserStats } from "@/app/dashboard/page";
 
@@ -22,6 +22,7 @@ const statusConfig = {
     pending: { label: "Chờ", color: "hsl(var(--chart-3))", icon: <CircleDashed className="h-4 w-4" /> },
     'in-progress': { label: "Đang làm", color: "hsl(var(--chart-2))", icon: <Loader className="h-4 w-4" /> },
     completed: { label: "Hoàn thành", color: "hsl(var(--chart-1))", icon: <CheckCircle className="h-4 w-4" /> },
+    overdue: { label: "Trễ Hạn", color: "hsl(var(--destructive))", icon: <AlertTriangle className="h-4 w-4" /> },
 };
 
 
@@ -68,6 +69,7 @@ export function TaskStats({ data }: TaskStatsProps) {
                     <Bar dataKey="tasks.pending" stackId="a" fill={statusConfig.pending.color} name="Chờ" />
                     <Bar dataKey="tasks.in-progress" stackId="a" fill={statusConfig['in-progress'].color} name="Đang làm" />
                     <Bar dataKey="tasks.completed" stackId="a" fill={statusConfig.completed.color} name="Hoàn thành" />
+                    <Bar dataKey="tasks.overdue" stackId="a" fill={statusConfig.overdue.color} name="Trễ Hạn" />
                 </BarChart>
             </ResponsiveContainer>
         </div>

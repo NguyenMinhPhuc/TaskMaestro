@@ -22,6 +22,7 @@ export interface UserStats {
         pending: number;
         'in-progress': number;
         completed: number;
+        overdue: number;
     };
 }
 
@@ -118,33 +119,41 @@ export default function DashboardPage() {
         usersInScope.forEach(user => {
             statsMap[user.id] = {
                 name: user.name,
-                tasks: { pending: 0, 'in-progress': 0, completed: 0 },
+                tasks: { pending: 0, 'in-progress': 0, completed: 0, overdue: 0 },
             };
         });
         
         const unassignedStats: UserStats = {
             name: 'Không giao',
-            tasks: { pending: 0, 'in-progress': 0, completed: 0 },
+            tasks: { pending: 0, 'in-progress': 0, completed: 0, overdue: 0 },
         };
         
         tasksInScope.forEach(task => {
+            const processTask = (userStat: UserStats) => {
+                if (task.isOverdue) {
+                    userStat.tasks.overdue++;
+                } else {
+                    userStat.tasks[task.status]++;
+                }
+            };
+
             if (task.assigneeIds.length === 0) {
-                 unassignedStats.tasks[task.status]++;
+                 processTask(unassignedStats);
             } else {
                 task.assigneeIds.forEach(assigneeId => {
                     if (statsMap[assigneeId]) {
-                        statsMap[assigneeId].tasks[task.status]++;
+                        processTask(statsMap[assigneeId]);
                     }
                 });
             }
         });
 
         const stats = Object.values(statsMap);
-        if (unassignedStats.tasks.pending > 0 || unassignedStats.tasks['in-progress'] > 0 || unassignedStats.tasks.completed > 0) {
+        if (unassignedStats.tasks.pending > 0 || unassignedStats.tasks['in-progress'] > 0 || unassignedStats.tasks.completed > 0 || unassignedStats.tasks.overdue > 0) {
             stats.push(unassignedStats);
         }
 
-        return stats.filter(s => s.tasks.pending > 0 || s.tasks['in-progress'] > 0 || s.tasks.completed > 0);
+        return stats.filter(s => s.tasks.pending > 0 || s.tasks['in-progress'] > 0 || s.tasks.completed > 0 || s.tasks.overdue > 0);
 
     }, [tasksInScope, usersInScope]);
 

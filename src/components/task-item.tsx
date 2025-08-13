@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import type { Task, Priority, User, Status, Project } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Trash2, Calendar, User as UserIcon, CheckCircle, CircleDashed, Loader, MessageSquare, Edit, PlayCircle, ShieldCheck, Sparkles, ShieldAlert, Clock, CheckCheck, Hand } from "lucide-react";
+import { Trash2, Calendar, User as UserIcon, CheckCircle, CircleDashed, Loader, MessageSquare, Edit, PlayCircle, ShieldCheck, Sparkles, ShieldAlert, Clock, CheckCheck, Hand, AlertTriangle } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -31,6 +31,7 @@ interface TaskItemProps {
   onUnconfirm: () => void;
   onGeneratedSummary: (summary: string) => void;
   onAcceptTask: () => void;
+  onConfirmOverdue: () => void;
   children: React.ReactNode;
 }
 
@@ -46,12 +47,13 @@ const statusConfig: Record<Status, { label: string; icon: React.ElementType; col
   completed: { label: "Completed", icon: CheckCircle, color: "text-green-500" },
 };
 
-export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser, onStatusChange, onDelete, onEdit, onConfirm, onUnconfirm, onGeneratedSummary, onAcceptTask, children }: TaskItemProps) {
+export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser, onStatusChange, onDelete, onEdit, onConfirm, onUnconfirm, onGeneratedSummary, onAcceptTask, onConfirmOverdue, children }: TaskItemProps) {
   const CurrentStatusIcon = statusConfig[task.status].icon;
   const comments = task.comments || [];
   
   const [progress, setProgress] = useState({ value: 0, tooltip: '', colorClass: 'bg-green-500' });
   const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);
+  const [isPastDue, setIsPastDue] = useState(false);
 
   const canModify = loggedInUser.role === 'admin' || loggedInUser.role === 'manager';
   const isAssignee = (task.assigneeIds || []).includes(loggedInUser.id);
@@ -60,6 +62,16 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
   const isLockedForMember = task.isConfirmed && loggedInUser.role === 'member';
 
   useEffect(() => {
+    if (task.dueDate) {
+      const now = new Date();
+      now.setHours(0, 0, 0, 0);
+      const end = new Date(task.dueDate);
+      end.setHours(0, 0, 0, 0);
+      setIsPastDue(now > end && task.status !== 'completed');
+    } else {
+        setIsPastDue(false);
+    }
+
     if (task.dueDate && task.createdAt) {
       const calculateProgress = () => {
         const now = new Date();
@@ -68,7 +80,7 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
         const start = new Date(task.createdAt);
         start.setHours(0, 0, 0, 0);
 
-        const end = new Date(task.dueDate);
+        const end = new Date(task.dueDate as string);
         end.setHours(0, 0, 0, 0);
 
         if (task.status === 'completed') {
@@ -89,7 +101,7 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
         let tooltip = '';
         let colorClass = 'bg-green-500';
 
-        if (now >= end) {
+        if (now > end) {
           const daysOver = Math.ceil((now.getTime() - end.getTime()) / (1000 * 3600 * 24));
           tooltip = daysOver > 0 ? `Quá hạn ${daysOver} ngày` : 'Hôm nay là hạn chót';
           percentage = 100;
@@ -149,6 +161,16 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
         toast({ title: "Lỗi", description: "Không thể tiếp nhận công việc.", variant: "destructive" });
     }
   }
+
+  const handleConfirmOverdue = () => {
+    if (!canModify) return;
+    try {
+      onConfirmOverdue();
+      toast({ title: "Thành công", description: "Đã xác nhận công việc bị trễ hạn." });
+    } catch (e) {
+      toast({ title: "Lỗi", description: "Không thể xác nhận trễ hạn.", variant: "destructive" });
+    }
+  };
 
   const handleGenerateSummary = async () => {
     setIsGeneratingSummary(true);
@@ -216,6 +238,20 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                         </TooltipTrigger>
                         <TooltipContent>
                             <p>Công việc đã được quản lý xác nhận.</p>
+                        </TooltipContent>
+                    </Tooltip>
+                </TooltipProvider>
+            )}
+             {isPastDue && !task.isOverdue && canModify && (
+                 <TooltipProvider>
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-6 w-6 text-yellow-500 hover:text-yellow-600" onClick={handleConfirmOverdue}>
+                                <AlertTriangle className="h-5 w-5" />
+                            </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                            <p>Công việc đã quá hạn. Nhấn để xác nhận.</p>
                         </TooltipContent>
                     </Tooltip>
                 </TooltipProvider>
@@ -305,6 +341,11 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
                 <div className="flex items-center gap-2">
+                     {task.isOverdue && (
+                        <Badge variant="destructive" className="capitalize">
+                            Trễ Hạn
+                        </Badge>
+                     )}
                      <Badge variant="outline" className={cn("capitalize", priorityStyles[task.priority])}>
                         {task.priority}
                     </Badge>

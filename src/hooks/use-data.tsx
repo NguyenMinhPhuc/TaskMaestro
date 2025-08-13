@@ -27,6 +27,7 @@ import {
     addCommentToTaskInFirestore,
     acceptTaskInFirestore,
     toggleCommentLikeInFirestore,
+    confirmTaskOverdueInFirestore,
 } from '@/app/actions';
 
 
@@ -55,6 +56,7 @@ interface DataContextType {
     addCommentToTask: (taskId: string, commentData: Omit<Comment, 'id' | 'createdAt' | 'likes'>) => Promise<void>;
     toggleCommentLike: (taskId: string, commentId: string) => Promise<void>;
     acceptTask: (taskId: string) => Promise<void>;
+    confirmTaskOverdue: (taskId: string) => Promise<void>;
     listenToTasks: (projectId: string | null) => () => void;
 }
 
@@ -222,6 +224,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
         await toggleCommentLikeInFirestore(taskId, commentId, loggedInUser.id);
     };
 
+    const confirmTaskOverdue = async (taskId: string) => {
+        await confirmTaskOverdueInFirestore(taskId);
+    };
+
     const value = { 
         loggedInUser,
         users, 
@@ -241,6 +247,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         addCommentToTask,
         toggleCommentLike,
         acceptTask,
+        confirmTaskOverdue,
         listenToTasks
     };
 

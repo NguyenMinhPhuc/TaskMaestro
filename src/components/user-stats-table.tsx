@@ -15,9 +15,10 @@ export function UserStatsTable({ data }: UserStatsTableProps) {
     acc.pending += user.tasks.pending;
     acc.inProgress += user.tasks['in-progress'];
     acc.completed += user.tasks.completed;
-    acc.total += user.tasks.pending + user.tasks['in-progress'] + user.tasks.completed;
+    acc.overdue += user.tasks.overdue;
+    acc.total += user.tasks.pending + user.tasks['in-progress'] + user.tasks.completed + user.tasks.overdue;
     return acc;
-  }, { pending: 0, inProgress: 0, completed: 0, total: 0 });
+  }, { pending: 0, inProgress: 0, completed: 0, overdue: 0, total: 0 });
 
   return (
     <Card>
@@ -37,12 +38,13 @@ export function UserStatsTable({ data }: UserStatsTableProps) {
                 <TableHead className="text-center">Chờ</TableHead>
                 <TableHead className="text-center">Đang làm</TableHead>
                 <TableHead className="text-center">Hoàn thành</TableHead>
+                <TableHead className="text-center">Trễ Hạn</TableHead>
                 <TableHead className="text-center">Tổng cộng</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {data.map((user, index) => {
-                const totalTasks = user.tasks.pending + user.tasks['in-progress'] + user.tasks.completed;
+                const totalTasks = user.tasks.pending + user.tasks['in-progress'] + user.tasks.completed + user.tasks.overdue;
                 return (
                   <TableRow key={user.name}>
                     <TableCell className="font-medium">{index + 1}</TableCell>
@@ -62,6 +64,11 @@ export function UserStatsTable({ data }: UserStatsTableProps) {
                             {user.tasks.completed}
                         </Badge>
                     </TableCell>
+                     <TableCell className="text-center">
+                        <Badge variant="destructive">
+                            {user.tasks.overdue}
+                        </Badge>
+                    </TableCell>
                     <TableCell className="text-center">
                         <Badge variant="secondary">{totalTasks}</Badge>
                     </TableCell>
@@ -75,6 +82,7 @@ export function UserStatsTable({ data }: UserStatsTableProps) {
                     <TableCell className="text-center font-bold">{totals.pending}</TableCell>
                     <TableCell className="text-center font-bold">{totals.inProgress}</TableCell>
                     <TableCell className="text-center font-bold">{totals.completed}</TableCell>
+                    <TableCell className="text-center font-bold">{totals.overdue}</TableCell>
                     <TableCell className="text-center font-bold">{totals.total}</TableCell>
                 </TableRow>
             </TableFooter>

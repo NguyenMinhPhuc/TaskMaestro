@@ -46,4 +46,5 @@ export interface Task {
   isConfirmed?: boolean; // New field for manager confirmation
   acceptedByIds?: string[]; // New field for tracking task acceptance by assignees
   estimatedHours?: number; // New field for estimated hours
+  isOverdue?: boolean; // New field for manager-confirmed overdue status
 }

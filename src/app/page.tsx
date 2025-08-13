@@ -21,7 +21,7 @@ import { useToast } from "@/hooks/use-toast";
 
 export default function Home() {
   const { signOut } = useAuth();
-  const { loggedInUser, tasks, users, projects, addTask, editTask, deleteTask, addCommentToTask, toggleCommentLike, listenToTasks, dataLoading, editUser, acceptTask } = useData();
+  const { loggedInUser, tasks, users, projects, addTask, editTask, deleteTask, addCommentToTask, toggleCommentLike, listenToTasks, dataLoading, editUser, acceptTask, confirmTaskOverdue } = useData();
   const { toast } = useToast();
   
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
@@ -295,6 +295,7 @@ export default function Home() {
                   onTaskConfirm={(taskId) => editTask(taskId, { isConfirmed: true })}
                   onTaskUnconfirm={(taskId) => editTask(taskId, { isConfirmed: false })}
                   onAcceptTask={acceptTask}
+                  onConfirmOverdue={confirmTaskOverdue}
                   loggedInUser={loggedInUser}
                 />
               </div>
