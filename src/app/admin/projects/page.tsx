@@ -19,6 +19,10 @@ import Link from 'next/link';
 import { useAuth } from '@/hooks/use-auth';
 import { useData } from '@/hooks/use-data';
 import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
+import { format } from 'date-fns';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
+import { cn } from '@/lib/utils';
 
 export default function ProjectManagementPage() {
     const router = useRouter();
@@ -30,6 +34,7 @@ export default function ProjectManagementPage() {
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [editingProject, setEditingProject] = useState<Project | null>(null);
     const [deletingProject, setDeletingProject] = useState<Project | null>(null);
+    const [showEndedProjects, setShowEndedProjects] = useState(true);
 
     useEffect(() => {
         setIsLoading(authLoading || dataLoading);
@@ -83,12 +88,25 @@ export default function ProjectManagementPage() {
     
     const manageableProjects = useMemo(() => {
          if (!loggedInUser) return [];
-         if (loggedInUser.role === 'admin') return projects;
-         if (loggedInUser.role === 'manager') {
-            return projects.filter(p => loggedInUser.managedProjectIds?.includes(p.id));
+
+         let filteredProjects: Project[] = [];
+         if (loggedInUser.role === 'admin') {
+            filteredProjects = projects;
+         } else if (loggedInUser.role === 'manager') {
+            filteredProjects = projects.filter(p => loggedInUser.managedProjectIds?.includes(p.id));
          }
-         return [];
-    }, [projects, loggedInUser]);
+
+         if (showEndedProjects) {
+            return filteredProjects;
+         }
+
+         return filteredProjects.filter(p => {
+            if (!p.endDate) return true; // Always show projects without an end date
+            const today = new Date();
+            today.setHours(0,0,0,0);
+            return new Date(p.endDate) >= today;
+         });
+    }, [projects, loggedInUser, showEndedProjects]);
      
     const usersMap = useMemo(() => {
         return users.reduce((acc, user) => {
@@ -107,6 +125,13 @@ export default function ProjectManagementPage() {
         return map;
     }, [projects, managers]);
 
+    const isProjectEnded = (project: Project) => {
+        if (!project.endDate) return false;
+        const today = new Date();
+        today.setHours(0,0,0,0);
+        return new Date(project.endDate) < today;
+    };
+
     if (isLoading || !loggedInUser) {
         return (
             <div className="min-h-screen bg-background p-4 sm:p-6 md:p-8">
@@ -122,7 +147,7 @@ export default function ProjectManagementPage() {
     return (
         <>
             <main className="min-h-screen bg-background p-4 sm:p-6 md:p-8 font-sans">
-                <div className="mx-auto max-w-4xl">
+                <div className="mx-auto max-w-6xl">
                     <div className="flex justify-end gap-2 mb-4">
                          <Link href="/admin/users" passHref>
                             <Button variant="outline">
@@ -149,13 +174,23 @@ export default function ProjectManagementPage() {
                             </Button>
                         </CardHeader>
                         <CardContent>
+                             <div className="flex items-center space-x-2 mb-4">
+                                <Switch
+                                    id="show-ended-projects"
+                                    checked={showEndedProjects}
+                                    onCheckedChange={setShowEndedProjects}
+                                />
+                                <Label htmlFor="show-ended-projects">Hiển thị các dự án đã kết thúc</Label>
+                            </div>
                             <div className="rounded-md border">
                                 <Table>
                                     <TableHeader>
                                         <TableRow>
                                             <TableHead>Tên dự án</TableHead>
-                                            <TableHead>Quản lý bởi</TableHead>
+                                            <TableHead>Quản lý</TableHead>
                                             <TableHead>Thành viên</TableHead>
+                                            <TableHead>Ngày bắt đầu</TableHead>
+                                            <TableHead>Ngày kết thúc</TableHead>
                                             <TableHead><span className="sr-only">Hành động</span></TableHead>
                                         </TableRow>
                                     </TableHeader>
@@ -163,8 +198,9 @@ export default function ProjectManagementPage() {
                                         {manageableProjects.length > 0 ? (
                                             manageableProjects.map(project => {
                                                 const managersOfProject = projectManagersMap.get(project.id) || [];
+                                                const hasEnded = isProjectEnded(project);
                                                 return (
-                                                    <TableRow key={project.id}>
+                                                    <TableRow key={project.id} className={cn(hasEnded && "bg-muted/50 opacity-70")}>
                                                         <TableCell className="font-medium">{project.name}</TableCell>
                                                         <TableCell>
                                                             {managersOfProject.length > 0 ? (
@@ -186,7 +222,7 @@ export default function ProjectManagementPage() {
                                                                      ))}
                                                                 </div>
                                                             ) : (
-                                                                <Badge variant="outline">Chưa có quản lý</Badge>
+                                                                <Badge variant="outline">Chưa có</Badge>
                                                             )}
                                                         </TableCell>
                                                         <TableCell>
@@ -212,9 +248,15 @@ export default function ProjectManagementPage() {
                                                                     </div>
                                                                 )}
                                                                 {project.userIds.length === 0 && (
-                                                                    <Badge variant="outline">Chưa có thành viên</Badge>
+                                                                    <Badge variant="outline">Chưa có</Badge>
                                                                 )}
                                                             </div>
+                                                        </TableCell>
+                                                        <TableCell>
+                                                            {project.startDate ? format(new Date(project.startDate), 'dd/MM/yyyy') : 'N/A'}
+                                                        </TableCell>
+                                                        <TableCell>
+                                                            {project.endDate ? format(new Date(project.endDate), 'dd/MM/yyyy') : 'N/A'}
                                                         </TableCell>
                                                         <TableCell>
                                                             <DropdownMenu>
@@ -247,7 +289,7 @@ export default function ProjectManagementPage() {
                                             })
                                         ) : (
                                             <TableRow>
-                                                <TableCell colSpan={4} className="h-24 text-center">
+                                                <TableCell colSpan={6} className="h-24 text-center">
                                                     Không tìm thấy dự án nào.
                                                 </TableCell>
                                             </TableRow>
@@ -287,3 +329,5 @@ export default function ProjectManagementPage() {
         </>
     );
 }
+
+    
