@@ -173,8 +173,8 @@ export default function Home() {
       <div className="mx-auto max-w-4xl">
         <Card className="shadow-lg border-2 border-transparent hover:border-primary/20 transition-all duration-300">
           <CardHeader>
-             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                <div className="flex items-center gap-4 flex-1">
+             <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-2 sm:gap-4 flex-1">
                     {/* Mobile Menu (Left) */}
                     <div className="sm:hidden">
                         <DropdownMenu>
@@ -184,12 +184,6 @@ export default function Home() {
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="start">
-                                {activeProjectId && (
-                                    <DropdownMenuItem onClick={openNewTaskForm}>
-                                        <PlusCircle className="mr-2 h-4 w-4" />
-                                        <span>Thêm công việc</span>
-                                    </DropdownMenuItem>
-                                )}
                                 {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
                                     <DropdownMenuItem asChild>
                                         <Link href="/dashboard">
@@ -289,14 +283,20 @@ export default function Home() {
                                 </Button>
                             </Link>
                         )}
-                        {activeProjectId && (
-                            <Button onClick={openNewTaskForm}>
-                                <PlusCircle className="mr-2 h-4 w-4" />
-                                Thêm công việc
-                            </Button>
-                        )}
                     </div>
                     
+                    {/* Always visible actions */}
+                    {activeProjectId && (
+                        <Button onClick={openNewTaskForm} size="icon" className="sm:hidden">
+                            <PlusCircle />
+                        </Button>
+                    )}
+                    {activeProjectId && (
+                        <Button onClick={openNewTaskForm} className="hidden sm:flex">
+                            <PlusCircle className="mr-2 h-4 w-4" />
+                            Thêm công việc
+                        </Button>
+                    )}
                     <Button variant="ghost" size="icon" onClick={handleLogout} aria-label="Đăng xuất">
                         <LogOut />
                     </Button>
@@ -383,5 +383,3 @@ export default function Home() {
     </main>
   );
 }
-
-    
