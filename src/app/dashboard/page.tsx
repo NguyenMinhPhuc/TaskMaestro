@@ -15,6 +15,8 @@ import { useAuth } from '@/hooks/use-auth';
 import { useData } from '@/hooks/use-data';
 import { UserStatsTable } from '@/components/user-stats-table';
 import { UserHoursTable } from '@/components/user-hours-table';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
 
 export interface UserStats {
     name: string;
@@ -39,9 +41,9 @@ export default function DashboardPage() {
     const { authLoading } = useAuth();
     const { loggedInUser, tasks, users, projects, loading: dataLoading } = useData();
     
-    // "all" is a special value to show all manageable projects
     const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(true);
+    const [showEndedProjects, setShowEndedProjects] = useState(true);
 
     useEffect(() => {
         setIsLoading(authLoading || dataLoading);
@@ -55,14 +57,27 @@ export default function DashboardPage() {
 
     const manageableProjects = useMemo(() => {
         if (!loggedInUser) return [];
+        let baseProjects: Project[] = [];
         // Admin can see all projects
-        if (loggedInUser.role === 'admin') return projects;
-        // Manager sees projects they manage
-        if (loggedInUser.role === 'manager') {
-            return projects.filter(p => loggedInUser.managedProjectIds?.includes(p.id));
+        if (loggedInUser.role === 'admin') {
+            baseProjects = projects;
         }
-        return [];
-    }, [projects, loggedInUser]);
+        // Manager sees projects they manage
+        else if (loggedInUser.role === 'manager') {
+            baseProjects = projects.filter(p => loggedInUser.managedProjectIds?.includes(p.id));
+        }
+
+        if (showEndedProjects) {
+            return baseProjects;
+        }
+
+        return baseProjects.filter(p => {
+            if (!p.endDate) return true; // Always show projects without an end date
+            const today = new Date();
+            today.setHours(0,0,0,0);
+            return new Date(p.endDate) >= today;
+        });
+    }, [projects, loggedInUser, showEndedProjects]);
 
     useEffect(() => {
         if (manageableProjects.length > 0 && !selectedProjectId) {
@@ -249,19 +264,29 @@ export default function DashboardPage() {
                     <CardHeader>
                         <CardTitle className="text-3xl font-bold text-primary">Bảng điều khiển thống kê</CardTitle>
                         <CardDescription>Phân tích phân công công việc trong các dự án của bạn.</CardDescription>
-                         <div className="mt-6 flex items-center gap-3">
-                            <FolderKanban className="h-5 w-5 text-muted-foreground"/>
-                            <Select value={selectedProjectId ?? ""} onValueChange={setSelectedProjectId}>
-                                <SelectTrigger className="w-full sm:w-[280px]">
-                                    <SelectValue placeholder="Chọn một dự án..." />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">Tất cả các dự án</SelectItem>
-                                    {manageableProjects.map(project => (
-                                        <SelectItem key={project.id} value={project.id}>{project.name}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
+                         <div className="mt-6 flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                             <div className="flex items-center gap-3">
+                                <FolderKanban className="h-5 w-5 text-muted-foreground"/>
+                                <Select value={selectedProjectId ?? ""} onValueChange={setSelectedProjectId}>
+                                    <SelectTrigger className="w-full sm:w-[280px]">
+                                        <SelectValue placeholder="Chọn một dự án..." />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">Tất cả các dự án</SelectItem>
+                                        {manageableProjects.map(project => (
+                                            <SelectItem key={project.id} value={project.id}>{project.name}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                                <Switch
+                                    id="show-ended-projects"
+                                    checked={showEndedProjects}
+                                    onCheckedChange={setShowEndedProjects}
+                                />
+                                <Label htmlFor="show-ended-projects">Hiển thị các dự án đã kết thúc</Label>
+                            </div>
                         </div>
                     </CardHeader>
                     <CardContent className="space-y-8">
