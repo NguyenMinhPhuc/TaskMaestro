@@ -154,7 +154,7 @@ export async function deleteUserInFirestore(userId: string) {
 
 
 // --- Project Actions ---
-export async function addProjectInFirestore(projectData: Pick<Project, 'name' | 'userIds'>, managerIds: string[]) {
+export async function addProjectInFirestore(projectData: Omit<Project, 'id'>, managerIds: string[]) {
     const { adminDb, admin } = await initFirebaseAdmin();
     const { arrayUnion } = admin.firestore.FieldValue;
     const batch = adminDb.batch();
@@ -177,18 +177,23 @@ export async function addProjectInFirestore(projectData: Pick<Project, 'name' | 
     await batch.commit();
 }
 
-export async function editProjectInFirestore(projectId: string, projectData: Pick<Project, 'name' | 'userIds'>, managerIds: string[]) {
+export async function editProjectInFirestore(projectId: string, projectData: Omit<Project, 'id'>, managerIds: string[]) {
     const { adminDb, admin } = await initFirebaseAdmin();
     const { arrayUnion, arrayRemove } = admin.firestore.FieldValue;
     const batch = adminDb.batch();
     const projectRef = adminDb.collection("projects").doc(projectId);
 
     const originalProjectDoc = await projectRef.get();
-    if (!originalProjectDoc.exists) throw new Error("Project not found.");
+    if (!originalProjectDoc.exists()) throw new Error("Project not found.");
     const originalProject = originalProjectDoc.data() as Project;
 
     // Update project details
-    batch.update(projectRef, { name: projectData.name, userIds: projectData.userIds });
+    batch.update(projectRef, { 
+        name: projectData.name, 
+        userIds: projectData.userIds,
+        startDate: projectData.startDate || null,
+        endDate: projectData.endDate || null,
+    });
     
     // Update user memberships
     const originalUserIds = new Set(originalProject.userIds);

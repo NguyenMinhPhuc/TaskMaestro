@@ -45,8 +45,8 @@ interface DataContextType {
     deleteUser: (userId: string) => Promise<void>;
     
     // Project actions
-    addProject: (projectData: Pick<Project, 'name' | 'userIds'>, managerIds: string[]) => Promise<void>;
-    editProject: (projectId: string, projectData: Pick<Project, 'name' | 'userIds'>, managerIds: string[]) => Promise<void>;
+    addProject: (projectData: Omit<Project, 'id'>, managerIds: string[]) => Promise<void>;
+    editProject: (projectId: string, projectData: Omit<Project, 'id'>, managerIds: string[]) => Promise<void>;
     deleteProject: (projectId: string) => Promise<void>;
 
     // Task actions
@@ -180,11 +180,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
         await deleteUserInFirestore(userId);
     };
     
-    const addProject = async (projectData: Pick<Project, 'name' | 'userIds'>, managerIds: string[]) => {
+    const addProject = async (projectData: Omit<Project, 'id'>, managerIds: string[]) => {
         await addProjectInFirestore(projectData, managerIds);
     };
 
-    const editProject = async (projectId: string, projectData: Pick<Project, 'name' | 'userIds'>, managerIds: string[]) => {
+    const editProject = async (projectId: string, projectData: Omit<Project, 'id'>, managerIds: string[]) => {
         await editProjectInFirestore(projectId, projectData, managerIds);
     };
 

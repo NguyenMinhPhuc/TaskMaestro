@@ -29,6 +29,8 @@ export interface Project {
   id: string;
   name:string;
   userIds: string[];
+  startDate?: string | null;
+  endDate?: string | null;
 }
 
 export interface Task {

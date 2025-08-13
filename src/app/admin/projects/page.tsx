@@ -42,7 +42,7 @@ export default function ProjectManagementPage() {
         }
     }, [loggedInUser, isLoading, router]);
 
-    const handleProjectUpdate = async (isNew: boolean, projectData: Pick<Project, 'name' | 'userIds'>, managerIds: string[], id?: string) => {
+    const handleProjectUpdate = async (isNew: boolean, projectData: Omit<Project, 'id'>, managerIds: string[], id?: string) => {
         try {
             if (isNew) {
                 await addProject(projectData, managerIds);

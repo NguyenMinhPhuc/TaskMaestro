@@ -19,6 +19,8 @@ const formSchema = z.object({
   name: z.string().min(1, "Tên dự án không được để trống."),
   userIds: z.array(z.string()).optional(),
   managerIds: z.array(z.string()).optional(),
+  startDate: z.string().nullable(),
+  endDate: z.string().nullable(),
 });
 
 type ProjectFormValues = z.infer<typeof formSchema>;
@@ -28,7 +30,7 @@ interface ProjectFormProps {
   onOpenChange: (isOpen: boolean) => void;
   project: Project | null;
   allUsers: User[];
-  onProjectUpdate: (isNew: boolean, data: Pick<Project, 'name' | 'userIds'>, managerIds: string[], id?: string) => void;
+  onProjectUpdate: (isNew: boolean, data: Omit<Project, 'id'>, managerIds: string[], id?: string) => void;
 }
 
 interface ProjectFormContentProps extends Omit<ProjectFormProps, 'isOpen' | 'onOpenChange'> {
@@ -47,12 +49,16 @@ function ProjectFormContent({ onClose, project, allUsers, onProjectUpdate }: Pro
                 name: project.name || '',
                 userIds: project.userIds || [],
                 managerIds: managersOfProject,
+                startDate: project.startDate || null,
+                endDate: project.endDate || null,
             };
         }
         return {
             name: '',
             userIds: [],
             managerIds: [],
+            startDate: null,
+            endDate: null,
         };
     }, [project, managers]);
 
@@ -67,7 +73,8 @@ function ProjectFormContent({ onClose, project, allUsers, onProjectUpdate }: Pro
 
 
     const handleFormSubmit = (data: ProjectFormValues) => {
-        onProjectUpdate(isNewProject, { name: data.name, userIds: data.userIds || [] }, data.managerIds || [], project?.id);
+        const { managerIds, ...projectData } = data;
+        onProjectUpdate(isNewProject, projectData, managerIds || [], project?.id);
     };
 
     return (
@@ -82,6 +89,35 @@ function ProjectFormContent({ onClose, project, allUsers, onProjectUpdate }: Pro
                     <FormMessage />
                   </FormItem>
                 )} />
+
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField control={form.control} name="startDate" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Ngày bắt đầu</FormLabel>
+                      <FormControl>
+                        <Input 
+                          type="date"
+                          {...field}
+                          value={field.value ?? ''}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="endDate" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Ngày kết thúc</FormLabel>
+                      <FormControl>
+                         <Input 
+                          type="date"
+                          {...field}
+                          value={field.value ?? ''}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                </div>
 
                 <Separator />
 
