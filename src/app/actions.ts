@@ -160,7 +160,15 @@ export async function addProjectInFirestore(projectData: Omit<Project, 'id'>, ma
     const batch = adminDb.batch();
 
     const newProjectRef = adminDb.collection("projects").doc();
-    batch.set(newProjectRef, { ...projectData, id: newProjectRef.id });
+    
+    const dataToCreate = {
+        ...projectData,
+        id: newProjectRef.id,
+        startDate: projectData.startDate || null,
+        endDate: projectData.endDate || null,
+    }
+
+    batch.set(newProjectRef, dataToCreate);
 
     // Add project to users' projectIds
     projectData.userIds.forEach(userId => {
@@ -243,7 +251,7 @@ export async function deleteProjectInFirestore(projectId: string) {
     const projectRef = adminDb.collection("projects").doc(projectId);
 
     const projectDoc = await projectRef.get();
-    if (!projectDoc.exists) throw new Error("Project not found.");
+    if (!projectDoc.exists()) throw new Error("Project not found.");
     const project = projectDoc.data() as Project;
 
     // Delete all tasks in the project
@@ -426,3 +434,5 @@ export async function generateTaskSummary(task: Task, assignees: User[]): Promis
         return { error: `Không thể tạo báo cáo tóm tắt. Lỗi: ${error.message}` };
     }
 }
+
+    
