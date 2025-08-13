@@ -192,7 +192,7 @@ export async function editProjectInFirestore(projectId: string, projectData: Omi
     const projectRef = adminDb.collection("projects").doc(projectId);
 
     const originalProjectDoc = await projectRef.get();
-    if (!originalProjectDoc.exists()) throw new Error("Project not found.");
+    if (!originalProjectDoc.exists) throw new Error("Project not found.");
     const originalProject = originalProjectDoc.data() as Project;
 
     // Update project details
@@ -251,7 +251,7 @@ export async function deleteProjectInFirestore(projectId: string) {
     const projectRef = adminDb.collection("projects").doc(projectId);
 
     const projectDoc = await projectRef.get();
-    if (!projectDoc.exists()) throw new Error("Project not found.");
+    if (!projectDoc.exists) throw new Error("Project not found.");
     const project = projectDoc.data() as Project;
 
     // Delete all tasks in the project
@@ -345,7 +345,7 @@ export async function acceptTaskInFirestore(taskId: string, userId: string) {
     const { adminDb, admin } = await initFirebaseAdmin();
     const { arrayUnion } = admin.firestore.FieldValue;
     if (!userId) return;
-    const taskDocRef = adminDb.collection("tasks").doc(taskId);
+    const taskDocRef = adminDb.collection("tasks").doc(userId);
     await taskDocRef.update({
         acceptedByIds: arrayUnion(userId)
     });
