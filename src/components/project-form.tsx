@@ -241,5 +241,3 @@ export function ProjectForm({ isOpen, onOpenChange, project, allUsers, onProject
         </Dialog>
     );
 }
-
-    
