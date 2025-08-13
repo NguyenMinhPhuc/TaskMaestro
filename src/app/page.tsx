@@ -223,77 +223,42 @@ export default function Home() {
 
                 {/* Right side: Menus & Logout */}
                 <div className="flex items-center gap-2">
-                    {/* Desktop Menu */}
-                    <div className="hidden sm:flex items-center gap-2 flex-wrap justify-end">
-                        {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
-                        <Link href="/admin/users" passHref>
-                                <Button variant="outline">
-                                    <UserCog className="mr-2" />
-                                    Quản lý người dùng
-                                </Button>
-                            </Link>
-                        )}
-                        {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
-                        <Link href="/admin/projects" passHref>
-                                <Button variant="outline">
-                                    <FolderKanban className="mr-2" />
-                                    Quản lý dự án
-                                </Button>
-                            </Link>
-                        )}
-                        {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
-                        <Link href="/dashboard" passHref>
-                                <Button variant="outline">
-                                    <BarChart2 className="mr-2" />
-                                    Bảng điều khiển
-                                </Button>
-                            </Link>
-                        )}
-                    </div>
-                    
-                     {/* Mobile Menu */}
-                    <div className="sm:hidden">
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon">
-                                    <Menu />
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                                {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
-                                    <>
-                                        <DropdownMenuItem asChild>
-                                            <Link href="/dashboard">
-                                                <BarChart2 className="mr-2 h-4 w-4" />
-                                                <span>Bảng điều khiển</span>
-                                            </Link>
-                                        </DropdownMenuItem>
-                                        <DropdownMenuItem asChild>
-                                            <Link href="/admin/projects">
-                                                <FolderKanban className="mr-2 h-4 w-4" />
-                                                <span>Quản lý dự án</span>
-                                            </Link>
-                                        </DropdownMenuItem>
-                                        <DropdownMenuItem asChild>
-                                            <Link href="/admin/users">
-                                                <UserCog className="mr-2 h-4 w-4" />
-                                                <span>Quản lý người dùng</span>
-                                            </Link>
-                                        </DropdownMenuItem>
-                                        <DropdownMenuSeparator />
-                                    </>
-                                )}
-                                <DropdownMenuItem onClick={handleLogout} className="text-red-500 focus:text-red-500 focus:bg-red-50">
-                                    <LogOut className="mr-2 h-4 w-4" />
-                                    <span>Đăng xuất</span>
-                                </DropdownMenuItem>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                    </div>
-
-                    <Button variant="ghost" size="icon" onClick={handleLogout} aria-label="Đăng xuất" className="hidden sm:inline-flex">
-                        <LogOut />
-                    </Button>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon">
+                                <Menu />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                            {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
+                                <>
+                                    <DropdownMenuItem asChild>
+                                        <Link href="/dashboard">
+                                            <BarChart2 className="mr-2 h-4 w-4" />
+                                            <span>Bảng điều khiển</span>
+                                        </Link>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem asChild>
+                                        <Link href="/admin/projects">
+                                            <FolderKanban className="mr-2 h-4 w-4" />
+                                            <span>Quản lý dự án</span>
+                                        </Link>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem asChild>
+                                        <Link href="/admin/users">
+                                            <UserCog className="mr-2 h-4 w-4" />
+                                            <span>Quản lý người dùng</span>
+                                        </Link>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuSeparator />
+                                </>
+                            )}
+                            <DropdownMenuItem onClick={handleLogout} className="text-red-500 focus:text-red-500 focus:bg-red-50">
+                                <LogOut className="mr-2 h-4 w-4" />
+                                <span>Đăng xuất</span>
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                 </div>
             </div>
 
@@ -312,20 +277,10 @@ export default function Home() {
                                 ))}
                             </SelectContent>
                         </Select>
-                    </div>
-                    <div className="flex items-center gap-2">
                          {activeProjectId && (
-                            <Button onClick={openNewTaskForm} className="flex-1 sm:flex-initial">
-                                <PlusCircle className="mr-2 h-4 w-4" />
-                                Thêm công việc
+                            <Button onClick={openNewTaskForm} variant="ghost" size="icon">
+                                <PlusCircle className="h-5 w-5" />
                             </Button>
-                        )}
-                        {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
-                            <Link href="/admin/projects" passHref>
-                                <Button variant="outline" className="flex-1 sm:flex-initial">
-                                    Quản lý
-                                </Button>
-                            </Link>
                         )}
                     </div>
                 </div>
