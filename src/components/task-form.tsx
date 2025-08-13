@@ -199,17 +199,17 @@ export function TaskForm({
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
+      <DialogContent className="sm:max-w-md grid-rows-[auto_minmax(0,1fr)_auto] p-0 max-h-[90vh]">
+        <DialogHeader className="p-6">
           <DialogTitle>{isNewTask ? 'Tạo công việc mới' : 'Chỉnh sửa công việc'}</DialogTitle>
           <DialogDescription>
             {isNewTask ? 'Điền thông tin chi tiết để thêm công việc mới vào dự án.' : 'Cập nhật thông tin cho công việc này.'}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)}>
-            <ScrollArea className="max-h-[60vh] p-1">
-              <div className="space-y-4 p-3">
+          <form id="task-form" onSubmit={form.handleSubmit(onSubmit)} className="overflow-hidden">
+            <ScrollArea className="h-full px-6">
+              <div className="space-y-4 pb-4">
                 <FormField
                   control={form.control}
                   name="text"
@@ -389,15 +389,13 @@ export function TaskForm({
                 />
               </div>
             </ScrollArea>
-            <DialogFooter className="pt-4 pr-4 border-t">
-              <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>Hủy</Button>
-              <Button type="submit" className="bg-accent hover:bg-accent/90">{isNewTask ? 'Thêm công việc' : 'Lưu thay đổi'}</Button>
-            </DialogFooter>
           </form>
         </Form>
+        <DialogFooter className="p-6 pt-4 border-t">
+          <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>Hủy</Button>
+          <Button type="submit" form="task-form" className="bg-accent hover:bg-accent/90">{isNewTask ? 'Thêm công việc' : 'Lưu thay đổi'}</Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
-
-    
