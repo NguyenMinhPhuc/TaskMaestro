@@ -174,7 +174,50 @@ export default function Home() {
         <Card className="shadow-lg border-2 border-transparent hover:border-primary/20 transition-all duration-300">
           <CardHeader>
              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-4 flex-1">
+                    {/* Mobile Menu (Left) */}
+                    <div className="sm:hidden">
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="icon">
+                                    <Menu />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="start">
+                                {activeProjectId && (
+                                    <DropdownMenuItem onClick={openNewTaskForm}>
+                                        <PlusCircle className="mr-2 h-4 w-4" />
+                                        <span>Thêm công việc</span>
+                                    </DropdownMenuItem>
+                                )}
+                                {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
+                                    <DropdownMenuItem asChild>
+                                        <Link href="/dashboard">
+                                            <BarChart2 className="mr-2 h-4 w-4" />
+                                            <span>Bảng điều khiển</span>
+                                        </Link>
+                                    </DropdownMenuItem>
+                                )}
+                                {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
+                                    <DropdownMenuItem asChild>
+                                        <Link href="/admin/projects">
+                                            <FolderKanban className="mr-2 h-4 w-4" />
+                                            <span>Quản lý dự án</span>
+                                        </Link>
+                                    </DropdownMenuItem>
+                                )}
+                                {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
+                                     <DropdownMenuItem asChild>
+                                        <Link href="/admin/users">
+                                            <UserCog className="mr-2 h-4 w-4" />
+                                            <span>Quản lý người dùng</span>
+                                        </Link>
+                                    </DropdownMenuItem>
+                                )}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    </div>
+
                     <Popover open={isAvatarPopoverOpen} onOpenChange={setIsAvatarPopoverOpen}>
                       <PopoverTrigger asChild>
                         <div className="relative group cursor-pointer">
@@ -218,6 +261,7 @@ export default function Home() {
                         <CardDescription>Vai trò của bạn: <span className="font-semibold capitalize">{loggedInUser.role}</span></CardDescription>
                     </div>
                 </div>
+
                 <div className="flex items-center gap-2">
                     {/* Desktop Menu */}
                     <div className="hidden sm:flex items-center gap-2 flex-wrap justify-end">
@@ -256,49 +300,6 @@ export default function Home() {
                     <Button variant="ghost" size="icon" onClick={handleLogout} aria-label="Đăng xuất">
                         <LogOut />
                     </Button>
-                    
-                     {/* Mobile Menu */}
-                    <div className="sm:hidden">
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon">
-                                    <Menu />
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                                {activeProjectId && (
-                                    <DropdownMenuItem onClick={openNewTaskForm}>
-                                        <PlusCircle className="mr-2 h-4 w-4" />
-                                        <span>Thêm công việc</span>
-                                    </DropdownMenuItem>
-                                )}
-                                {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
-                                    <DropdownMenuItem asChild>
-                                        <Link href="/dashboard">
-                                            <BarChart2 className="mr-2 h-4 w-4" />
-                                            <span>Bảng điều khiển</span>
-                                        </Link>
-                                    </DropdownMenuItem>
-                                )}
-                                {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
-                                    <DropdownMenuItem asChild>
-                                        <Link href="/admin/projects">
-                                            <FolderKanban className="mr-2 h-4 w-4" />
-                                            <span>Quản lý dự án</span>
-                                        </Link>
-                                    </DropdownMenuItem>
-                                )}
-                                {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
-                                     <DropdownMenuItem asChild>
-                                        <Link href="/admin/users">
-                                            <UserCog className="mr-2 h-4 w-4" />
-                                            <span>Quản lý người dùng</span>
-                                        </Link>
-                                    </DropdownMenuItem>
-                                )}
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                    </div>
                 </div>
             </div>
             {userProjects.length > 0 && (
