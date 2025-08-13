@@ -389,7 +389,7 @@ export function TaskForm({
                 />
               </div>
             </ScrollArea>
-            <DialogFooter className="pt-4 pr-4">
+            <DialogFooter className="pt-4 pr-4 border-t">
               <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>Hủy</Button>
               <Button type="submit" className="bg-accent hover:bg-accent/90">{isNewTask ? 'Thêm công việc' : 'Lưu thay đổi'}</Button>
             </DialogFooter>
