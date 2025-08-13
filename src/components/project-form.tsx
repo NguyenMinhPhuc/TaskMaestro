@@ -77,17 +77,17 @@ export function ProjectForm({ isOpen, onOpenChange, project, allUsers, onProject
 
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-md">
-                <DialogHeader>
+            <DialogContent className="sm:max-w-md grid-rows-[auto_minmax(0,1fr)_auto] p-0 max-h-[90vh]">
+                <DialogHeader className="p-6">
                     <DialogTitle>{project ? 'Chỉnh sửa dự án' : 'Tạo dự án mới'}</DialogTitle>
                     <DialogDescription>
                         Đặt tên cho dự án, chỉ định người quản lý và thêm thành viên.
                     </DialogDescription>
                 </DialogHeader>
                 <Form {...form}>
-                    <form onSubmit={form.handleSubmit(handleFormSubmit)}>
-                        <ScrollArea className="max-h-[60vh] p-1">
-                            <div className="space-y-4 p-3">
+                    <form id="project-form" onSubmit={form.handleSubmit(handleFormSubmit)} className="overflow-hidden">
+                        <ScrollArea className="h-full px-6">
+                            <div className="space-y-4 pb-4">
                                 <FormField control={form.control} name="name" render={({ field }) => (
                                 <FormItem>
                                     <FormLabel>Tên dự án</FormLabel>
@@ -231,12 +231,12 @@ export function ProjectForm({ isOpen, onOpenChange, project, allUsers, onProject
                                 />
                             </div>
                         </ScrollArea>
-                        <DialogFooter className="pt-4 pr-4 border-t">
-                            <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>Hủy</Button>
-                            <Button type="submit">Lưu dự án</Button>
-                        </DialogFooter>
                     </form>
                 </Form>
+                <DialogFooter className="p-6 pt-4 border-t">
+                    <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>Hủy</Button>
+                    <Button type="submit" form="project-form">Lưu dự án</Button>
+                </DialogFooter>
             </DialogContent>
         </Dialog>
     );
