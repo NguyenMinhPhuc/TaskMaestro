@@ -39,10 +39,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { cn } from "@/lib/utils";
 import { Badge } from "./ui/badge";
 import { ScrollArea } from "./ui/scroll-area";
-import dynamic from 'next/dynamic';
-import "react-quill/dist/quill.snow.css";
-
-const ReactQuill = dynamic(() => import('react-quill'), { ssr: false });
+import { Textarea } from "./ui/textarea";
 
 
 const formSchema = z.object({
@@ -201,17 +198,6 @@ export function TaskForm({
     }
   };
 
-  const quillModules = {
-    toolbar: [
-      [{ 'header': [1, 2, 3, false] }],
-      ['bold', 'italic', 'underline', 'strike'],
-      [{'color': []}, {'background': []}],
-      [{'list': 'ordered'}, {'list': 'bullet'}],
-      ['link', 'image', 'video'],
-      ['clean']
-    ],
-  };
-
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl grid-rows-[auto_minmax(0,1fr)_auto] p-0 max-h-[90vh]">
@@ -239,18 +225,17 @@ export function TaskForm({
                   )}
                 />
 
-                <Controller
+                <FormField
                     control={form.control}
                     name="description"
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Detailed Description</FormLabel>
                         <FormControl>
-                           <ReactQuill 
-                              theme="snow" 
-                              modules={quillModules}
-                              value={field.value}
-                              onChange={field.onChange}
+                           <Textarea 
+                              placeholder="Add a more detailed description for this task..."
+                              className="min-h-[120px]"
+                              {...field}
                            />
                         </FormControl>
                         <FormMessage />
@@ -419,5 +404,3 @@ export function TaskForm({
     </Dialog>
   );
 }
-
-    

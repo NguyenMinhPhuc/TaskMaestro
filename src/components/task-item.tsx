@@ -297,10 +297,7 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
             </div>
             
             {task.description && (
-                <div 
-                    className="rt-content"
-                    dangerouslySetInnerHTML={{ __html: task.description }} 
-                />
+                <p className="text-sm text-muted-foreground whitespace-pre-wrap">{task.description}</p>
             )}
             <div className="space-y-2">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4 text-xs text-muted-foreground">
