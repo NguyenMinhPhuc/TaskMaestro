@@ -467,25 +467,20 @@ export async function getSuggestedDueDate(taskDescription: string): Promise<{ su
 }
 
 export async function generateTaskSummary(task: Task, assignees: User[]): Promise<{ summaryText?: string; error?: string }> {
-    console.log("1. [Server Action] generateTaskSummary called with task:", task.text);
     if (!task) {
         return { error: "Invalid task data."};
     }
 
     try {
-        console.log("2. [Server Action] Calling AI flow with stringified data...");
         const result = await generateTaskReport({
-            task: JSON.stringify(task),
-            assignees: JSON.stringify(assignees),
+            task: task,
+            assignees: assignees,
         });
-        console.log("3. [Server Action] AI flow returned:", result);
         
         return { summaryText: result.summaryText };
 
     } catch (error: any) {
-        console.error("4. [Server Action] CRITICAL ERROR generating summary:", error);
+        console.error("CRITICAL ERROR generating summary:", error);
         return { error: `Could not generate summary report. Error: ${error.message}` };
     }
 }
-
-    

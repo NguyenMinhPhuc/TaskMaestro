@@ -10,13 +10,21 @@
  */
 
 import { ai } from '@/ai/genkit';
+import type { Task, User } from '@/lib/types';
 import { z } from 'genkit';
 
+// Note: The schemas are defined using z.any() because passing complex objects
+// with nested properties like Date/Timestamp from server actions to Genkit flows
+// can sometimes cause serialization issues. The actual types are enforced
+// by the TypeScript types below. The prompt itself receives the stringified JSON.
 const GenerateTaskReportInputSchema = z.object({
-  task: z.string().describe('The entire task object, including comments, as a JSON string.'),
-  assignees: z.string().describe('An array of user objects assigned to the task, as a JSON string.'),
+  task: z.any().describe('The entire task object, including comments.'),
+  assignees: z.any().describe('An array of user objects assigned to the task.'),
 });
-export type GenerateTaskReportInput = z.infer<typeof GenerateTaskReportInputSchema>;
+export type GenerateTaskReportInput = {
+    task: Task;
+    assignees: User[];
+}
 
 
 const GenerateTaskReportOutputSchema = z.object({
@@ -32,7 +40,7 @@ const prompt = ai.definePrompt({
       You are an expert project management assistant. Your task is to generate a concise summary of a project task to be posted as a final comment.
 
       The summary should be in plain text and act as a final report on the task.
-      Analyze the entire task object, including its description and the comments, to provide a meaningful summary.
+      Analyze the entire task object, in JSON format, including its description and the comments, to provide a meaningful summary.
 
       The summary must contain the following points:
       1.  **Final Status**: The task's final status (e.g., Completed, In Progress).

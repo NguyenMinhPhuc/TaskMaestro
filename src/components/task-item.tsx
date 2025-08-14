@@ -87,7 +87,7 @@ function formatDescription(text: string = ''): string {
         } 
         // Ordered List
         else if (/^\d+\.\s/.test(trimmedLine)) {
-            if (inUl) { html += '</ul>'; inUl = false; }
+            if (inUl) { html += '</ul>'; inOl = false; }
             if (!inOl) { html += '<ol>'; inOl = true; }
             html += `<li>${formatInline(trimmedLine.replace(/^\d+\.\s/, ''))}</li>`;
         } 
