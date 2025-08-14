@@ -56,6 +56,9 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
 
   const canModify = loggedInUser.role === 'admin' || loggedInUser.role === 'manager';
   const isAssignee = (task.assigneeIds || []).includes(loggedInUser.id);
+  const isCreator = task.creatorId === loggedInUser.id;
+  const isManagerOfProject = loggedInUser.role === 'admin' || (loggedInUser.managedProjectIds || []).includes(task.projectId);
+  
   const hasAccepted = (task.acceptedByIds || []).includes(loggedInUser.id);
   const canGenerateReport = canModify || isAssignee;
   const isLockedForMember = task.isConfirmed && loggedInUser.role === 'member';
@@ -68,6 +71,14 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
     end.setHours(0, 0, 0, 0);
     return now > end && task.status !== 'completed';
   })();
+  
+  const cardBorderColorClass = (() => {
+    if (isAssignee) return 'border-yellow-400/80 hover:border-yellow-400'; // Assigned to me -> yellow
+    if (isCreator) return 'border-red-400/80 hover:border-red-400'; // Created by me -> red
+    if (isManagerOfProject) return 'border-green-400/80 hover:border-green-400'; // In a project I manage -> green
+    return 'border-transparent'; // Default
+  })();
+
 
   useEffect(() => {
     if (task.dueDate && task.createdAt) {
@@ -205,7 +216,7 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
 
   return (
     <AccordionItem value={task.id} className="border-b-0">
-        <Card className={cn("transition-colors duration-200 border shadow-sm", isLockedForMember && "bg-muted/50 opacity-70")}>
+        <Card className={cn("transition-colors duration-200 border-2 shadow-sm", isLockedForMember && "bg-muted/50 opacity-70", cardBorderColorClass)}>
        <div className="flex flex-col sm:flex-row items-start gap-3 p-4">
         
         <div className="flex flex-row sm:flex-col items-center gap-2 pt-1 self-stretch">
