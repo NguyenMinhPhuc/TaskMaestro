@@ -176,62 +176,18 @@ export default function Home() {
         <Card className="shadow-lg border-2 border-transparent hover:border-primary/20 transition-all duration-300">
           <CardHeader>
              {/* Top Header Section */}
-             <div className="flex items-center justify-between gap-4">
-                {/* Left side: Avatar, Welcome, Role */}
-                <div className="flex items-center gap-2 sm:gap-4 flex-1">
-                    <Popover open={isAvatarPopoverOpen} onOpenChange={setIsAvatarPopoverOpen}>
-                      <PopoverTrigger asChild>
-                        <div className="relative group cursor-pointer">
-                          <Avatar className="h-12 w-12">
-                              <AvatarImage src={loggedInUser.avatar} alt={loggedInUser.name} />
-                              <AvatarFallback>{loggedInUser.name.charAt(0)}</AvatarFallback>
-                          </Avatar>
-                          <div className="absolute inset-0 bg-black/50 flex items-center justify-center rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
-                            <Pencil className="h-5 w-5 text-white" />
-                          </div>
-                        </div>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0">
-                        <div className="p-4 grid gap-4">
-                           <div className="space-y-2">
-                            <h4 className="font-medium leading-none">Cài đặt tài khoản</h4>
-                            <p className="text-sm text-muted-foreground">
-                              Quản lý thông tin cá nhân của bạn.
-                            </p>
-                          </div>
-                           <div className="grid gap-2">
-                              <Input
-                                  id="avatar-upload"
-                                  type="file"
-                                  accept="image/png, image/jpeg, image/gif"
-                                  className="hidden"
-                                  onChange={handleAvatarSelect}
-                                />
-                               <Button asChild variant="outline">
-                                  <label htmlFor="avatar-upload" className="cursor-pointer">
-                                    <Upload className="mr-2" />
-                                    Đổi ảnh đại diện
-                                  </label>
-                                </Button>
-                               <Button variant="outline" onClick={() => { setIsPasswordFormOpen(true); setIsAvatarPopoverOpen(false); }}>
-                                    <KeyRound className="mr-2" />
-                                    Đổi mật khẩu
-                                </Button>
-                           </div>
-                        </div>
-                      </PopoverContent>
-                    </Popover>
-                    <div>
-                        <CardTitle className="text-3xl font-bold text-primary">Chào mừng, {loggedInUser.name}!</CardTitle>
-                        <CardDescription>Vai trò của bạn: <span className="font-semibold capitalize">{loggedInUser.role}</span></CardDescription>
-                    </div>
+            <div className="flex items-center justify-between gap-4">
+                {/* Left side: Welcome */}
+                <div className="flex-1">
+                     <CardTitle className="text-3xl font-bold text-primary">Chào mừng, {loggedInUser.name}!</CardTitle>
+                    <CardDescription>Vai trò của bạn: <span className="font-semibold capitalize">{loggedInUser.role}</span></CardDescription>
                 </div>
-
-                {/* Right side: Menus & Logout */}
+               
+                {/* Right side: Menus & Avatar */}
                 <div className="flex items-center gap-2">
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon">
+                            <Button variant="ghost" size="icon" className="md:hidden">
                                 <Menu />
                             </Button>
                         </DropdownMenuTrigger>
@@ -250,26 +206,82 @@ export default function Home() {
                                             <span>Quản lý dự án</span>
                                         </Link>
                                     </DropdownMenuItem>
-                                    <DropdownMenuItem asChild>
+                                     <DropdownMenuItem asChild>
                                         <Link href="/admin/users">
                                             <UserCog className="mr-2 h-4 w-4" />
                                             <span>Quản lý người dùng</span>
                                         </Link>
                                     </DropdownMenuItem>
-                                    <DropdownMenuSeparator />
                                 </>
                             )}
-                            <DropdownMenuItem onClick={handleLogout} className="text-red-500 focus:text-red-500 focus:bg-red-50">
-                                <LogOut className="mr-2 h-4 w-4" />
-                                <span>Đăng xuất</span>
-                            </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
+
+                     <div className="hidden md:flex items-center gap-2">
+                         {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
+                            <>
+                                <Button variant="outline" asChild>
+                                    <Link href="/dashboard">
+                                        <BarChart2 className="mr-2 h-4 w-4" />
+                                        <span>Bảng điều khiển</span>
+                                    </Link>
+                                </Button>
+                                <Button variant="outline" asChild>
+                                    <Link href="/admin/projects">
+                                        <FolderKanban className="mr-2 h-4 w-4" />
+                                        <span>Quản lý</span>
+                                    </Link>
+                                </Button>
+                            </>
+                         )}
+                     </div>
+
+                    <Popover open={isAvatarPopoverOpen} onOpenChange={setIsAvatarPopoverOpen}>
+                        <PopoverTrigger asChild>
+                            <Avatar className="h-10 w-10 cursor-pointer">
+                                <AvatarImage src={loggedInUser.avatar} alt={loggedInUser.name} />
+                                <AvatarFallback>{loggedInUser.name.charAt(0)}</AvatarFallback>
+                            </Avatar>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="end">
+                            <div className="p-4 grid gap-4">
+                               <div className="space-y-2">
+                                <h4 className="font-medium leading-none">{loggedInUser.name}</h4>
+                                <p className="text-sm text-muted-foreground">
+                                  {loggedInUser.email}
+                                </p>
+                              </div>
+                               <div className="grid gap-2">
+                                  <Input
+                                      id="avatar-upload"
+                                      type="file"
+                                      accept="image/png, image/jpeg, image/gif"
+                                      className="hidden"
+                                      onChange={handleAvatarSelect}
+                                    />
+                                   <Button asChild variant="outline">
+                                      <label htmlFor="avatar-upload" className="cursor-pointer w-full justify-start">
+                                        <Upload className="mr-2" />
+                                        Đổi ảnh đại diện
+                                      </label>
+                                    </Button>
+                                   <Button variant="outline" onClick={() => { setIsPasswordFormOpen(true); setIsAvatarPopoverOpen(false); }} className="w-full justify-start">
+                                        <KeyRound className="mr-2" />
+                                        Đổi mật khẩu
+                                    </Button>
+                               </div>
+                               <Button variant="destructive" onClick={handleLogout} className="w-full justify-start">
+                                    <LogOut className="mr-2" />
+                                    Đăng xuất
+                               </Button>
+                            </div>
+                        </PopoverContent>
+                    </Popover>
                 </div>
             </div>
 
             {/* Bottom Header Section: Project selector and actions */}
-            {userProjects.length > 0 && (
+            {userProjects.length > 0 ? (
                 <div className="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                     <div className="flex-1 flex items-center gap-3">
                         <FolderKanban className="h-5 w-5 text-muted-foreground"/>
@@ -285,12 +297,16 @@ export default function Home() {
                         </Select>
                     </div>
                     {activeProjectId && (
-                        <Button onClick={openNewTaskForm}>
-                            <PlusCircle className="mr-2" />
-                            Thêm công việc
-                        </Button>
+                        <div className="flex items-center gap-2">
+                            <Button onClick={openNewTaskForm} className="bg-accent hover:bg-accent/90 flex-1 sm:flex-none">
+                                <PlusCircle className="mr-2" />
+                                Thêm công việc
+                            </Button>
+                        </div>
                     )}
                 </div>
+            ) : (
+                <div className="mt-6"/>
             )}
           </CardHeader>
           <CardContent>
