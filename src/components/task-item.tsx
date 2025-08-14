@@ -53,29 +53,50 @@ function formatDescription(text: string = ''): string {
     let inUl = false;
     let inOl = false;
 
+    // Enhanced inline formatting function
+    const formatInline = (line: string) => {
+        return line
+            // Bold
+            .replace(/\*\*(.*?)\*\*|__(.*?)__/g, '<strong>$1$2</strong>')
+            // Italic
+            .replace(/\*(.*?)\*|_(.*?)_/g, '<em>$1$2</em>')
+            // Strikethrough
+            .replace(/~~(.*?)~~/g, '<del>$1</del>')
+            // Links
+            .replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+    };
+
     lines.forEach(line => {
-        const isUl = line.trim().startsWith('* ') || line.trim().startsWith('- ');
-        const isOl = /^\d+\.\s/.test(line.trim());
+        const trimmedLine = line.trim();
+        const isUl = trimmedLine.startsWith('* ') || trimmedLine.startsWith('- ');
+        const isOl = /^\d+\.\s/.test(trimmedLine);
+
+        // Close previous list if type changes
+        if (isUl && inOl) { html += '</ol>'; inOl = false; }
+        if (isOl && inUl) { html += '</ul>'; inUl = false; }
 
         if (isUl) {
-            if (inOl) { html += '</ol>'; inOl = false; }
             if (!inUl) { html += '<ul>'; inUl = true; }
-            html += `<li>${line.trim().substring(2)}</li>`;
+            html += `<li>${formatInline(trimmedLine.substring(2))}</li>`;
         } else if (isOl) {
-            if (inUl) { html += '</ul>'; inUl = false; }
             if (!inOl) { html += '<ol>'; inOl = true; }
-            html += `<li>${line.trim().replace(/^\d+\.\s/, '')}</li>`;
+            html += `<li>${formatInline(trimmedLine.replace(/^\d+\.\s/, ''))}</li>`;
         } else {
+            // Close any open lists
             if (inUl) { html += '</ul>'; inUl = false; }
             if (inOl) { html += '</ol>'; inOl = false; }
-            html += line ? `<p>${line}</p>` : '<br />';
+            // Add paragraphs only for non-empty lines
+            if (trimmedLine) {
+                html += `<p>${formatInline(line)}</p>`;
+            }
         }
     });
 
+    // Close any remaining open lists at the end
     if (inUl) html += '</ul>';
     if (inOl) html += '</ol>';
 
-    return html.replace(/<br \/>/g, '').replace(/<p><\/p>/g, '');
+    return html;
 }
 
 
@@ -337,7 +358,7 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                     </Button>
                     {isDescriptionVisible && (
                          <div
-                            className="mt-2 text-sm text-muted-foreground whitespace-pre-wrap p-3 rounded-md bg-secondary markdown-content"
+                            className="mt-2 text-sm text-muted-foreground prose prose-sm dark:prose-invert prose-p:my-1 prose-ul:my-1 prose-ol:my-1 p-3 rounded-md bg-secondary markdown-content"
                             dangerouslySetInnerHTML={{ __html: formatDescription(task.description) }}
                          />
                     )}
