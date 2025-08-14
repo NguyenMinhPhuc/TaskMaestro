@@ -37,7 +37,6 @@ const formSchema = z.object({
 type CommentFormValues = z.infer<typeof formSchema>;
 
 export function TaskComments({ taskId, comments, loggedInUser, commentText, onCommentTextChange, onCommentSubmit, onCommentLikeToggle, onCommentDelete, isLocked = false }: TaskCommentsProps) {
-    const [commentToDelete, setCommentToDelete] = useState<string | null>(null);
 
     const form = useForm<CommentFormValues>({
         resolver: zodResolver(formSchema),
@@ -52,13 +51,6 @@ export function TaskComments({ taskId, comments, loggedInUser, commentText, onCo
         onCommentSubmit(data.text);
         form.reset();
     };
-    
-    const handleDelete = () => {
-        if(commentToDelete) {
-            onCommentDelete(commentToDelete);
-            setCommentToDelete(null);
-        }
-    }
     
     const sortedComments = [...comments].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
@@ -208,3 +200,5 @@ export function TaskComments({ taskId, comments, loggedInUser, commentText, onCo
         </div>
     );
 }
+
+    

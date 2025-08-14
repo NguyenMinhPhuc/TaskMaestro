@@ -377,7 +377,7 @@ export async function deleteCommentFromTaskInFirestore(taskId: string, commentId
         await adminDb.runTransaction(async (transaction) => {
             const taskDoc = await transaction.get(taskRef);
             if (!taskDoc.exists) {
-                throw "Task does not exist!";
+                throw new Error("Task does not exist!");
             }
 
             const taskData = taskDoc.data() as Task;
@@ -412,7 +412,7 @@ export async function toggleCommentLikeInFirestore(taskId: string, commentId: st
       await adminDb.runTransaction(async (transaction) => {
         const taskDoc = await transaction.get(taskRef);
         if (!taskDoc.exists) {
-          throw "Task does not exist!";
+          throw new Error("Task does not exist!");
         }
   
         const taskData = taskDoc.data() as Task;
@@ -420,7 +420,7 @@ export async function toggleCommentLikeInFirestore(taskId: string, commentId: st
         const commentIndex = comments.findIndex(c => c.id === commentId);
   
         if (commentIndex === -1) {
-          throw "Comment not found!";
+          throw new Error("Comment not found!");
         }
   
         const comment = comments[commentIndex];
@@ -486,3 +486,5 @@ export async function generateTaskSummary(task: Task, assignees: User[]): Promis
         return { error: `Không thể tạo báo cáo tóm tắt. Lỗi: ${error.message}` };
     }
 }
+
+    
