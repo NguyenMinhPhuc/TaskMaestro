@@ -294,7 +294,7 @@ export default function DashboardPage() {
     if (isLoading || !loggedInUser) {
         return (
             <div className="min-h-screen bg-background p-4 sm:p-6 md:p-8 flex items-center justify-center">
-                 <div className="mx-auto max-w-4xl w-full">
+                 <div className="mx-auto w-4/5 w-full">
                     <Skeleton className="h-[500px] w-full" />
                 </div>
             </div>
@@ -303,7 +303,7 @@ export default function DashboardPage() {
     
     return (
         <main className="min-h-screen bg-background p-4 sm:p-6 md:p-8 font-sans">
-            <div className="mx-auto max-w-4xl">
+            <div className="mx-auto w-4/5">
                  <div className="flex justify-end gap-2 mb-4">
                     <Link href="/admin/projects" passHref>
                         <Button variant="outline">
@@ -426,5 +426,3 @@ export default function DashboardPage() {
         </main>
     );
 }
-
-    

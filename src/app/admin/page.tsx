@@ -31,7 +31,7 @@ export default function AdminRootPage() {
     // Show a loading skeleton while the redirect is happening
     return (
          <div className="min-h-screen bg-background p-4 sm:p-6 md:p-8 flex items-center justify-center">
-            <div className="mx-auto max-w-4xl w-full">
+            <div className="mx-auto w-4/5 w-full">
                 <Skeleton className="h-48 w-full" />
             </div>
         </div>
