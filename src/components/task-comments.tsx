@@ -50,7 +50,7 @@ export function TaskComments({ taskId, comments, loggedInUser, commentText, onCo
         form.reset();
     };
     
-    const sortedComments = [...comments].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+    const sortedComments = [...comments].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
     return (
         <div className="space-y-4 pt-2 border-t border-dashed">
