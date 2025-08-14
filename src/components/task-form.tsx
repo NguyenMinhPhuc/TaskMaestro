@@ -42,6 +42,7 @@ import { ScrollArea } from "./ui/scroll-area";
 import { Textarea } from "./ui/textarea";
 import { v4 as uuidv4 } from 'uuid';
 import { Separator } from "./ui/separator";
+import { Label } from "./ui/label";
 
 
 const formSchema = z.object({
