@@ -134,7 +134,7 @@ export function ProjectForm({ isOpen, onOpenChange, project, allUsers, onProject
                                     <FormItem>
                                     <FormLabel>Chỉ định Quản lý</FormLabel>
                                     <p className="text-xs text-muted-foreground">Chọn một hoặc nhiều người dùng có vai trò 'Quản lý' để quản lý dự án này.</p>
-                                    <ScrollArea className="rounded-md border p-4 max-h-40">
+                                    <ScrollArea className="rounded-md border p-4 max-h-52">
                                         {managers.length > 0 ? (
                                         managers.map((manager) => (
                                             <FormField
@@ -188,7 +188,7 @@ export function ProjectForm({ isOpen, onOpenChange, project, allUsers, onProject
                                     <FormItem>
                                     <FormLabel>Thành viên</FormLabel>
                                     <p className="text-xs text-muted-foreground">Chọn thành viên sẽ làm việc trong dự án này.</p>
-                                    <ScrollArea className="rounded-md border p-4 max-h-40">
+                                    <ScrollArea className="rounded-md border p-4 max-h-52">
                                         {allUsers.map((user) => (
                                         <FormField
                                             key={user.id}

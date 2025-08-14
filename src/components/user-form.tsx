@@ -150,17 +150,17 @@ export function UserForm({
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
+      <DialogContent className="sm:max-w-md grid-rows-[auto_minmax(0,1fr)_auto] p-0 max-h-[90vh]">
+        <DialogHeader className="p-6">
           <DialogTitle>{user ? 'Chỉnh sửa người dùng' : 'Thêm người dùng mới'}</DialogTitle>
            <DialogDescription>
                 {user ? "Chỉnh sửa thông tin và quyền truy cập của người dùng." : "Tạo hồ sơ người dùng và tài khoản đăng nhập."}
            </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(handleFormSubmit)}>
-            <ScrollArea className="max-h-[60vh] p-1">
-              <div className="space-y-4 p-3">
+          <form id="user-form" onSubmit={form.handleSubmit(handleFormSubmit)} className="overflow-hidden">
+            <ScrollArea className="h-full px-6">
+              <div className="space-y-4 pb-4">
                 
                 <FormField control={form.control} name="name" render={({ field }) => (
                   <FormItem>
@@ -207,7 +207,7 @@ export function UserForm({
                 <FormField control={form.control} name="projectIds" render={() => (
                   <FormItem>
                     <FormLabel>Là thành viên của Dự án</FormLabel>
-                    <ScrollArea className="rounded-md border p-4 max-h-40">
+                    <ScrollArea className="rounded-md border p-4 max-h-52">
                       {allProjects.map((project) => (
                         <FormField key={project.id} control={form.control} name="projectIds" render={({ field }) => (
                           <FormItem className="flex flex-row items-start space-x-3 space-y-0 mb-2 last:mb-0">
@@ -235,7 +235,7 @@ export function UserForm({
                   <FormField control={form.control} name="managedProjectIds" render={() => (
                     <FormItem>
                       <FormLabel>Quản lý các Dự án</FormLabel>
-                      <ScrollArea className="rounded-md border p-4 max-h-40">
+                      <ScrollArea className="rounded-md border p-4 max-h-52">
                         {allProjects.map((project) => (
                           <FormField key={project.id} control={form.control} name="managedProjectIds" render={({ field }) => (
                             <FormItem className="flex flex-row items-start space-x-3 space-y-0 mb-2 last:mb-0">
@@ -260,14 +260,14 @@ export function UserForm({
                 )}
               </div>
             </ScrollArea>
-            <DialogFooter className="pr-4 pt-4 border-t">
-              <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSubmitting}>Hủy</Button>
-              <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? <Loader2 className="animate-spin" /> : 'Lưu'}
-              </Button>
-            </DialogFooter>
           </form>
         </Form>
+        <DialogFooter className="p-6 pt-4 border-t">
+          <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSubmitting}>Hủy</Button>
+          <Button type="submit" form="user-form" disabled={isSubmitting}>
+            {isSubmitting ? <Loader2 className="animate-spin" /> : 'Lưu'}
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
