@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Calendar, User as UserIcon, Clock } from 'lucide-react';
 import { format } from 'date-fns';
+import { enUS } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import {
   Tooltip,
@@ -54,7 +55,7 @@ export function TaskKanbanCard({ task, assignees, loggedInUser, onClick }: TaskK
     >
       <CardContent className="p-3 space-y-2">
         <p className={cn(
-            "font-semibold leading-tight", 
+            "font-semibold leading-tight truncate", 
             task.status === 'completed' && "line-through text-muted-foreground"
             )}
         >
@@ -78,7 +79,7 @@ export function TaskKanbanCard({ task, assignees, loggedInUser, onClick }: TaskK
                             </Avatar>
                         </TooltipTrigger>
                         <TooltipContent>
-                            <p>Giao cho {assignee.name}</p>
+                            <p>Assigned to {assignee.name}</p>
                         </TooltipContent>
                         </Tooltip>
                     </TooltipProvider>
@@ -94,7 +95,7 @@ export function TaskKanbanCard({ task, assignees, loggedInUser, onClick }: TaskK
                         </Avatar>
                     </TooltipTrigger>
                     <TooltipContent>
-                        <p>Chưa giao</p>
+                        <p>Unassigned</p>
                     </TooltipContent>
                     </Tooltip>
                 </TooltipProvider>
@@ -107,14 +108,14 @@ export function TaskKanbanCard({ task, assignees, loggedInUser, onClick }: TaskK
             {task.dueDate && (
               <>
                 <Calendar className="h-3 w-3" />
-                <span>{format(new Date(task.dueDate), 'dd/MM')}</span>
+                <span>{format(new Date(task.dueDate), 'dd/MM', { locale: enUS })}</span>
               </>
             )}
           </div>
            {task.estimatedHours && (
                 <div className="flex items-center gap-1">
                     <Clock className="h-3 w-3" />
-                    <span>{task.estimatedHours} giờ</span>
+                    <span>{task.estimatedHours} hours</span>
                 </div>
             )}
         </div>
