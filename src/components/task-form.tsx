@@ -32,7 +32,7 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { getSuggestedDueDate } from "@/app/actions";
-import { Sparkles, Loader2, Check, Plus, Trash2, Link } from "lucide-react";
+import { Sparkles, Loader2, Check, Plus, Trash2, Link as LinkIcon } from "lucide-react";
 import type { Task, User, Project, LinkAttachment } from "@/lib/types";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "./ui/command";
@@ -246,16 +246,15 @@ export function TaskForm({
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl grid-rows-[auto_minmax(0,1fr)_auto] p-0 max-h-[90vh]">
-        <DialogHeader className="p-6">
+        <DialogHeader className="p-6 pb-4">
           <DialogTitle>{isNewTask ? 'Create New Task' : 'Edit Task'}</DialogTitle>
           <DialogDescription>
             {isNewTask ? 'Fill in the details to add a new task to the project.' : 'Update the information for this task.'}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form id="task-form" onSubmit={form.handleSubmit(onSubmit)} className="overflow-hidden">
-            <ScrollArea className="h-full px-6">
-              <div className="space-y-4 pb-4">
+          <form id="task-form" onSubmit={form.handleSubmit(onSubmit)} className="overflow-y-auto">
+            <div className="px-6 space-y-4 pb-4">
                 <FormField
                   control={form.control}
                   name="text"
@@ -445,7 +444,7 @@ export function TaskForm({
                     <div className="space-y-2 mt-2">
                         {linkFields.map((field, index) => (
                             <div key={field.id} className="flex items-center gap-2 p-2 rounded-md border">
-                                <Link className="h-4 w-4 text-muted-foreground" />
+                                <LinkIcon className="h-4 w-4 text-muted-foreground" />
                                 <div className="flex-1">
                                     <p className="text-sm font-medium">{field.title}</p>
                                     <p className="text-xs text-muted-foreground truncate">{field.url}</p>
@@ -470,7 +469,6 @@ export function TaskForm({
                 </div>
 
               </div>
-            </ScrollArea>
           </form>
         </Form>
         <DialogFooter className="p-6 pt-4 border-t">
