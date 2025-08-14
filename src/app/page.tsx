@@ -130,19 +130,19 @@ export default function Home() {
       return keywordMatch && statusMatch;
     });
 
-    // Sort tasks based on priority
+    // Sort tasks based on color-coded priority
     if (loggedInUser) {
         const getTaskSortScore = (task: Task): number => {
             const isAssignee = (task.assigneeIds || []).includes(loggedInUser.id);
-            if (isAssignee) return 1;
+            if (isAssignee) return 1; // Yellow
 
             const isCreator = task.creatorId === loggedInUser.id;
-            if (isCreator) return 2;
+            if (isCreator) return 2; // Red
 
             const isManagerOfProject = loggedInUser.role === 'admin' || (loggedInUser.managedProjectIds || []).includes(task.projectId);
-            if (isManagerOfProject) return 3;
+            if (isManagerOfProject) return 3; // Green
 
-            return 4;
+            return 4; // Default
         };
         
         tasksToFilter.sort((a, b) => {
@@ -395,26 +395,8 @@ export default function Home() {
                                 </SelectContent>
                             </Select>
                         </div>
-                        {activeProjectId && (
-                            <div className="flex items-center gap-2">
-                                <div className="flex items-center rounded-md bg-muted p-1">
-                                    <Button variant={viewMode === 'list' ? 'secondary' : 'ghost'} size="sm" onClick={() => handleSetViewMode('list')}>
-                                        <List className="mr-2" />
-                                        Danh sách
-                                    </Button>
-                                    <Button variant={viewMode === 'kanban' ? 'secondary' : 'ghost'} size="sm" onClick={() => handleSetViewMode('kanban')}>
-                                        <LayoutGrid className="mr-2" />
-                                        Kanban
-                                    </Button>
-                                </div>
-                                <Button onClick={openNewTaskForm} className="bg-accent hover:bg-accent/90 flex-1 sm:flex-none">
-                                    <PlusCircle className="mr-2" />
-                                    Thêm công việc
-                                </Button>
-                            </div>
-                        )}
                     </div>
-                    <div className="mt-4 flex flex-col gap-2 border-t pt-2">
+                     <div className="mt-4 flex flex-col gap-2 border-t pt-2">
                         {summaryStats && (
                             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                                <div className="flex items-center gap-1.5 font-semibold">
@@ -439,14 +421,32 @@ export default function Home() {
                                 </div>
                             </div>
                         )}
-                         {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
-                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                        {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
+                             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground mt-1">
                                 <span>Chú thích:</span>
                                 <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded-sm bg-yellow-400/80 border border-yellow-500"></div><span>Giao cho tôi</span></div>
                                 <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded-sm bg-red-400/80 border border-red-500"></div><span>Do tôi tạo</span></div>
                                 <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded-sm bg-green-400/80 border border-green-500"></div><span>Trong dự án tôi quản lý</span></div>
                             </div>
                          )}
+                         {activeProjectId && (
+                            <div className="flex items-center justify-between mt-2">
+                                <div className="flex items-center rounded-md bg-muted p-1">
+                                    <Button variant={viewMode === 'list' ? 'secondary' : 'ghost'} size="sm" onClick={() => handleSetViewMode('list')}>
+                                        <List className="mr-2" />
+                                        Danh sách
+                                    </Button>
+                                    <Button variant={viewMode === 'kanban' ? 'secondary' : 'ghost'} size="sm" onClick={() => handleSetViewMode('kanban')}>
+                                        <LayoutGrid className="mr-2" />
+                                        Kanban
+                                    </Button>
+                                </div>
+                                <Button onClick={openNewTaskForm} className="bg-accent hover:bg-accent/90">
+                                    <PlusCircle className="mr-2" />
+                                    Thêm công việc
+                                </Button>
+                            </div>
+                        )}
                     </div>
                 </div>
             ) : (
@@ -548,9 +548,6 @@ export default function Home() {
                 onConfirmOverdue={confirmTaskOverdue}
             />
         )}
-
     </main>
   );
 }
-
-    
