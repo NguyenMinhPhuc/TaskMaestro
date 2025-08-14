@@ -297,18 +297,10 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
             </div>
             
             {task.description && (
-                <TooltipProvider delayDuration={100}>
-                    <Tooltip>
-                    <TooltipTrigger asChild>
-                        <p className="text-sm text-muted-foreground mt-1 break-words line-clamp-2">
-                            {task.description}
-                        </p>
-                    </TooltipTrigger>
-                    <TooltipContent className="max-w-xs sm:max-w-sm md:max-w-md bg-card text-card-foreground border shadow-lg">
-                        <p className="whitespace-pre-wrap">{task.description}</p>
-                    </TooltipContent>
-                    </Tooltip>
-                </TooltipProvider>
+                <div 
+                    className="rt-content"
+                    dangerouslySetInnerHTML={{ __html: task.description }} 
+                />
             )}
             <div className="space-y-2">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4 text-xs text-muted-foreground">
@@ -488,5 +480,3 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
     </AccordionItem>
   );
 }
-
-    
