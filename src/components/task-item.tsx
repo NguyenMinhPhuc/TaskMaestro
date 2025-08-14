@@ -359,16 +359,27 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                      <Badge variant="outline" className={cn("capitalize", priorityStyles[task.priority])}>
                         {task.priority}
                     </Badge>
-                     {task.links && task.links.length > 0 && (
-                        task.links.map(link => (
-                            <a key={link.id} href={link.url} target="_blank" rel="noopener noreferrer">
-                                <Badge variant="secondary" className="hover:bg-primary/20 transition-colors">
-                                    <LinkIcon className="h-3 w-3 mr-1.5" />
-                                    {link.title}
-                                </Badge>
-                            </a>
-                        ))
-                     )}
+                    {task.links && task.links.length > 0 && (
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button variant="outline" size="sm" className="h-7 text-xs">
+                                    <LinkIcon className="mr-1.5" />
+                                    {task.links.length} Link(s)
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="start">
+                                <DropdownMenuLabel>Attached Links</DropdownMenuLabel>
+                                <DropdownMenuSeparator />
+                                {task.links.map(link => (
+                                    <DropdownMenuItem key={link.id} asChild>
+                                        <a href={link.url} target="_blank" rel="noopener noreferrer" className="cursor-pointer">
+                                            {link.title}
+                                        </a>
+                                    </DropdownMenuItem>
+                                ))}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    )}
                      <div className="flex items-center -space-x-2">
                         {assignees.length > 0 ? (
                             assignees.map(assignee => (
