@@ -82,8 +82,7 @@ export default function Home() {
     }, {} as Record<string, User>);
   }, [users]);
 
-
-  const filteredTasks = useMemo(() => {
+  const tasksForRole = useMemo(() => {
     if (!activeProjectId || !loggedInUser) return [];
     
     let tasksForProject = tasks.filter(task => task.projectId === activeProjectId);
@@ -94,18 +93,34 @@ export default function Home() {
     // - Members only see tasks assigned to them.
     // - Managers only see tasks assigned to them in projects they DON'T manage.
     if (loggedInUser.role === 'member' || (loggedInUser.role === 'manager' && !isManagerOfCurrentProject)) {
-        tasksForProject = tasksForProject.filter(task => (task.assigneeIds || []).includes(loggedInUser.id));
+        return tasksForProject.filter(task => (task.assigneeIds || []).includes(loggedInUser.id));
     }
+    
     // Admins and managers of the current project see all tasks.
+    return tasksForProject;
+  }, [tasks, activeProjectId, loggedInUser]);
 
-    return tasksForProject.filter(task => {
+  const filteredTasks = useMemo(() => {
+    return tasksForRole.filter(task => {
       const keywordMatch = task.text
         .toLowerCase()
         .includes(filters.keyword.toLowerCase());
       const statusMatch = filters.status === "all" || filters.status === task.status;
       return keywordMatch && statusMatch;
     });
-  }, [tasks, filters, activeProjectId, loggedInUser]);
+  }, [tasksForRole, filters]);
+
+  const taskCounts = useMemo(() => {
+    return tasksForRole.reduce(
+      (acc, task) => {
+        acc[task.status]++;
+        acc.all++;
+        return acc;
+      },
+      { all: 0, pending: 0, 'in-progress': 0, completed: 0 }
+    );
+  }, [tasksForRole]);
+
 
   const openNewTaskForm = () => {
     setEditingTask(null);
@@ -318,7 +333,7 @@ export default function Home() {
           <CardContent>
              {userProjects.length > 0 && activeProjectId ? (
               <div className="space-y-6">
-                <TaskFilters onFilterChange={setFilters} />
+                <TaskFilters onFilterChange={setFilters} counts={taskCounts} />
                 <TaskList
                   tasks={filteredTasks}
                   users={allUsersMap}
@@ -379,3 +394,5 @@ export default function Home() {
     </main>
   );
 }
+
+    

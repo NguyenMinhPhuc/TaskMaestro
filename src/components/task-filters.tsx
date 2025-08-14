@@ -6,7 +6,6 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Search } from "lucide-react";
 import { Status } from "@/lib/types";
 
-
 export interface FilterState {
   keyword: string;
   status: "all" | Status;
@@ -14,9 +13,15 @@ export interface FilterState {
 
 interface TaskFiltersProps {
   onFilterChange: (filters: FilterState) => void;
+  counts: {
+    all: number;
+    pending: number;
+    'in-progress': number;
+    completed: number;
+  };
 }
 
-export function TaskFilters({ onFilterChange }: TaskFiltersProps) {
+export function TaskFilters({ onFilterChange, counts }: TaskFiltersProps) {
   const handleKeywordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     onFilterChange({
       keyword: e.target.value,
@@ -44,12 +49,14 @@ export function TaskFilters({ onFilterChange }: TaskFiltersProps) {
       </div>
       <Tabs defaultValue="all" className="w-full sm:w-auto" onValueChange={handleStatusChange}>
         <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="all">Tất cả</TabsTrigger>
-          <TabsTrigger value="pending">Chờ</TabsTrigger>
-          <TabsTrigger value="in-progress">Đang làm</TabsTrigger>
-          <TabsTrigger value="completed">Hoàn thành</TabsTrigger>
+          <TabsTrigger value="all">Tất cả ({counts.all})</TabsTrigger>
+          <TabsTrigger value="pending">Chờ ({counts.pending})</TabsTrigger>
+          <TabsTrigger value="in-progress">Đang làm ({counts['in-progress']})</TabsTrigger>
+          <TabsTrigger value="completed">Hoàn thành ({counts.completed})</TabsTrigger>
         </TabsList>
       </Tabs>
     </div>
   );
 }
+
+    
