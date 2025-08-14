@@ -32,7 +32,7 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { getSuggestedDueDate } from "@/app/actions";
-import { Sparkles, Loader2, Check, Plus, Trash2, Link as LinkIcon, Smile } from "lucide-react";
+import { Sparkles, Loader2, Check, Plus, Trash2, Link as LinkIcon } from "lucide-react";
 import type { Task, User, Project, LinkAttachment } from "@/lib/types";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "./ui/command";
@@ -43,7 +43,6 @@ import { Textarea } from "./ui/textarea";
 import { v4 as uuidv4 } from 'uuid';
 import { Separator } from "./ui/separator";
 import { Label } from "./ui/label";
-import EmojiPicker, { EmojiClickData } from 'emoji-picker-react';
 
 
 const formSchema = z.object({
@@ -89,7 +88,6 @@ export function TaskForm({
 }: TaskFormProps) {
   const [isSuggesting, setIsSuggesting] = useState(false);
   const { toast } = useToast();
-  const descriptionRef = useRef<HTMLTextAreaElement>(null);
   
   const isNewTask = task === null;
   const isMember = loggedInUser.role === 'member';
@@ -247,24 +245,6 @@ export function TaskForm({
     }
   };
   
-  const handleEmojiSelect = (emojiData: EmojiClickData) => {
-    const textarea = descriptionRef.current;
-    if (!textarea) return;
-
-    const start = textarea.selectionStart;
-    const end = textarea.selectionEnd;
-    const currentValue = form.getValues('description') || '';
-    const newValue = currentValue.substring(0, start) + emojiData.emoji + currentValue.substring(end);
-    
-    form.setValue('description', newValue, { shouldValidate: true });
-    
-    // Move cursor to after the inserted emoji
-    setTimeout(() => {
-        textarea.selectionStart = textarea.selectionEnd = start + emojiData.emoji.length;
-        textarea.focus();
-    }, 0);
-  };
-
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl grid-rows-[auto_minmax(0,1fr)_auto] p-0 max-h-[90vh]">
@@ -297,25 +277,12 @@ export function TaskForm({
                     name="description"
                     render={({ field }) => (
                       <FormItem>
-                        <div className="flex justify-between items-center">
-                            <FormLabel>Detailed Description</FormLabel>
-                            <Popover>
-                                <PopoverTrigger asChild>
-                                    <Button type="button" size="icon" variant="ghost" className="h-7 w-7">
-                                        <Smile className="h-4 w-4" />
-                                    </Button>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-auto p-0 border-0">
-                                    <EmojiPicker onEmojiClick={handleEmojiSelect} />
-                                </PopoverContent>
-                            </Popover>
-                        </div>
+                        <FormLabel>Detailed Description</FormLabel>
                         <FormControl>
                            <Textarea 
-                              placeholder="Add a more detailed description for this task..."
+                              placeholder="Add a more detailed description for this task...&#10;You can use Markdown for lists:&#10;* for bullet points&#10;1. for numbered lists"
                               className="min-h-[120px]"
                               {...field}
-                              ref={descriptionRef}
                            />
                         </FormControl>
                         <FormMessage />

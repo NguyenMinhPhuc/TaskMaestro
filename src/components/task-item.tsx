@@ -47,6 +47,38 @@ const statusConfig: Record<Status, { label: string; icon: React.ElementType; col
   completed: { label: "Completed", icon: CheckCircle, color: "text-green-500" },
 };
 
+function formatDescription(text: string = ''): string {
+    const lines = text.split('\n');
+    let html = '';
+    let inUl = false;
+    let inOl = false;
+
+    lines.forEach(line => {
+        const isUl = line.trim().startsWith('* ') || line.trim().startsWith('- ');
+        const isOl = /^\d+\.\s/.test(line.trim());
+
+        if (isUl) {
+            if (inOl) { html += '</ol>'; inOl = false; }
+            if (!inUl) { html += '<ul>'; inUl = true; }
+            html += `<li>${line.trim().substring(2)}</li>`;
+        } else if (isOl) {
+            if (inUl) { html += '</ul>'; inUl = false; }
+            if (!inOl) { html += '<ol>'; inOl = true; }
+            html += `<li>${line.trim().replace(/^\d+\.\s/, '')}</li>`;
+        } else {
+            if (inUl) { html += '</ul>'; inUl = false; }
+            if (inOl) { html += '</ol>'; inOl = false; }
+            html += line ? `<p>${line}</p>` : '<br />';
+        }
+    });
+
+    if (inUl) html += '</ul>';
+    if (inOl) html += '</ol>';
+
+    return html.replace(/<br \/>/g, '').replace(/<p><\/p>/g, '');
+}
+
+
 export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser, onStatusChange, onDelete, onEdit, onConfirm, onUnconfirm, onGeneratedSummary, onAcceptTask, onConfirmOverdue, children }: TaskItemProps) {
   const CurrentStatusIcon = statusConfig[task.status].icon;
   const comments = task.comments || [];
@@ -304,9 +336,10 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                         <ChevronDown className={cn("h-4 w-4 ml-1 transition-transform", isDescriptionVisible && "rotate-180")} />
                     </Button>
                     {isDescriptionVisible && (
-                         <div className="mt-2 text-sm text-muted-foreground whitespace-pre-wrap p-3 rounded-md bg-secondary">
-                            {task.description}
-                         </div>
+                         <div
+                            className="mt-2 text-sm text-muted-foreground whitespace-pre-wrap p-3 rounded-md bg-secondary markdown-content"
+                            dangerouslySetInnerHTML={{ __html: formatDescription(task.description) }}
+                         />
                     )}
                 </div>
             )}

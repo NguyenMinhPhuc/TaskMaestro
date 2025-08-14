@@ -67,3 +67,19 @@
     @apply bg-background text-foreground;
   }
 }
+
+@layer components {
+    .markdown-content ul,
+    .markdown-content ol {
+        @apply list-inside pl-4 my-2;
+    }
+    .markdown-content ul {
+        @apply list-disc;
+    }
+    .markdown-content ol {
+        @apply list-decimal;
+    }
+    .markdown-content li {
+        @apply mb-1;
+    }
+}
