@@ -15,17 +15,19 @@ interface KanbanColumnProps {
 
 const KanbanColumn = ({ title, tasks, users, onTaskClick }: KanbanColumnProps) => {
   return (
-    <div className="flex flex-col w-full md:w-1/3 bg-muted/50 rounded-lg p-2">
-      <h3 className="font-semibold p-2 text-foreground">{title} ({tasks.length})</h3>
-      <div className="flex-grow space-y-2 p-1 overflow-y-auto min-h-[300px]">
-        {tasks.map(task => (
-          <TaskKanbanCard 
-            key={task.id} 
-            task={task} 
-            assignees={(task.assigneeIds || []).map(id => users[id]).filter(Boolean)}
-            onClick={() => onTaskClick(task)}
-          />
-        ))}
+    <div className="flex flex-col flex-shrink-0 w-full sm:w-72 md:w-80">
+      <div className="bg-muted rounded-lg p-2 h-full flex flex-col">
+        <h3 className="font-semibold p-2 text-foreground">{title} ({tasks.length})</h3>
+        <div className="flex-grow space-y-2 p-1 overflow-y-auto min-h-[300px]">
+          {tasks.map(task => (
+            <TaskKanbanCard 
+              key={task.id} 
+              task={task} 
+              assignees={(task.assigneeIds || []).map(id => users[id]).filter(Boolean)}
+              onClick={() => onTaskClick(task)}
+            />
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -60,10 +62,12 @@ export function TaskKanbanBoard({ tasks, users, onTaskClick }: TaskKanbanBoardPr
   }
 
   return (
-    <div className="flex flex-col md:flex-row gap-4">
+    <div className="flex gap-4 overflow-x-auto pb-4 -mx-6 px-6">
       <KanbanColumn title="Chờ" tasks={columns.pending} users={users} onTaskClick={onTaskClick} />
       <KanbanColumn title="Đang làm" tasks={columns.inProgress} users={users} onTaskClick={onTaskClick} />
       <KanbanColumn title="Hoàn thành" tasks={columns.completed} users={users} onTaskClick={onTaskClick} />
     </div>
   );
 }
+
+    
