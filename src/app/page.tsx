@@ -24,6 +24,7 @@ import { TaskKanbanBoard } from "@/components/task-kanban-board";
 import { cn } from "@/lib/utils";
 import { TaskDetailsDialog } from "@/components/task-details-dialog";
 import { Separator } from "@/components/ui/separator";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 
 type ViewMode = 'list' | 'kanban';
@@ -433,27 +434,31 @@ export default function Home() {
                          {activeProjectId && (
                             <div className="flex items-center justify-between mt-2">
                                 <div className="flex items-center rounded-md bg-muted p-1 gap-1">
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <Button variant={viewMode === 'list' ? 'secondary' : 'ghost'} size="icon" onClick={() => handleSetViewMode('list')} className="h-8 w-8">
-                                                <List />
-                                            </Button>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                            <p>Hiển thị dạng danh sách</p>
-                                        </TooltipContent>
-                                    </Tooltip>
+                                    <TooltipProvider>
+                                      <Tooltip>
+                                          <TooltipTrigger asChild>
+                                              <Button variant={viewMode === 'list' ? 'secondary' : 'ghost'} size="icon" onClick={() => handleSetViewMode('list')} className="h-8 w-8">
+                                                  <List />
+                                              </Button>
+                                          </TooltipTrigger>
+                                          <TooltipContent>
+                                              <p>Hiển thị dạng danh sách</p>
+                                          </TooltipContent>
+                                      </Tooltip>
+                                    </TooltipProvider>
                                     <Separator orientation="vertical" className="h-4"/>
-                                     <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <Button variant={viewMode === 'kanban' ? 'secondary' : 'ghost'} size="icon" onClick={() => handleSetViewMode('kanban')} className="h-8 w-8">
-                                                <LayoutGrid />
-                                            </Button>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                            <p>Hiển thị dạng Kanban</p>
-                                        </TooltipContent>
-                                    </Tooltip>
+                                    <TooltipProvider>
+                                      <Tooltip>
+                                          <TooltipTrigger asChild>
+                                              <Button variant={viewMode === 'kanban' ? 'secondary' : 'ghost'} size="icon" onClick={() => handleSetViewMode('kanban')} className="h-8 w-8">
+                                                  <LayoutGrid />
+                                              </Button>
+                                          </TooltipTrigger>
+                                          <TooltipContent>
+                                              <p>Hiển thị dạng Kanban</p>
+                                          </TooltipContent>
+                                      </Tooltip>
+                                    </TooltipProvider>
                                 </div>
                                 <Button onClick={openNewTaskForm} className="bg-accent hover:bg-accent/90">
                                     <PlusCircle className="mr-2" />
