@@ -466,15 +466,16 @@ export async function getSuggestedDueDate(taskDescription: string): Promise<{ su
   }
 }
 
-export async function generateTaskSummary(task: Task, assignees: User[]): Promise<{ summaryText?: string; error?: string }> {
+export async function generateTaskSummary(task: Task, assignees: User[], template?: string): Promise<{ summaryText?: string; error?: string }> {
     if (!task) {
         return { error: "Invalid task data."};
     }
 
     try {
         const result = await generateTaskReport({
-            task: task,
-            assignees: assignees,
+            task,
+            assignees,
+            template: template || undefined,
         });
         
         return { summaryText: result.summaryText };

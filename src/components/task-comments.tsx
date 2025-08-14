@@ -10,7 +10,7 @@ import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
 import { Button } from './ui/button';
 import { Form, FormControl, FormField, FormItem, FormMessage } from './ui/form';
 import { Input } from './ui/input';
-import { Send, Heart, MessageCircleOff, Trash2, Smile, Paperclip, Link as LinkIcon, X, Sparkles, Loader2 } from 'lucide-react';
+import { Send, Heart, MessageCircleOff, Trash2, Smile, Paperclip, Link as LinkIcon, X, Sparkles, Loader2, PencilRuler } from 'lucide-react';
 import { ScrollArea } from './ui/scroll-area';
 import { formatDistanceToNow } from 'date-fns';
 import { enUS } from 'date-fns/locale';
@@ -22,6 +22,8 @@ import { Label } from './ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from './ui/badge';
 import { generateTaskSummary } from '@/app/actions';
+import { Textarea } from './ui/textarea';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './ui/collapsible';
 
 interface TaskCommentsProps {
     task: Task;
@@ -63,6 +65,7 @@ export function TaskComments({ task, assignees, comments, loggedInUser, onCommen
     const [linkTitle, setLinkTitle] = useState("");
     const [linkUrl, setLinkUrl] = useState("");
     const [attachedLink, setAttachedLink] = useState<{ title: string, url: string } | null>(null);
+    const [reportTemplate, setReportTemplate] = useState("");
 
     const form = useForm<CommentFormValues>({
         resolver: zodResolver(formSchema),
@@ -72,7 +75,7 @@ export function TaskComments({ task, assignees, comments, loggedInUser, onCommen
     const handleGenerateSummary = async () => {
         setIsGeneratingSummary(true);
         try {
-            const result = await generateTaskSummary(task, assignees);
+            const result = await generateTaskSummary(task, assignees, reportTemplate || undefined);
             if (result.summaryText) {
                 form.setValue('text', result.summaryText, { shouldValidate: true });
                 toast({ title: "Summary Generated", description: "The summary has been added to your comment box." });
@@ -127,16 +130,37 @@ export function TaskComments({ task, assignees, comments, loggedInUser, onCommen
 
     return (
         <div className="space-y-4 pt-2 border-t border-dashed">
-            <div className="flex justify-between items-center">
-                 <h4 className="text-sm font-semibold text-muted-foreground">Discussion</h4>
-                  <Button variant="outline" size="sm" onClick={handleGenerateSummary} disabled={isGeneratingSummary || isLocked} className="h-8 text-xs">
-                     {isGeneratingSummary 
-                        ? <Loader2 className="mr-2 animate-spin"/> 
-                        : <Sparkles className="mr-2"/>
-                    }
-                    Generate AI Summary
-                </Button>
-            </div>
+            <Collapsible>
+                <div className="flex justify-between items-center">
+                    <h4 className="text-sm font-semibold text-muted-foreground">Discussion</h4>
+                    <div className="flex items-center gap-2">
+                         <CollapsibleTrigger asChild>
+                             <Button variant="ghost" size="sm" className="h-8 text-xs">
+                                <PencilRuler className="mr-2"/>
+                                Tùy chỉnh mẫu báo cáo
+                             </Button>
+                         </CollapsibleTrigger>
+                        <Button variant="outline" size="sm" onClick={handleGenerateSummary} disabled={isGeneratingSummary || isLocked} className="h-8 text-xs">
+                            {isGeneratingSummary
+                                ? <Loader2 className="mr-2 animate-spin" />
+                                : <Sparkles className="mr-2" />
+                            }
+                            Generate AI Summary
+                        </Button>
+                    </div>
+                </div>
+                 <CollapsibleContent>
+                    <div className="pt-2">
+                        <Textarea
+                            placeholder="Nhập mẫu báo cáo Handlebars của bạn tại đây...&#10;Ví dụ: Trạng thái: {{{task.status}}}"
+                            value={reportTemplate}
+                            onChange={(e) => setReportTemplate(e.target.value)}
+                            className="min-h-[100px] text-xs font-mono"
+                        />
+                    </div>
+                </CollapsibleContent>
+            </Collapsible>
+
             <ScrollArea className="h-48 pr-4">
                  <div className="space-y-4">
                     {sortedComments.length > 0 ? (
