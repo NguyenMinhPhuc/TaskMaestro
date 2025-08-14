@@ -391,6 +391,20 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                             </TooltipProvider>
                         )}
                     </div>
+                    {assignees.length > 0 && (
+                        <TooltipProvider>
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Badge variant="secondary" className="ml-2">
+                                        {task.acceptedByIds?.length || 0}/{task.assigneeIds.length}
+                                    </Badge>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{task.acceptedByIds?.length || 0} trong số {task.assigneeIds.length} người đã tiếp nhận công việc.</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        </TooltipProvider>
+                    )}
                 </div>
 
                  <div className="flex items-center">
