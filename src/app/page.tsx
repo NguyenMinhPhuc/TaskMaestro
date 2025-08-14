@@ -477,7 +477,11 @@ export default function Home() {
           <CardContent>
              {userProjects.length > 0 && activeProjectId ? (
               <div className="space-y-6">
-                <TaskFilters onFilterChange={setFilters} counts={taskCounts} />
+                <TaskFilters 
+                    onFilterChange={setFilters} 
+                    counts={taskCounts}
+                    showStatusTabs={viewMode === 'list'}
+                />
                  {viewMode === 'list' ? (
                      <TaskList
                         tasks={filteredTasks}

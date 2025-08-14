@@ -19,9 +19,10 @@ interface TaskFiltersProps {
     'in-progress': number;
     completed: number;
   };
+  showStatusTabs?: boolean;
 }
 
-export function TaskFilters({ onFilterChange, counts }: TaskFiltersProps) {
+export function TaskFilters({ onFilterChange, counts, showStatusTabs = true }: TaskFiltersProps) {
   const handleKeywordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     onFilterChange({
       keyword: e.target.value,
@@ -47,16 +48,16 @@ export function TaskFilters({ onFilterChange, counts }: TaskFiltersProps) {
           onChange={handleKeywordChange}
         />
       </div>
-      <Tabs defaultValue="all" className="w-full sm:w-auto" onValueChange={handleStatusChange}>
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="all">All ({counts.all})</TabsTrigger>
-          <TabsTrigger value="pending">Pending ({counts.pending})</TabsTrigger>
-          <TabsTrigger value="in-progress">In Progress ({counts['in-progress']})</TabsTrigger>
-          <TabsTrigger value="completed">Completed ({counts.completed})</TabsTrigger>
-        </TabsList>
-      </Tabs>
+      {showStatusTabs && (
+        <Tabs defaultValue="all" className="w-full sm:w-auto" onValueChange={handleStatusChange}>
+            <TabsList className="grid w-full grid-cols-4">
+            <TabsTrigger value="all">All ({counts.all})</TabsTrigger>
+            <TabsTrigger value="pending">Pending ({counts.pending})</TabsTrigger>
+            <TabsTrigger value="in-progress">In Progress ({counts['in-progress']})</TabsTrigger>
+            <TabsTrigger value="completed">Completed ({counts.completed})</TabsTrigger>
+            </TabsList>
+        </Tabs>
+      )}
     </div>
   );
 }
-
-    
