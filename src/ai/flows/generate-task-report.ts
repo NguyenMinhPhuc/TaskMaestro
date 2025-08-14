@@ -10,6 +10,7 @@
  */
 
 import { ai } from '@/ai/genkit';
+import { googleAI } from '@genkit-ai/googleai';
 import type { Task, User } from '@/lib/types';
 import { z } from 'genkit';
 
@@ -36,6 +37,7 @@ const prompt = ai.definePrompt({
   name: 'generateTaskReportPrompt',
   input: { schema: GenerateTaskReportInputSchema },
   output: { schema: GenerateTaskReportOutputSchema },
+  model: googleAI.model('gemini-1.5-flash-latest'),
   prompt: `
       You are an expert project management assistant. Your task is to generate a concise summary of a project task to be posted as a final comment.
 
