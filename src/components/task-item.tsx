@@ -124,9 +124,8 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
   const isPastDue = (() => {
     if (!task.dueDate) return false;
     const now = new Date();
-    now.setHours(0, 0, 0, 0);
     const end = new Date(task.dueDate);
-    end.setHours(0, 0, 0, 0);
+    end.setHours(23, 59, 59, 999);
     return now > end && task.status !== 'completed';
   })();
   
@@ -142,13 +141,9 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
     if (task.dueDate && task.createdAt) {
       const calculateProgress = () => {
         const now = new Date();
-        now.setHours(0, 0, 0, 0);
-
         const start = new Date(task.createdAt);
-        start.setHours(0, 0, 0, 0);
-
         const end = new Date(task.dueDate as string);
-        end.setHours(0, 0, 0, 0);
+        end.setHours(23, 59, 59, 999); // Set due date to the end of the day
 
         if (task.status === 'completed') {
             setProgress({ value: 100, tooltip: 'Completed!', colorClass: 'bg-green-500' });
@@ -167,15 +162,16 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
 
         let tooltip = '';
         let colorClass = 'bg-green-500';
+        const hour_in_ms = 1000 * 3600;
 
         if (now > end) {
-          const daysOver = Math.ceil((now.getTime() - end.getTime()) / (1000 * 3600 * 24));
-          tooltip = daysOver > 0 ? `${daysOver} days overdue` : 'Due today';
+          const hoursOver = Math.ceil((now.getTime() - end.getTime()) / hour_in_ms);
+          tooltip = hoursOver > 0 ? `${hoursOver} hours overdue` : 'Due now';
           percentage = 100;
           colorClass = 'bg-red-500'; 
         } else {
-            const daysLeft = Math.ceil((end.getTime() - now.getTime()) / (1000 * 3600 * 24));
-            tooltip = `${daysLeft} days remaining`;
+            const hoursLeft = Math.ceil((end.getTime() - now.getTime()) / hour_in_ms);
+            tooltip = `${hoursLeft} hours remaining`;
             if (percentage > 90) {
                 colorClass = 'bg-red-500';
             } else if (percentage > 70) {
