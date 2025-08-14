@@ -21,10 +21,12 @@ import { z } from 'genkit';
 const GenerateTaskReportInputSchema = z.object({
   task: z.any().describe('The entire task object, including comments.'),
   assignees: z.any().describe('An array of user objects assigned to the task.'),
+  template: z.string().optional().describe('An optional user-defined Handlebars template for the report.'),
 });
 export type GenerateTaskReportInput = {
     task: Task;
     assignees: User[];
+    template?: string;
 }
 
 
@@ -44,10 +46,18 @@ const prompt = ai.definePrompt({
       The summary should be in plain text and act as a final report on the task.
       Analyze the entire task object, in JSON format, including its description and the comments, to provide a meaningful summary.
 
+      {{#if template}}
+      Please use the following template to structure your response. The template uses Handlebars syntax.
+      Template:
+      \`\`\`handlebars
+      {{{template}}}
+      \`\`\`
+      {{else}}
       The summary must contain the following points:
       1.  **Final Status**: The task's final status (e.g., Completed, In Progress).
       2.  **Key Outcomes**: What was the result of the task?
       3.  **Discussion Highlights**: Briefly summarize the key points, decisions, or blockers from the comments section. Do not just list the comments verbatim.
+      {{/if}}
 
       Here is the task and user data:
       Task:
