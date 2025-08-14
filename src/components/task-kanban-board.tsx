@@ -10,10 +10,11 @@ interface KanbanColumnProps {
   title: string;
   tasks: Task[];
   users: Record<string, User>;
+  loggedInUser: User;
   onTaskClick: (task: Task) => void;
 }
 
-const KanbanColumn = ({ title, tasks, users, onTaskClick }: KanbanColumnProps) => {
+const KanbanColumn = ({ title, tasks, users, loggedInUser, onTaskClick }: KanbanColumnProps) => {
   return (
     <div className="flex flex-col flex-shrink-0 w-full sm:w-72 md:w-80">
       <div className="bg-muted rounded-lg p-2 h-full flex flex-col">
@@ -24,6 +25,7 @@ const KanbanColumn = ({ title, tasks, users, onTaskClick }: KanbanColumnProps) =
               key={task.id} 
               task={task} 
               assignees={(task.assigneeIds || []).map(id => users[id]).filter(Boolean)}
+              loggedInUser={loggedInUser}
               onClick={() => onTaskClick(task)}
             />
           ))}
@@ -42,7 +44,7 @@ interface TaskKanbanBoardProps {
   onTaskClick: (task: Task) => void;
 }
 
-export function TaskKanbanBoard({ tasks, users, onTaskClick }: TaskKanbanBoardProps) {
+export function TaskKanbanBoard({ tasks, users, loggedInUser, onTaskClick }: TaskKanbanBoardProps) {
 
   const columns = useMemo(() => {
     const pending = tasks.filter(t => t.status === 'pending');
@@ -62,10 +64,10 @@ export function TaskKanbanBoard({ tasks, users, onTaskClick }: TaskKanbanBoardPr
   }
 
   return (
-    <div className="flex gap-4 overflow-x-auto pb-4 -mx-6 px-6">
-      <KanbanColumn title="Chờ" tasks={columns.pending} users={users} onTaskClick={onTaskClick} />
-      <KanbanColumn title="Đang làm" tasks={columns.inProgress} users={users} onTaskClick={onTaskClick} />
-      <KanbanColumn title="Hoàn thành" tasks={columns.completed} users={users} onTaskClick={onTaskClick} />
+    <div className="flex flex-col sm:flex-row gap-4 overflow-x-auto pb-4 -mx-6 px-6">
+      <KanbanColumn title="Chờ" tasks={columns.pending} users={users} loggedInUser={loggedInUser} onTaskClick={onTaskClick} />
+      <KanbanColumn title="Đang làm" tasks={columns.inProgress} users={users} loggedInUser={loggedInUser} onTaskClick={onTaskClick} />
+      <KanbanColumn title="Hoàn thành" tasks={columns.completed} users={users} loggedInUser={loggedInUser} onTaskClick={onTaskClick} />
     </div>
   );
 }

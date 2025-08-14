@@ -25,18 +25,31 @@ const priorityStyles: Record<Priority, string> = {
 interface TaskKanbanCardProps {
   task: Task;
   assignees: User[];
+  loggedInUser: User;
   onClick: () => void;
 }
 
-export function TaskKanbanCard({ task, assignees, onClick }: TaskKanbanCardProps) {
+export function TaskKanbanCard({ task, assignees, loggedInUser, onClick }: TaskKanbanCardProps) {
   const isPastDue = task.dueDate && new Date(task.dueDate) < new Date() && task.status !== 'completed';
+
+  const isAssignee = (task.assigneeIds || []).includes(loggedInUser.id);
+  const isCreator = task.creatorId === loggedInUser.id;
+  const isManagerOfProject = loggedInUser.role === 'admin' || (loggedInUser.managedProjectIds || []).includes(task.projectId);
+  
+  const cardBorderColorClass = (() => {
+    if (isAssignee) return 'border-yellow-400/80 hover:border-yellow-400'; // Assigned to me -> yellow
+    if (isCreator) return 'border-red-400/80 hover:border-red-400'; // Created by me -> red
+    if (isManagerOfProject) return 'border-green-400/80 hover:border-green-400'; // In a project I manage -> green
+    return 'border-transparent'; // Default
+  })();
 
   return (
     <Card 
       onClick={onClick}
       className={cn(
-        "cursor-pointer hover:shadow-md hover:border-primary/50 transition-all",
-        task.status === 'completed' && "opacity-70"
+        "cursor-pointer hover:shadow-md border-2 transition-all",
+        task.status === 'completed' && "opacity-70",
+        cardBorderColorClass
       )}
     >
       <CardContent className="p-3 space-y-2">
