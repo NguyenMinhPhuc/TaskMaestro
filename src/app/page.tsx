@@ -40,13 +40,12 @@ export default function Home() {
   const userProjects = useMemo(() => {
     if (!loggedInUser) return [];
     if (loggedInUser.role === 'admin') return projects;
-    if (loggedInUser.role === 'manager') {
-        const visibleProjectIds = [...(loggedInUser.managedProjectIds || []), ...(loggedInUser.projectIds || [])].filter((id, index, self) => self.indexOf(id) === index);
-        return projects.filter(p => visibleProjectIds.includes(p.id));
-    }
-    // member
-    if (!loggedInUser.projectIds) return [];
-    return projects.filter(p => loggedInUser.projectIds.includes(p.id));
+    // For manager and member, show all projects they are associated with (managed or member)
+    const visibleProjectIds = new Set([
+        ...(loggedInUser.managedProjectIds || []), 
+        ...(loggedInUser.projectIds || [])
+    ]);
+    return projects.filter(p => visibleProjectIds.has(p.id));
   }, [projects, loggedInUser]);
   
 
@@ -88,10 +87,16 @@ export default function Home() {
     if (!activeProjectId || !loggedInUser) return [];
     
     let tasksForProject = tasks.filter(task => task.projectId === activeProjectId);
+    
+    const isManagerOfCurrentProject = loggedInUser.managedProjectIds?.includes(activeProjectId);
 
-    if(loggedInUser.role === 'member') {
+    // Filter tasks based on role:
+    // - Members only see tasks assigned to them.
+    // - Managers only see tasks assigned to them in projects they DON'T manage.
+    if (loggedInUser.role === 'member' || (loggedInUser.role === 'manager' && !isManagerOfCurrentProject)) {
         tasksForProject = tasksForProject.filter(task => (task.assigneeIds || []).includes(loggedInUser.id));
     }
+    // Admins and managers of the current project see all tasks.
 
     return tasksForProject.filter(task => {
       const keywordMatch = task.text
@@ -238,7 +243,7 @@ export default function Home() {
 
                     <Popover open={isAvatarPopoverOpen} onOpenChange={setIsAvatarPopoverOpen}>
                         <PopoverTrigger asChild>
-                            <Avatar className="h-10 w-10 cursor-pointer">
+                             <Avatar className="h-10 w-10 cursor-pointer border-2 border-transparent hover:border-primary transition-colors">
                                 <AvatarImage src={loggedInUser.avatar} alt={loggedInUser.name} />
                                 <AvatarFallback>{loggedInUser.name.charAt(0)}</AvatarFallback>
                             </Avatar>
@@ -270,6 +275,7 @@ export default function Home() {
                                         Đổi mật khẩu
                                     </Button>
                                </div>
+                               <DropdownMenuSeparator />
                                <Button variant="destructive" onClick={handleLogout} className="w-full justify-start">
                                     <LogOut className="mr-2" />
                                     Đăng xuất

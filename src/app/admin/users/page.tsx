@@ -151,26 +151,24 @@ export default function UserManagementPage() {
         if (loggedInUser.role === 'admin') {
              manageableUsers = users;
         }
-        // A manager can only see users within the projects they manage.
+        // A manager can see users within the projects they have access to (manage or member)
         else if (loggedInUser.role === 'manager') {
-            const managedProjectIds = loggedInUser.managedProjectIds || [];
-            const managedProjects = projects.filter(p => managedProjectIds.includes(p.id));
-            const managedUserIds = new Set<string>();
-            managedProjects.forEach(p => {
-                p.userIds.forEach(uid => managedUserIds.add(uid));
+            const accessibleProjectIds = new Set([
+                ...(loggedInUser.managedProjectIds || []),
+                ...(loggedInUser.projectIds || []),
+            ]);
+            
+            const userIdsInAccessibleProjects = new Set<string>();
+            projects.forEach(p => {
+                if (accessibleProjectIds.has(p.id)) {
+                    p.userIds.forEach(uid => userIdsInAccessibleProjects.add(uid));
+                }
             });
-            // A manager should also see other managers/admins if they are part of the managed project
-            const allUsersInManagedProjects = users.filter(u => 
-                (u.projectIds || []).some(pid => managedProjectIds.includes(pid))
-            );
+
+            // A manager should see themselves
+            userIdsInAccessibleProjects.add(loggedInUser.id);
             
-            // Also include self
-            allUsersInManagedProjects.push(loggedInUser);
-            
-            // Deduplicate
-            const userMap = new Map<string, User>();
-            allUsersInManagedProjects.forEach(u => userMap.set(u.id, u));
-            manageableUsers = Array.from(userMap.values());
+            manageableUsers = users.filter(u => userIdsInAccessibleProjects.has(u.id));
         }
 
         if (filterProjectId === 'all') {
