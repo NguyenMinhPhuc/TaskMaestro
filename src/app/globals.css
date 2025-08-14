@@ -82,4 +82,18 @@
     .markdown-content li {
         @apply mb-1;
     }
+    .markdown-content h1,
+    .markdown-content h2,
+    .markdown-content h3 {
+        @apply font-bold;
+    }
+    .markdown-content h1 {
+        @apply text-xl;
+    }
+    .markdown-content h2 {
+        @apply text-lg;
+    }
+     .markdown-content h3 {
+        @apply text-base;
+    }
 }

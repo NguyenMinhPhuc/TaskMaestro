@@ -53,46 +53,50 @@ function formatDescription(text: string = ''): string {
     let inUl = false;
     let inOl = false;
 
-    // Enhanced inline formatting function
     const formatInline = (line: string) => {
         return line
-            // Bold
             .replace(/\*\*(.*?)\*\*|__(.*?)__/g, '<strong>$1$2</strong>')
-            // Italic
             .replace(/\*(.*?)\*|_(.*?)_/g, '<em>$1$2</em>')
-            // Strikethrough
             .replace(/~~(.*?)~~/g, '<del>$1</del>')
-            // Links
-            .replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+            .replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">$1</a>');
     };
 
     lines.forEach(line => {
         const trimmedLine = line.trim();
-        const isUl = trimmedLine.startsWith('* ') || trimmedLine.startsWith('- ');
-        const isOl = /^\d+\.\s/.test(trimmedLine);
 
-        // Close previous list if type changes
-        if (isUl && inOl) { html += '</ol>'; inOl = false; }
-        if (isOl && inUl) { html += '</ul>'; inUl = false; }
-
-        if (isUl) {
-            if (!inUl) { html += '<ul>'; inUl = true; }
-            html += `<li>${formatInline(trimmedLine.substring(2))}</li>`;
-        } else if (isOl) {
-            if (!inOl) { html += '<ol>'; inOl = true; }
-            html += `<li>${formatInline(trimmedLine.replace(/^\d+\.\s/, ''))}</li>`;
-        } else {
-            // Close any open lists
+        // Close any open lists if the current line is not a list item
+        const isListItem = /^\s*(\*|-|\d+\.)\s/.test(line);
+        if (!isListItem) {
             if (inUl) { html += '</ul>'; inUl = false; }
             if (inOl) { html += '</ol>'; inOl = false; }
-            // Add paragraphs only for non-empty lines
-            if (trimmedLine) {
-                html += `<p>${formatInline(line)}</p>`;
-            }
+        }
+
+        // Headings
+        if (trimmedLine.startsWith('### ')) {
+            html += `<h3 class="text-md font-semibold mt-2">${formatInline(trimmedLine.substring(4))}</h3>`;
+        } else if (trimmedLine.startsWith('## ')) {
+            html += `<h2 class="text-lg font-semibold mt-3 border-b pb-1">${formatInline(trimmedLine.substring(3))}</h2>`;
+        } else if (trimmedLine.startsWith('# ')) {
+            html += `<h1 class="text-xl font-bold mt-4 border-b pb-2">${formatInline(trimmedLine.substring(2))}</h1>`;
+        }
+        // Unordered List
+        else if (trimmedLine.startsWith('* ') || trimmedLine.startsWith('- ')) {
+            if (inOl) { html += '</ol>'; inOl = false; }
+            if (!inUl) { html += '<ul>'; inUl = true; }
+            html += `<li>${formatInline(trimmedLine.substring(2))}</li>`;
+        } 
+        // Ordered List
+        else if (/^\d+\.\s/.test(trimmedLine)) {
+            if (inUl) { html += '</ul>'; inUl = false; }
+            if (!inOl) { html += '<ol>'; inOl = true; }
+            html += `<li>${formatInline(trimmedLine.replace(/^\d+\.\s/, ''))}</li>`;
+        } 
+        // Paragraphs
+        else if (trimmedLine) {
+            html += `<p>${formatInline(line)}</p>`;
         }
     });
 
-    // Close any remaining open lists at the end
     if (inUl) html += '</ul>';
     if (inOl) html += '</ol>';
 
@@ -358,7 +362,7 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                     </Button>
                     {isDescriptionVisible && (
                          <div
-                            className="mt-2 text-sm text-muted-foreground prose prose-sm dark:prose-invert prose-p:my-1 prose-ul:my-1 prose-ol:my-1 p-3 rounded-md bg-secondary markdown-content"
+                            className="mt-2 text-sm text-muted-foreground prose prose-sm dark:prose-invert max-w-none p-3 rounded-md bg-secondary markdown-content"
                             dangerouslySetInnerHTML={{ __html: formatDescription(task.description) }}
                          />
                     )}
