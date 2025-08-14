@@ -75,6 +75,21 @@ export async function createUser(userData: Omit<User, 'projectIds' | 'managedPro
     }
 }
 
+export async function createUsersFromExcel(usersData: Omit<User, 'projectIds' | 'managedProjectIds' | 'id'>[]): Promise<{ success: boolean; results: { email: string, success: boolean, error?: string }[] }> {
+    let successCount = 0;
+    const results = [];
+
+    for (const userData of usersData) {
+        const result = await createUser(userData);
+        if (result.success) {
+            successCount++;
+        }
+        results.push({ email: userData.email, success: result.success, error: result.error });
+    }
+
+    return { success: successCount === usersData.length, results };
+}
+
 export async function editUserInFirestore(userId: string, userData: Partial<Omit<User, 'id'>>) {
     const { adminDb, admin } = await initFirebaseAdmin();
     const { arrayUnion, arrayRemove } = admin.firestore.FieldValue;
@@ -434,5 +449,3 @@ export async function generateTaskSummary(task: Task, assignees: User[]): Promis
         return { error: `Không thể tạo báo cáo tóm tắt. Lỗi: ${error.message}` };
     }
 }
-
-    

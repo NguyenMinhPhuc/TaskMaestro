@@ -1,16 +1,16 @@
 
 "use client";
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import type { User, Project } from '@/lib/types';
+import type { User, Project, Role } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, Trash2, Edit, Home, Database, FolderKanban } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Edit, Home, Database, FolderKanban, Upload, Loader2 } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { UserForm } from '@/components/user-form';
@@ -18,12 +18,24 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Skeleton } from '@/components/ui/skeleton';
 import Link from 'next/link';
 import { useData } from '@/hooks/use-data';
+import * as XLSX from 'xlsx';
+import { z } from 'zod';
+import { Input } from '@/components/ui/input';
+
+const userSchema = z.object({
+  name: z.string({ required_error: "Thiếu cột 'name'" }).min(1),
+  email: z.string({ required_error: "Thiếu cột 'email'" }).email("Email không hợp lệ"),
+  password: z.string({ required_error: "Thiếu cột 'password'" }).min(6, "Mật khẩu phải có ít nhất 6 ký tự"),
+  role: z.enum(["admin", "manager", "member"], { errorMap: () => ({ message: "Vai trò phải là 'admin', 'manager', hoặc 'member'" }) }),
+});
 
 export default function UserManagementPage() {
     const { toast } = useToast();
-    const { loggedInUser, users, projects, loading: dataLoading, deleteUser, editUser } = useData();
-
+    const { loggedInUser, users, projects, loading: dataLoading, deleteUser, editUser, createUsersFromExcel } = useData();
+    
+    const fileInputRef = useRef<HTMLInputElement>(null);
     const [isFormOpen, setIsFormOpen] = useState(false);
+    const [isImporting, setIsImporting] = useState(false);
     const [editingUser, setEditingUser] = useState<User | null>(null);
     const [deletingUser, setDeletingUser] = useState<User | null>(null);
     const [filterProjectId, setFilterProjectId] = useState<string>('all');
@@ -58,6 +70,67 @@ export default function UserManagementPage() {
         } finally {
             setDeletingUser(null);
         }
+    };
+
+    const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = async (e) => {
+            setIsImporting(true);
+            try {
+                const data = e.target?.result;
+                const workbook = XLSX.read(data, { type: 'array' });
+                const sheetName = workbook.SheetNames[0];
+                const worksheet = workbook.Sheets[sheetName];
+                const json = XLSX.utils.sheet_to_json(worksheet) as any[];
+
+                const validation = z.array(userSchema).safeParse(json);
+
+                if (!validation.success) {
+                    const firstError = validation.error.errors[0];
+                    throw new Error(`Lỗi dữ liệu Excel: [Hàng ${parseInt(firstError.path[0] as string) + 2}] ${firstError.message}`);
+                }
+
+                const usersToCreate = validation.data.map(u => ({
+                    ...u,
+                    username: u.email.split('@')[0],
+                    avatar: `https://placehold.co/32x32.png`,
+                }));
+
+                const result = await createUsersFromExcel(usersToCreate);
+                
+                const successCount = result.results.filter(r => r.success).length;
+                const errorCount = result.results.length - successCount;
+
+                if (errorCount > 0) {
+                     toast({
+                        variant: "destructive",
+                        title: `Hoàn thành với ${errorCount} lỗi`,
+                        description: `Đã tạo thành công ${successCount} người dùng. Lỗi đầu tiên: ${result.results.find(r=>!r.success)?.error}`,
+                        duration: 10000,
+                    });
+                } else {
+                     toast({
+                        title: "Nhập thành công",
+                        description: `Đã tạo thành công ${successCount} người dùng mới từ file Excel.`,
+                    });
+                }
+
+            } catch (error: any) {
+                toast({
+                    variant: "destructive",
+                    title: "Lỗi xử lý file",
+                    description: error.message,
+                });
+            } finally {
+                setIsImporting(false);
+                // Reset file input
+                if(fileInputRef.current) fileInputRef.current.value = "";
+            }
+        };
+        reader.readAsArrayBuffer(file);
     };
 
     const openEditForm = (user: User) => {
@@ -184,10 +257,27 @@ export default function UserManagementPage() {
                                 <CardTitle className="text-3xl font-bold text-primary">Quản lý người dùng</CardTitle>
                                 <CardDescription>Thêm, sửa, xóa và quản lý vai trò người dùng.</CardDescription>
                             </div>
-                            <Button onClick={openAddForm}>
-                                <PlusCircle className="mr-2" />
-                                Thêm người dùng
-                            </Button>
+                            <div className="flex items-center gap-2">
+                                 <Input
+                                    type="file"
+                                    ref={fileInputRef}
+                                    className="hidden"
+                                    accept=".xlsx, .xls"
+                                    onChange={handleFileChange}
+                                />
+                                <Button
+                                    variant="outline"
+                                    onClick={() => fileInputRef.current?.click()}
+                                    disabled={isImporting}
+                                >
+                                    {isImporting ? <Loader2 className="mr-2 animate-spin" /> : <Upload className="mr-2" />}
+                                    Nhập từ Excel
+                                </Button>
+                                <Button onClick={openAddForm} disabled={isImporting}>
+                                    <PlusCircle className="mr-2" />
+                                    Thêm người dùng
+                                </Button>
+                            </div>
                         </CardHeader>
                         <CardContent>
                             <div className="mb-4">

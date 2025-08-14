@@ -16,6 +16,7 @@ import {
 } from 'firebase/firestore';
 import {
     createUser,
+    createUsersFromExcel,
     editUserInFirestore,
     deleteUserInFirestore,
     addProjectInFirestore,
@@ -41,6 +42,7 @@ interface DataContextType {
     
     // User actions
     addUser: (userData: Omit<User, 'projectIds' | 'managedProjectIds' | 'id'>) => Promise<{ success: boolean; error?: string }>;
+    createUsersFromExcel: (usersData: Omit<User, 'projectIds' | 'managedProjectIds' | 'id'>[]) => Promise<{ success: boolean; results: { email: string, success: boolean, error?: string }[] }>;
     editUser: (userId: string, userData: Partial<Omit<User, 'id'>>) => Promise<void>;
     deleteUser: (userId: string) => Promise<void>;
     
@@ -236,6 +238,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         dataLoading,
         refreshData: () => fetchData(firebaseUser),
         addUser,
+        createUsersFromExcel,
         editUser,
         deleteUser,
         addProject,
