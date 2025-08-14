@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { BarChart2, FolderKanban, LogOut, UserCog, PlusCircle, Pencil, Upload, Menu, KeyRound, Briefcase, ListTodo, CircleDashed, Loader, CheckCircle } from 'lucide-react';
+import { BarChart2, FolderKanban, LogOut, UserCog, PlusCircle, Pencil, Upload, Menu, KeyRound, Briefcase, ListTodo, CircleDashed, Loader, CheckCircle, LayoutGrid, List } from 'lucide-react';
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { useAuth } from "@/hooks/use-auth";
 import { useData } from "@/hooks/use-data";
@@ -20,6 +20,12 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { ChangePasswordForm } from "@/components/change-password-form";
+import { TaskKanbanBoard } from "@/components/task-kanban-board";
+import { cn } from "@/lib/utils";
+import { TaskDetailsDialog } from "@/components/task-details-dialog";
+
+
+type ViewMode = 'list' | 'kanban';
 
 export default function Home() {
   const { signOut } = useAuth();
@@ -31,6 +37,9 @@ export default function Home() {
   const [isPasswordFormOpen, setIsPasswordFormOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [isAvatarPopoverOpen, setIsAvatarPopoverOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<ViewMode>('list');
+  const [taskToView, setTaskToView] = useState<Task | null>(null);
+
 
   const [filters, setFilters] = useState<FilterState>({
     keyword: "",
@@ -69,6 +78,18 @@ export default function Home() {
       return () => unsubscribe();
     }
   }, [activeProjectId, loggedInUser, listenToTasks]);
+
+  useEffect(() => {
+    const savedViewMode = localStorage.getItem('viewMode') as ViewMode;
+    if (savedViewMode) {
+      setViewMode(savedViewMode);
+    }
+  }, []);
+
+  const handleSetViewMode = (mode: ViewMode) => {
+    setViewMode(mode);
+    localStorage.setItem('viewMode', mode);
+  }
 
   const handleLogout = async () => {
     await signOut();
@@ -184,6 +205,10 @@ export default function Home() {
     setIsTaskFormOpen(true);
   };
   
+  const openViewTaskDialog = (task: Task) => {
+    setTaskToView(task);
+  }
+
   const handleAvatarSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     if (event.target.files && event.target.files[0]) {
       const file = event.target.files[0];
@@ -372,6 +397,16 @@ export default function Home() {
                         </div>
                         {activeProjectId && (
                             <div className="flex items-center gap-2">
+                                <div className="flex items-center rounded-md bg-muted p-1">
+                                    <Button variant={viewMode === 'list' ? 'secondary' : 'ghost'} size="sm" onClick={() => handleSetViewMode('list')}>
+                                        <List className="mr-2" />
+                                        Danh sách
+                                    </Button>
+                                    <Button variant={viewMode === 'kanban' ? 'secondary' : 'ghost'} size="sm" onClick={() => handleSetViewMode('kanban')}>
+                                        <LayoutGrid className="mr-2" />
+                                        Kanban
+                                    </Button>
+                                </div>
                                 <Button onClick={openNewTaskForm} className="bg-accent hover:bg-accent/90 flex-1 sm:flex-none">
                                     <PlusCircle className="mr-2" />
                                     Thêm công việc
@@ -422,24 +457,34 @@ export default function Home() {
              {userProjects.length > 0 && activeProjectId ? (
               <div className="space-y-6">
                 <TaskFilters onFilterChange={setFilters} counts={taskCounts} />
-                <TaskList
-                  tasks={filteredTasks}
-                  users={allUsersMap}
-                  projects={projects}
-                  onTaskStatusChange={(taskId, status) => {
-                      const task = tasks.find(t => t.id === taskId);
-                      if (task) editTask(taskId, { status });
-                  }}
-                  onTaskDelete={deleteTask}
-                  onTaskEdit={openEditTaskForm}
-                  onCommentSubmit={addCommentToTask}
-                  onCommentLikeToggle={toggleCommentLike}
-                  onTaskConfirm={(taskId) => editTask(taskId, { isConfirmed: true })}
-                  onTaskUnconfirm={(taskId) => editTask(taskId, { isConfirmed: false })}
-                  onAcceptTask={acceptTask}
-                  onConfirmOverdue={confirmTaskOverdue}
-                  loggedInUser={loggedInUser}
-                />
+                 {viewMode === 'list' ? (
+                     <TaskList
+                        tasks={filteredTasks}
+                        users={allUsersMap}
+                        projects={projects}
+                        loggedInUser={loggedInUser}
+                        onTaskStatusChange={(taskId, status) => {
+                            const task = tasks.find(t => t.id === taskId);
+                            if (task) editTask(taskId, { status });
+                        }}
+                        onTaskDelete={deleteTask}
+                        onTaskEdit={openEditTaskForm}
+                        onCommentSubmit={addCommentToTask}
+                        onCommentLikeToggle={toggleCommentLike}
+                        onTaskConfirm={(taskId) => editTask(taskId, { isConfirmed: true })}
+                        onTaskUnconfirm={(taskId) => editTask(taskId, { isConfirmed: false })}
+                        onAcceptTask={acceptTask}
+                        onConfirmOverdue={confirmTaskOverdue}
+                        />
+                 ) : (
+                     <TaskKanbanBoard
+                        tasks={filteredTasks}
+                        users={allUsersMap}
+                        loggedInUser={loggedInUser}
+                        onTaskStatusChange={(taskId, status) => editTask(taskId, { status })}
+                        onTaskClick={openViewTaskDialog}
+                    />
+                 )}
               </div>
             ) : (
                  <div className="flex flex-col items-center justify-center gap-4 text-center text-muted-foreground py-16">
@@ -478,6 +523,31 @@ export default function Home() {
           isOpen={isPasswordFormOpen}
           onOpenChange={setIsPasswordFormOpen}
         />
+
+        {taskToView && (
+            <TaskDetailsDialog
+                isOpen={!!taskToView}
+                onOpenChange={(isOpen) => {
+                    if (!isOpen) setTaskToView(null);
+                }}
+                task={taskToView}
+                users={allUsersMap}
+                projects={projects}
+                loggedInUser={loggedInUser}
+                onTaskStatusChange={(taskId, status) => editTask(taskId, { status })}
+                onTaskDelete={deleteTask}
+                onTaskEdit={(task) => {
+                    setTaskToView(null);
+                    openEditTaskForm(task);
+                }}
+                onCommentSubmit={addCommentToTask}
+                onCommentLikeToggle={toggleCommentLike}
+                onTaskConfirm={(taskId) => editTask(taskId, { isConfirmed: true })}
+                onTaskUnconfirm={(taskId) => editTask(taskId, { isConfirmed: false })}
+                onAcceptTask={acceptTask}
+                onConfirmOverdue={confirmTaskOverdue}
+            />
+        )}
 
     </main>
   );

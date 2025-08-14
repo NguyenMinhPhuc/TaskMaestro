@@ -1,0 +1,111 @@
+
+"use client";
+
+import type { Task, User, Priority } from '@/lib/types';
+import { Card, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { Calendar, User as UserIcon, Clock } from 'lucide-react';
+import { format } from 'date-fns';
+import { cn } from '@/lib/utils';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
+
+const priorityStyles: Record<Priority, string> = {
+  high: "bg-red-500/20 text-red-700 border-red-500/50 hover:bg-red-500/30 dark:text-red-300",
+  medium: "bg-orange-500/20 text-orange-700 border-orange-500/50 hover:bg-orange-500/30 dark:text-orange-300",
+  low: "bg-blue-500/20 text-blue-700 border-blue-500/50 hover:bg-blue-500/30 dark:text-blue-300",
+};
+
+
+interface TaskKanbanCardProps {
+  task: Task;
+  assignees: User[];
+  onClick: () => void;
+}
+
+export function TaskKanbanCard({ task, assignees, onClick }: TaskKanbanCardProps) {
+  const isPastDue = task.dueDate && new Date(task.dueDate) < new Date() && task.status !== 'completed';
+
+  return (
+    <Card 
+      onClick={onClick}
+      className={cn(
+        "cursor-pointer hover:shadow-md hover:border-primary/50 transition-all",
+        task.status === 'completed' && "opacity-70"
+      )}
+    >
+      <CardContent className="p-3 space-y-2">
+        <p className={cn(
+            "font-semibold leading-tight", 
+            task.status === 'completed' && "line-through text-muted-foreground"
+            )}
+        >
+          {task.text}
+        </p>
+
+        <div className="flex items-center justify-between">
+          <Badge variant="outline" className={cn("capitalize", priorityStyles[task.priority])}>
+            {task.priority}
+          </Badge>
+
+          <div className="flex items-center -space-x-2">
+            {assignees.length > 0 ? (
+                assignees.map(assignee => (
+                    <TooltipProvider key={assignee.id}>
+                        <Tooltip>
+                        <TooltipTrigger asChild>
+                            <Avatar className="h-6 w-6 border-2 border-background">
+                                <AvatarImage src={assignee.avatar} alt={assignee.name} />
+                                <AvatarFallback>{assignee.name.charAt(0).toUpperCase()}</AvatarFallback>
+                            </Avatar>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                            <p>Giao cho {assignee.name}</p>
+                        </TooltipContent>
+                        </Tooltip>
+                    </TooltipProvider>
+                ))
+            ) : (
+                <TooltipProvider>
+                    <Tooltip>
+                    <TooltipTrigger asChild>
+                        <Avatar className="h-6 w-6 border-2 border-background bg-muted">
+                            <AvatarFallback>
+                                <UserIcon className="h-3 w-3 text-muted-foreground" />
+                            </AvatarFallback>
+                        </Avatar>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                        <p>Chưa giao</p>
+                    </TooltipContent>
+                    </Tooltip>
+                </TooltipProvider>
+            )}
+            </div>
+        </div>
+
+        <div className="flex items-center justify-between text-xs text-muted-foreground pt-1">
+          <div className={cn("flex items-center gap-1", isPastDue && "text-destructive")}>
+            {task.dueDate && (
+              <>
+                <Calendar className="h-3 w-3" />
+                <span>{format(new Date(task.dueDate), 'dd/MM')}</span>
+              </>
+            )}
+          </div>
+           {task.estimatedHours && (
+                <div className="flex items-center gap-1">
+                    <Clock className="h-3 w-3" />
+                    <span>{task.estimatedHours} giờ</span>
+                </div>
+            )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

@@ -5,10 +5,10 @@ import { useState, useEffect } from 'react';
 import type { Task, Priority, User, Status, Project } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Trash2, Calendar, User as UserIcon, CheckCircle, CircleDashed, Loader, MessageSquare, Edit, PlayCircle, ShieldCheck, Sparkles, ShieldAlert, Clock, CheckCheck, Hand, AlertTriangle } from "lucide-react";
+import { Trash2, Calendar, User as UserIcon, CheckCircle, CircleDashed, Loader, MessageSquare, Edit, PlayCircle, ShieldCheck, Sparkles, ShieldAlert, Clock, CheckCheck, Hand, AlertTriangle, MoreVertical } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
@@ -439,95 +439,50 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                             </Tooltip>
                         </TooltipProvider>
                     )}
-                    {canGenerateReport && (
-                        <TooltipProvider>
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        className="h-8 w-8 text-muted-foreground hover:bg-orange-500/10 hover:text-orange-600"
-                                        onClick={handleGenerateSummary}
-                                        disabled={isGeneratingSummary}
-                                    >
-                                        {isGeneratingSummary 
-                                            ? <Loader className="h-4 w-4 animate-spin"/> 
-                                            : <Sparkles className="h-4 w-4" />
-                                        }
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>Tạo tóm tắt bằng AI</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        </TooltipProvider>
-                    )}
-                    {canModify && (
-                        <TooltipProvider>
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        className={cn(
-                                            "h-8 w-8 text-muted-foreground",
-                                            task.isConfirmed ? "hover:bg-yellow-500/10 hover:text-yellow-600" : "hover:bg-green-500/10 hover:text-green-600"
-                                        )}
-                                        onClick={handleToggleConfirm}
-                                    >
-                                        {task.isConfirmed ? <ShieldAlert className="h-4 w-4" /> : <ShieldCheck className="h-4 w-4" />}
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    {task.isConfirmed ? <p>Gỡ bỏ xác nhận</p> : <p>Chốt công việc</p>}
-                                </TooltipContent>
-                            </Tooltip>
-                        </TooltipProvider>
-                    )}
-                    <TooltipProvider>
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-8 w-8 text-muted-foreground hover:bg-blue-500/10 hover:text-blue-600"
-                                    onClick={onEdit}
-                                    disabled={isLockedForMember}
-                                    aria-label={`Chỉnh sửa công việc "${task.text}"`}
-                                >
-                                    <Edit className="h-4 w-4" />
-                                </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                                <p>Chỉnh sửa công việc</p>
-                            </TooltipContent>
-                        </Tooltip>
-                    </TooltipProvider>
-                    <TooltipProvider>
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-8 w-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                                    onClick={handleDelete}
-                                    disabled={isLockedForMember}
-                                    aria-label={`Xóa công việc "${task.text}"`}
-                                >
-                                    <Trash2 className="h-4 w-4" />
-                                </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                                <p>Xóa công việc</p>
-                            </TooltipContent>
-                        </Tooltip>
-                    </TooltipProvider>
+                    
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground">
+                            <MoreVertical />
+                            <span className="sr-only">Tùy chọn khác</span>
+                          </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuLabel>Tùy chọn Công việc</DropdownMenuLabel>
+                        <DropdownMenuSeparator/>
+                        <DropdownMenuItem onClick={onEdit} disabled={isLockedForMember}>
+                            <Edit className="mr-2 h-4 w-4" />
+                            <span>Chỉnh sửa</span>
+                        </DropdownMenuItem>
+                        {canGenerateReport && (
+                            <DropdownMenuItem onClick={handleGenerateSummary} disabled={isGeneratingSummary}>
+                                {isGeneratingSummary 
+                                    ? <Loader className="mr-2 h-4 w-4 animate-spin"/> 
+                                    : <Sparkles className="mr-2 h-4 w-4" />
+                                }
+                                <span>Tạo tóm tắt bằng AI</span>
+                            </DropdownMenuItem>
+                        )}
+                        {canModify && (
+                             <DropdownMenuItem onClick={handleToggleConfirm}>
+                                {task.isConfirmed ? <ShieldAlert className="mr-2 h-4 w-4" /> : <ShieldCheck className="mr-2 h-4 w-4" />}
+                                <span>{task.isConfirmed ? "Gỡ bỏ xác nhận" : "Chốt công việc"}</span>
+                            </DropdownMenuItem>
+                        )}
+                        <DropdownMenuSeparator/>
+                        <DropdownMenuItem onClick={handleDelete} disabled={isLockedForMember} className="text-destructive focus:bg-destructive/10 focus:text-destructive">
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            <span>Xóa công việc</span>
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+
                  </div>
             </div>
         </div>
       </div>
       </Card>
-      <AccordionContent>
+      <AccordionContent className="bg-muted/30 rounded-b-lg">
         <div className="px-4 pb-4">{children}</div>
       </AccordionContent>
     </AccordionItem>
