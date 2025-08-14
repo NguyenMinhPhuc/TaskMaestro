@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { BarChart2, FolderKanban, LogOut, UserCog, PlusCircle, Pencil, Upload, Menu, KeyRound } from 'lucide-react';
+import { BarChart2, FolderKanban, LogOut, UserCog, PlusCircle, Pencil, Upload, Menu, KeyRound, Briefcase, ListTodo, CircleDashed, Loader, CheckCircle } from 'lucide-react';
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { useAuth } from "@/hooks/use-auth";
 import { useData } from "@/hooks/use-data";
@@ -120,6 +120,29 @@ export default function Home() {
       { all: 0, pending: 0, 'in-progress': 0, completed: 0 }
     );
   }, [tasksForRole]);
+  
+  const summaryStats = useMemo(() => {
+    if (!loggedInUser || (loggedInUser.role !== 'admin' && loggedInUser.role !== 'manager')) {
+      return null;
+    }
+
+    const managedProjectsCount = loggedInUser.role === 'admin'
+      ? projects.length
+      : (loggedInUser.managedProjectIds || []).length;
+
+    const assignedTasks = tasks.filter(t => (t.assigneeIds || []).includes(loggedInUser.id));
+
+    const assignedTaskCounts = assignedTasks.reduce((acc, task) => {
+      acc[task.status]++;
+      return acc;
+    }, { pending: 0, 'in-progress': 0, completed: 0 });
+
+    return {
+      managedProjectsCount,
+      assignedTasksCount: assignedTasks.length,
+      ...assignedTaskCounts,
+    };
+  }, [loggedInUser, projects, tasks]);
 
 
   const openNewTaskForm = () => {
@@ -303,26 +326,52 @@ export default function Home() {
 
             {/* Bottom Header Section: Project selector and actions */}
             {userProjects.length > 0 ? (
-                <div className="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-                    <div className="flex-1 flex items-center gap-3">
-                        <FolderKanban className="h-5 w-5 text-muted-foreground"/>
-                        <Select value={activeProjectId ?? ""} onValueChange={setActiveProjectId}>
-                            <SelectTrigger className="w-full sm:w-[280px]">
-                                <SelectValue placeholder="Chọn một dự án..." />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {userProjects.map(project => (
-                                    <SelectItem key={project.id} value={project.id}>{project.name}</SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
+                <div className="mt-6">
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                        <div className="flex-1 flex items-center gap-3">
+                            <FolderKanban className="h-5 w-5 text-muted-foreground"/>
+                            <Select value={activeProjectId ?? ""} onValueChange={setActiveProjectId}>
+                                <SelectTrigger className="w-full sm:w-[280px]">
+                                    <SelectValue placeholder="Chọn một dự án..." />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {userProjects.map(project => (
+                                        <SelectItem key={project.id} value={project.id}>{project.name}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        {activeProjectId && (
+                            <div className="flex items-center gap-2">
+                                <Button onClick={openNewTaskForm} className="bg-accent hover:bg-accent/90 flex-1 sm:flex-none">
+                                    <PlusCircle className="mr-2" />
+                                    Thêm công việc
+                                </Button>
+                            </div>
+                        )}
                     </div>
-                    {activeProjectId && (
-                        <div className="flex items-center gap-2">
-                            <Button onClick={openNewTaskForm} className="bg-accent hover:bg-accent/90 flex-1 sm:flex-none">
-                                <PlusCircle className="mr-2" />
-                                Thêm công việc
-                            </Button>
+                    {summaryStats && (
+                        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground border-t pt-2">
+                           <div className="flex items-center gap-1.5 font-semibold">
+                                <Briefcase />
+                                <span>Dự án đang quản lý ({summaryStats.managedProjectsCount})</span>
+                           </div>
+                            <div className="flex items-center gap-1.5 font-semibold">
+                                <ListTodo />
+                                <span>Số task liên quan ({summaryStats.assignedTasksCount}):</span>
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                                <CircleDashed className="text-gray-500" />
+                                <span>chờ ({summaryStats.pending})</span>
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                                <Loader className="text-blue-500"/>
+                                <span>đang làm ({summaryStats['in-progress']})</span>
+                            </div>
+                             <div className="flex items-center gap-1.5">
+                                <CheckCircle className="text-green-500" />
+                                <span>hoàn thành ({summaryStats.completed})</span>
+                            </div>
                         </div>
                     )}
                 </div>
@@ -394,5 +443,3 @@ export default function Home() {
     </main>
   );
 }
-
-    
