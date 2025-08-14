@@ -58,6 +58,17 @@ const formatCommentText = (text: string): string => {
     return formattedText;
 };
 
+const DEFAULT_TEMPLATE = `**Báo cáo tóm tắt công việc: {{{task.text}}}**
+
+- **Trạng thái**: {{{task.status}}}
+- **Người thực hiện**: {{#each assignees}}{{this.name}}{{/each}}
+- **Ngày hết hạn**: {{{task.dueDate}}}
+
+**Kết quả chính & Tóm tắt thảo luận:**
+[AI sẽ tạo ra một bản tóm tắt các kết quả và điểm nổi bật của cuộc thảo luận ở đây dựa trên toàn bộ đối tượng công việc]
+`;
+
+
 export function TaskComments({ task, assignees, comments, loggedInUser, onCommentSubmit, onCommentLikeToggle, onCommentDelete, isLocked = false }: TaskCommentsProps) {
     const { toast } = useToast();
     const [isLinkPopoverOpen, setIsLinkPopoverOpen] = useState(false);
@@ -65,7 +76,7 @@ export function TaskComments({ task, assignees, comments, loggedInUser, onCommen
     const [linkTitle, setLinkTitle] = useState("");
     const [linkUrl, setLinkUrl] = useState("");
     const [attachedLink, setAttachedLink] = useState<{ title: string, url: string } | null>(null);
-    const [reportTemplate, setReportTemplate] = useState("");
+    const [reportTemplate, setReportTemplate] = useState(DEFAULT_TEMPLATE);
 
     const form = useForm<CommentFormValues>({
         resolver: zodResolver(formSchema),
@@ -152,10 +163,9 @@ export function TaskComments({ task, assignees, comments, loggedInUser, onCommen
                  <CollapsibleContent>
                     <div className="pt-2">
                         <Textarea
-                            placeholder="Nhập mẫu báo cáo Handlebars của bạn tại đây...&#10;Ví dụ: Trạng thái: {{{task.status}}}"
                             value={reportTemplate}
                             onChange={(e) => setReportTemplate(e.target.value)}
-                            className="min-h-[100px] text-xs font-mono"
+                            className="min-h-[150px] text-xs font-mono bg-muted/50"
                         />
                     </div>
                 </CollapsibleContent>
@@ -352,3 +362,5 @@ export function TaskComments({ task, assignees, comments, loggedInUser, onCommen
         </div>
     );
 }
+
+    
