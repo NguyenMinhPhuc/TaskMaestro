@@ -27,7 +27,6 @@ interface TaskListProps {
 }
 
 export function TaskList({ tasks, users, projects, loggedInUser, onTaskStatusChange, onTaskDelete, onTaskEdit, onTaskConfirm, onTaskUnconfirm, onCommentSubmit, onCommentDelete, onCommentLikeToggle, onAcceptTask, onConfirmOverdue }: TaskListProps) {
-  const [commentTexts, setCommentTexts] = useState<Record<string, string>>({});
 
   if (!loggedInUser) return null;
 
@@ -43,10 +42,6 @@ export function TaskList({ tasks, users, projects, loggedInUser, onTaskStatusCha
   
   const isLockedForMember = (task: Task) => task.isConfirmed && loggedInUser.role === 'member';
 
-  const handleCommentTextChange = (taskId: string, text: string) => {
-    setCommentTexts(prev => ({ ...prev, [taskId]: text }));
-  };
-  
   const handleCommentSubmit = (taskId: string, commentData: Omit<Comment, 'id' | 'createdAt' | 'likes' | 'userId' | 'userName' | 'userAvatar'>) => {
     onCommentSubmit(taskId, {
         ...commentData,
@@ -54,41 +49,41 @@ export function TaskList({ tasks, users, projects, loggedInUser, onTaskStatusCha
         userName: loggedInUser.name,
         userAvatar: loggedInUser.avatar,
     });
-    // Clear the text for that specific task's comment box
-    setCommentTexts(prev => ({ ...prev, [taskId]: '' }));
   };
 
   return (
      <Accordion type="single" collapsible className="w-full space-y-4">
-        {tasks.map(task => (
-            <TaskItem
-                key={task.id}
-                task={task}
-                assignees={(task.assigneeIds || []).map(id => users[id]).filter(Boolean)}
-                allUsers={users}
-                allProjects={projects}
-                loggedInUser={loggedInUser}
-                onStatusChange={(status) => onTaskStatusChange(task.id, status)}
-                onDelete={() => onTaskDelete(task.id)}
-                onEdit={() => onTaskEdit(task)}
-                onConfirm={() => onTaskConfirm(task.id)}
-                onUnconfirm={() => onTaskUnconfirm(task.id)}
-                onGeneratedSummary={(summary) => handleCommentTextChange(task.id, summary)}
-                onAcceptTask={() => onAcceptTask(task.id)}
-                onConfirmOverdue={() => onConfirmOverdue(task.id)}
-            >
-                <TaskComments
-                    taskId={task.id}
-                    comments={task.comments || []}
+        {tasks.map(task => {
+            const assignees = (task.assigneeIds || []).map(id => users[id]).filter(Boolean);
+            return (
+                <TaskItem
+                    key={task.id}
+                    task={task}
+                    assignees={assignees}
+                    allUsers={users}
+                    allProjects={projects}
                     loggedInUser={loggedInUser}
-                    onCommentSubmit={(data) => handleCommentSubmit(task.id, data)}
-                    onCommentDelete={(commentId) => onCommentDelete(task.id, commentId)}
-                    onCommentLikeToggle={(commentId) => onCommentLikeToggle(task.id, commentId)}
-                    isLocked={isLockedForMember(task)}
-                    commentText={commentTexts[task.id]}
-                />
-            </TaskItem>
-        ))}
+                    onStatusChange={(status) => onTaskStatusChange(task.id, status)}
+                    onDelete={() => onTaskDelete(task.id)}
+                    onEdit={() => onTaskEdit(task)}
+                    onConfirm={() => onTaskConfirm(task.id)}
+                    onUnconfirm={() => onTaskUnconfirm(task.id)}
+                    onAcceptTask={() => onAcceptTask(task.id)}
+                    onConfirmOverdue={() => onConfirmOverdue(task.id)}
+                >
+                    <TaskComments
+                        task={task}
+                        assignees={assignees}
+                        comments={task.comments || []}
+                        loggedInUser={loggedInUser}
+                        onCommentSubmit={(data) => handleCommentSubmit(task.id, data)}
+                        onCommentDelete={(commentId) => onCommentDelete(task.id, commentId)}
+                        onCommentLikeToggle={(commentId) => onCommentLikeToggle(task.id, commentId)}
+                        isLocked={isLockedForMember(task)}
+                    />
+                </TaskItem>
+            );
+        })}
     </Accordion>
   );
 }

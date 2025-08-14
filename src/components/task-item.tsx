@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import type { Task, Priority, User, Status, Project } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Trash2, Calendar, User as UserIcon, CheckCircle, CircleDashed, Loader, MessageSquare, Edit, PlayCircle, ShieldCheck, Sparkles, ShieldAlert, Clock, CheckCheck, Hand, AlertTriangle, MoreVertical, ChevronDown, Link as LinkIcon } from "lucide-react";
+import { Trash2, Calendar, User as UserIcon, CheckCircle, CircleDashed, Loader, MessageSquare, Edit, PlayCircle, ShieldCheck, ShieldAlert, Clock, CheckCheck, Hand, AlertTriangle, MoreVertical, ChevronDown, Link as LinkIcon } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
@@ -13,7 +13,6 @@ import { AccordionContent, AccordionItem, AccordionTrigger } from "@/components/
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
-import { generateTaskSummary } from '@/app/actions';
 import { Card } from './ui/card';
 import { format } from 'date-fns';
 import { enUS } from 'date-fns/locale';
@@ -29,7 +28,6 @@ interface TaskItemProps {
   onEdit: () => void;
   onConfirm: () => void;
   onUnconfirm: () => void;
-  onGeneratedSummary: (summary: string) => void;
   onAcceptTask: () => void;
   onConfirmOverdue: () => void;
   children: React.ReactNode;
@@ -104,12 +102,11 @@ function formatDescription(text: string = ''): string {
 }
 
 
-export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser, onStatusChange, onDelete, onEdit, onConfirm, onUnconfirm, onGeneratedSummary, onAcceptTask, onConfirmOverdue, children }: TaskItemProps) {
+export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser, onStatusChange, onDelete, onEdit, onConfirm, onUnconfirm, onAcceptTask, onConfirmOverdue, children }: TaskItemProps) {
   const CurrentStatusIcon = statusConfig[task.status].icon;
   const comments = task.comments || [];
   
   const [progress, setProgress] = useState({ value: 0, tooltip: '', colorClass: 'bg-green-500' });
-  const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);
   const [isDescriptionVisible, setIsDescriptionVisible] = useState(false);
   const [needsAcceptanceWarning, setNeedsAcceptanceWarning] = useState(false);
 
@@ -119,7 +116,6 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
   const isManagerOfProject = loggedInUser.role === 'admin' || (loggedInUser.managedProjectIds || []).includes(task.projectId);
   
   const hasAccepted = (task.acceptedByIds || []).includes(loggedInUser.id);
-  const canGenerateReport = canModify || isAssignee;
   const isLockedForMember = task.isConfirmed && loggedInUser.role === 'member';
 
   const isPastDue = (() => {
@@ -248,23 +244,6 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
       toast({ title: "Success", description: "Task confirmed as overdue." });
     } catch (e) {
       toast({ title: "Error", description: "Could not confirm overdue status.", variant: "destructive" });
-    }
-  };
-
-  const handleGenerateSummary = async () => {
-    setIsGeneratingSummary(true);
-    try {
-        const result = await generateTaskSummary(task, assignees);
-        if (result.summaryText) {
-            onGeneratedSummary(result.summaryText);
-            toast({ title: "Summary Generated", description: "The summary has been added to your comment box." });
-        } else {
-            toast({ title: "Error", description: result.error, variant: "destructive" });
-        }
-    } catch(e: any) {
-        toast({ title: "Error", description: `Could not generate summary report. ${e.message}`, variant: "destructive" });
-    } finally {
-        setIsGeneratingSummary(false);
     }
   };
 
@@ -550,15 +529,6 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                             <Edit className="mr-2 h-4 w-4" />
                             <span>Edit</span>
                         </DropdownMenuItem>
-                        {canGenerateReport && (
-                            <DropdownMenuItem onClick={handleGenerateSummary} disabled={isGeneratingSummary}>
-                                {isGeneratingSummary 
-                                    ? <Loader className="mr-2 h-4 w-4 animate-spin"/> 
-                                    : <Sparkles className="mr-2 h-4 w-4" />
-                                }
-                                <span>Generate AI Summary</span>
-                            </DropdownMenuItem>
-                        )}
                         {canModify && (
                              <DropdownMenuItem onClick={handleToggleConfirm}>
                                 {task.isConfirmed ? <ShieldAlert className="mr-2 h-4 w-4" /> : <ShieldCheck className="mr-2 h-4 w-4" />}

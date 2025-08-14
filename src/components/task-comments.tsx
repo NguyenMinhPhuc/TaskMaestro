@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import type { Comment, User } from '@/lib/types';
+import type { Comment, Task, User } from '@/lib/types';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -10,7 +10,7 @@ import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
 import { Button } from './ui/button';
 import { Form, FormControl, FormField, FormItem, FormMessage } from './ui/form';
 import { Input } from './ui/input';
-import { Send, Heart, MessageCircleOff, Trash2, Smile, Paperclip, Link as LinkIcon, X } from 'lucide-react';
+import { Send, Heart, MessageCircleOff, Trash2, Smile, Paperclip, Link as LinkIcon, X, Sparkles, Loader2 } from 'lucide-react';
 import { ScrollArea } from './ui/scroll-area';
 import { formatDistanceToNow } from 'date-fns';
 import { enUS } from 'date-fns/locale';
@@ -21,16 +21,17 @@ import EmojiPicker, { EmojiClickData } from 'emoji-picker-react';
 import { Label } from './ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from './ui/badge';
+import { generateTaskSummary } from '@/app/actions';
 
 interface TaskCommentsProps {
-    taskId: string;
+    task: Task;
+    assignees: User[];
     comments: Comment[];
     loggedInUser: User;
     onCommentSubmit: (commentData: Omit<Comment, 'id' | 'createdAt' | 'likes' | 'userId' | 'userName' | 'userAvatar'>) => void;
     onCommentLikeToggle: (commentId: string) => void;
     onCommentDelete: (commentId: string) => void;
     isLocked?: boolean;
-    commentText?: string; // New prop to receive generated text
 }
 
 const formSchema = z.object({
@@ -55,9 +56,10 @@ const formatCommentText = (text: string): string => {
     return formattedText;
 };
 
-export function TaskComments({ taskId, comments, loggedInUser, onCommentSubmit, onCommentLikeToggle, onCommentDelete, isLocked = false, commentText }: TaskCommentsProps) {
+export function TaskComments({ task, assignees, comments, loggedInUser, onCommentSubmit, onCommentLikeToggle, onCommentDelete, isLocked = false }: TaskCommentsProps) {
     const { toast } = useToast();
     const [isLinkPopoverOpen, setIsLinkPopoverOpen] = useState(false);
+    const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);
     const [linkTitle, setLinkTitle] = useState("");
     const [linkUrl, setLinkUrl] = useState("");
     const [attachedLink, setAttachedLink] = useState<{ title: string, url: string } | null>(null);
@@ -67,11 +69,22 @@ export function TaskComments({ taskId, comments, loggedInUser, onCommentSubmit, 
         defaultValues: { text: '' },
     });
 
-    useEffect(() => {
-        if (commentText) {
-            form.setValue('text', commentText);
+    const handleGenerateSummary = async () => {
+        setIsGeneratingSummary(true);
+        try {
+            const result = await generateTaskSummary(task, assignees);
+            if (result.summaryText) {
+                form.setValue('text', result.summaryText, { shouldValidate: true });
+                toast({ title: "Summary Generated", description: "The summary has been added to your comment box." });
+            } else {
+                toast({ title: "Error", description: result.error, variant: "destructive" });
+            }
+        } catch (e: any) {
+            toast({ title: "Error", description: `Could not generate summary report. ${e.message}`, variant: "destructive" });
+        } finally {
+            setIsGeneratingSummary(false);
         }
-    }, [commentText, form]);
+    };
 
 
     const handleEmojiClick = (emojiData: EmojiClickData) => {
@@ -114,7 +127,16 @@ export function TaskComments({ taskId, comments, loggedInUser, onCommentSubmit, 
 
     return (
         <div className="space-y-4 pt-2 border-t border-dashed">
-            <h4 className="text-sm font-semibold text-muted-foreground">Discussion</h4>
+            <div className="flex justify-between items-center">
+                 <h4 className="text-sm font-semibold text-muted-foreground">Discussion</h4>
+                  <Button variant="outline" size="sm" onClick={handleGenerateSummary} disabled={isGeneratingSummary || isLocked} className="h-8 text-xs">
+                     {isGeneratingSummary 
+                        ? <Loader2 className="mr-2 animate-spin"/> 
+                        : <Sparkles className="mr-2"/>
+                    }
+                    Generate AI Summary
+                </Button>
+            </div>
             <ScrollArea className="h-48 pr-4">
                  <div className="space-y-4">
                     {sortedComments.length > 0 ? (

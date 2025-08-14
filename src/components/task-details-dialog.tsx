@@ -45,8 +45,6 @@ export function TaskDetailsDialog({
   onAcceptTask,
   onConfirmOverdue,
 }: TaskDetailsDialogProps) {
-  
-  const [commentText, setCommentText] = useState<string>('');
 
   if (!task) return null;
   
@@ -58,10 +56,10 @@ export function TaskDetailsDialog({
         userName: loggedInUser.name,
         userAvatar: loggedInUser.avatar,
     });
-    setCommentText(''); // Clear text after submit
   };
   
   const isLockedForMember = task.isConfirmed && loggedInUser.role === 'member';
+  const assignees = (task.assigneeIds || []).map(id => users[id]).filter(Boolean)
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -76,7 +74,7 @@ export function TaskDetailsDialog({
             <Accordion type="single" collapsible defaultValue={task.id} className="w-full">
                 <TaskItem
                     task={task}
-                    assignees={(task.assigneeIds || []).map(id => users[id]).filter(Boolean)}
+                    assignees={assignees}
                     allUsers={users}
                     allProjects={projects}
                     loggedInUser={loggedInUser}
@@ -88,19 +86,18 @@ export function TaskDetailsDialog({
                     onEdit={() => onTaskEdit(task)}
                     onConfirm={() => onTaskConfirm(task.id)}
                     onUnconfirm={() => onTaskUnconfirm(task.id)}
-                    onGeneratedSummary={(summary) => setCommentText(summary)}
                     onAcceptTask={() => onAcceptTask(task.id)}
                     onConfirmOverdue={() => onConfirmOverdue(task.id)}
                 >
                     <TaskComments
-                        taskId={task.id}
+                        task={task}
+                        assignees={assignees}
                         comments={task.comments || []}
                         loggedInUser={loggedInUser}
                         onCommentSubmit={(data) => handleCommentSubmit(task.id, data)}
                         onCommentDelete={(commentId) => onCommentDelete(task.id, commentId)}
                         onCommentLikeToggle={(commentId) => onCommentLikeToggle(task.id, commentId)}
                         isLocked={isLockedForMember}
-                        commentText={commentText}
                     />
                 </TaskItem>
             </Accordion>
