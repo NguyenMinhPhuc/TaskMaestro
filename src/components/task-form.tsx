@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useForm, Controller, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -32,7 +32,7 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { getSuggestedDueDate } from "@/app/actions";
-import { Sparkles, Loader2, Check, Plus, Trash2, Link as LinkIcon } from "lucide-react";
+import { Sparkles, Loader2, Check, Plus, Trash2, Link as LinkIcon, Smile } from "lucide-react";
 import type { Task, User, Project, LinkAttachment } from "@/lib/types";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "./ui/command";
@@ -43,6 +43,7 @@ import { Textarea } from "./ui/textarea";
 import { v4 as uuidv4 } from 'uuid';
 import { Separator } from "./ui/separator";
 import { Label } from "./ui/label";
+import EmojiPicker, { EmojiClickData } from 'emoji-picker-react';
 
 
 const formSchema = z.object({
@@ -88,6 +89,7 @@ export function TaskForm({
 }: TaskFormProps) {
   const [isSuggesting, setIsSuggesting] = useState(false);
   const { toast } = useToast();
+  const descriptionRef = useRef<HTMLTextAreaElement>(null);
   
   const isNewTask = task === null;
   const isMember = loggedInUser.role === 'member';
@@ -207,6 +209,7 @@ export function TaskForm({
         if (isNewTask) {
             const newTask: Omit<Task, 'id' | 'createdAt' | 'comments'> = { 
                 ...data,
+                description: data.description || "",
                 dueDate: dueDateValue,
                 assigneeIds: data.assigneeIds || [],
                 priority: data.priority as "low" | "medium" | "high", 
@@ -222,6 +225,7 @@ export function TaskForm({
         } else {
              await onTaskUpdate(task.id, {
                 ...data,
+                description: data.description || "",
                 dueDate: dueDateValue,
                 assigneeIds: data.assigneeIds || [],
                 priority: data.priority as "low" | "medium" | "high",
@@ -242,6 +246,24 @@ export function TaskForm({
         });
     }
   };
+  
+  const handleEmojiSelect = (emojiData: EmojiClickData) => {
+    const textarea = descriptionRef.current;
+    if (!textarea) return;
+
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const currentValue = form.getValues('description') || '';
+    const newValue = currentValue.substring(0, start) + emojiData.emoji + currentValue.substring(end);
+    
+    form.setValue('description', newValue, { shouldValidate: true });
+    
+    // Move cursor to after the inserted emoji
+    setTimeout(() => {
+        textarea.selectionStart = textarea.selectionEnd = start + emojiData.emoji.length;
+        textarea.focus();
+    }, 0);
+  };
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -254,7 +276,8 @@ export function TaskForm({
         </DialogHeader>
         <Form {...form}>
           <form id="task-form" onSubmit={form.handleSubmit(onSubmit)} className="overflow-y-auto">
-            <div className="px-6 space-y-4 pb-4">
+            <ScrollArea className="h-full px-6">
+              <div className="space-y-4 pb-4">
                 <FormField
                   control={form.control}
                   name="text"
@@ -274,12 +297,25 @@ export function TaskForm({
                     name="description"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Detailed Description</FormLabel>
+                        <div className="flex justify-between items-center">
+                            <FormLabel>Detailed Description</FormLabel>
+                            <Popover>
+                                <PopoverTrigger asChild>
+                                    <Button type="button" size="icon" variant="ghost" className="h-7 w-7">
+                                        <Smile className="h-4 w-4" />
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0 border-0">
+                                    <EmojiPicker onEmojiClick={handleEmojiSelect} />
+                                </PopoverContent>
+                            </Popover>
+                        </div>
                         <FormControl>
                            <Textarea 
                               placeholder="Add a more detailed description for this task..."
                               className="min-h-[120px]"
                               {...field}
+                              ref={descriptionRef}
                            />
                         </FormControl>
                         <FormMessage />
@@ -469,6 +505,7 @@ export function TaskForm({
                 </div>
 
               </div>
+            </ScrollArea>
           </form>
         </Form>
         <DialogFooter className="p-6 pt-4 border-t">

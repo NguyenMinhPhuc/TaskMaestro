@@ -10,13 +10,14 @@ import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
 import { Button } from './ui/button';
 import { Form, FormControl, FormField, FormItem, FormMessage } from './ui/form';
 import { Input } from './ui/input';
-import { Send, Heart, MessageCircleOff, Trash2 } from 'lucide-react';
+import { Send, Heart, MessageCircleOff, Trash2, Smile } from 'lucide-react';
 import { ScrollArea } from './ui/scroll-area';
 import { formatDistanceToNow } from 'date-fns';
 import { enUS } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from './ui/alert-dialog';
-
+import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
+import EmojiPicker, { EmojiClickData } from 'emoji-picker-react';
 
 interface TaskCommentsProps {
     taskId: string;
@@ -50,6 +51,13 @@ export function TaskComments({ taskId, comments, loggedInUser, commentText, onCo
     const onSubmit = (data: CommentFormValues) => {
         onCommentSubmit(data.text);
         form.reset();
+    };
+
+    const handleEmojiSelect = (emojiData: EmojiClickData) => {
+        const currentText = form.getValues('text');
+        const newText = currentText + emojiData.emoji;
+        form.setValue('text', newText);
+        onCommentTextChange(newText);
     };
     
     const sortedComments = [...comments].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
@@ -173,21 +181,33 @@ export function TaskComments({ taskId, comments, loggedInUser, commentText, onCo
                                                 {...field}
                                                 placeholder="Write a comment..."
                                                 autoComplete="off"
-                                                className="pr-12"
+                                                className="pr-20"
                                                 onChange={(e) => {
                                                     field.onChange(e);
                                                     onCommentTextChange(e.target.value);
                                                 }}
                                             />
-                                            <Button
-                                                type="submit"
-                                                size="icon"
-                                                variant="ghost"
-                                                className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8"
-                                                disabled={form.formState.isSubmitting}
-                                            >
-                                                <Send className="h-4 w-4" />
-                                            </Button>
+                                            <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center">
+                                                <Popover>
+                                                    <PopoverTrigger asChild>
+                                                        <Button type="button" size="icon" variant="ghost" className="h-8 w-8">
+                                                            <Smile className="h-4 w-4" />
+                                                        </Button>
+                                                    </PopoverTrigger>
+                                                    <PopoverContent className="w-auto p-0 border-0">
+                                                        <EmojiPicker onEmojiClick={handleEmojiSelect} />
+                                                    </PopoverContent>
+                                                </Popover>
+                                                <Button
+                                                    type="submit"
+                                                    size="icon"
+                                                    variant="ghost"
+                                                    className="h-8 w-8"
+                                                    disabled={form.formState.isSubmitting}
+                                                >
+                                                    <Send className="h-4 w-4" />
+                                                </Button>
+                                            </div>
                                         </div>
                                     </FormControl>
                                     <FormMessage />
@@ -200,5 +220,3 @@ export function TaskComments({ taskId, comments, loggedInUser, commentText, onCo
         </div>
     );
 }
-
-    
