@@ -143,7 +143,7 @@ export function TaskComments({ task, assignees, comments, loggedInUser, onCommen
         URL.revokeObjectURL(url);
     };
     
-    const handleSendEmail = () => {
+    const handleSendEmail = async () => {
         if (!generatedSummary) {
             toast({ title: "No Summary", description: "Please generate a summary first.", variant: "destructive" });
             return;
@@ -154,10 +154,8 @@ export function TaskComments({ task, assignees, comments, loggedInUser, onCommen
         }
 
         try {
-            // Use the synchronous version of marked.parse
-            const htmlBody = marked.parse(generatedSummary);
+            const htmlBody = await marked.parse(generatedSummary);
             const subject = `Báo cáo công việc: ${task.text}`;
-            // Correctly format the mailto link
             const mailtoLink = `mailto:${recipientEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(htmlBody)}`;
             window.location.href = mailtoLink;
         } catch (error) {
@@ -472,5 +470,3 @@ export function TaskComments({ task, assignees, comments, loggedInUser, onCommen
         </div>
     );
 }
-
-    
