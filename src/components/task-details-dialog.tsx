@@ -1,7 +1,6 @@
 
 "use client";
 
-import { useState } from 'react';
 import type { Task, User, Project, Status, Comment } from "@/lib/types";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { TaskItem } from "./task-item";
@@ -48,9 +47,9 @@ export function TaskDetailsDialog({
 
   if (!task) return null;
   
-  const handleCommentSubmit = (taskId: string, commentData: Omit<Comment, 'id' | 'createdAt' | 'likes' | 'userId' | 'userName' | 'userAvatar'>) => {
+  const handleCommentSubmit = (commentData: Omit<Comment, 'id' | 'createdAt' | 'likes' | 'userId' | 'userName' | 'userAvatar'>) => {
     if (!loggedInUser) return;
-    onCommentSubmit(taskId, {
+    onCommentSubmit(task.id, {
         ...commentData,
         userId: loggedInUser.id,
         userName: loggedInUser.name,
@@ -94,7 +93,7 @@ export function TaskDetailsDialog({
                         assignees={assignees}
                         comments={task.comments || []}
                         loggedInUser={loggedInUser}
-                        onCommentSubmit={(data) => handleCommentSubmit(task.id, data)}
+                        onCommentSubmit={handleCommentSubmit}
                         onCommentDelete={(commentId) => onCommentDelete(task.id, commentId)}
                         onCommentLikeToggle={(commentId) => onCommentLikeToggle(task.id, commentId)}
                         isLocked={isLockedForMember}
@@ -106,3 +105,5 @@ export function TaskDetailsDialog({
     </Dialog>
   );
 }
+
+    

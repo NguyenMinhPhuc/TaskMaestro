@@ -1,7 +1,6 @@
 
 "use client";
 
-import { useState } from 'react';
 import type { Task, User, Status, Comment, Project } from "@/lib/types";
 import { TaskItem } from "./task-item";
 import { FileText } from "lucide-react";
@@ -87,3 +86,5 @@ export function TaskList({ tasks, users, projects, loggedInUser, onTaskStatusCha
     </Accordion>
   );
 }
+
+    

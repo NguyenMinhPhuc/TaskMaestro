@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import type { Comment, Task, User } from '@/lib/types';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -10,9 +10,9 @@ import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
 import { Button } from './ui/button';
 import { Form, FormControl, FormField, FormItem, FormMessage } from './ui/form';
 import { Input } from './ui/input';
-import { Send, Heart, MessageCircleOff, Trash2, Smile, Paperclip, Link as LinkIcon, X, Sparkles, Loader2, PencilRuler } from 'lucide-react';
+import { Send, Heart, MessageCircleOff, Trash2, Smile, Paperclip, Link as LinkIcon, X, Sparkles, Loader2, PencilRuler, FileDown, MessageSquarePlus } from 'lucide-react';
 import { ScrollArea } from './ui/scroll-area';
-import { formatDistanceToNow } from 'date-fns';
+import { format, formatDistanceToNow } from 'date-fns';
 import { enUS } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from './ui/alert-dialog';
@@ -24,6 +24,7 @@ import { Badge } from './ui/badge';
 import { generateTaskSummary } from '@/app/actions';
 import { Textarea } from './ui/textarea';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './ui/collapsible';
+import { Separator } from './ui/separator';
 
 interface TaskCommentsProps {
     task: Task;
@@ -37,7 +38,7 @@ interface TaskCommentsProps {
 }
 
 const formSchema = z.object({
-    text: z.string().min(1, { message: 'Comment cannot be empty.' }).max(500, { message: 'Comment is too long.' }),
+    text: z.string().min(1, { message: 'Comment cannot be empty.' }).max(2500, { message: 'Comment is too long.' }),
 });
 
 type CommentFormValues = z.infer<typeof formSchema>;
@@ -53,7 +54,7 @@ const formatCommentText = (text: string): string => {
         .replace(/'/g, "&#039;");
 
     // Highlight @mentions
-    const formattedText = escapedText.replace(/@([a-zA-Z0-9\s_.-]+)/g, '<span class="mentioned-user">@$1</span>');
+    const formattedText = escapedText.replace(/@([a-zA-Z0-9\s_.-]+)/g, '<strong class="mentioned-user">@$1</strong>');
 
     return formattedText;
 };
@@ -77,6 +78,8 @@ export function TaskComments({ task, assignees, comments, loggedInUser, onCommen
     const [linkUrl, setLinkUrl] = useState("");
     const [attachedLink, setAttachedLink] = useState<{ title: string, url: string } | null>(null);
     const [reportTemplate, setReportTemplate] = useState(DEFAULT_TEMPLATE);
+    const [generatedSummary, setGeneratedSummary] = useState("");
+
 
     const form = useForm<CommentFormValues>({
         resolver: zodResolver(formSchema),
@@ -85,11 +88,12 @@ export function TaskComments({ task, assignees, comments, loggedInUser, onCommen
 
     const handleGenerateSummary = async () => {
         setIsGeneratingSummary(true);
+        setGeneratedSummary("");
         try {
             const result = await generateTaskSummary(task, assignees, reportTemplate || undefined);
             if (result.summaryText) {
-                form.setValue('text', result.summaryText, { shouldValidate: true });
-                toast({ title: "Summary Generated", description: "The summary has been added to your comment box." });
+                setGeneratedSummary(result.summaryText);
+                toast({ title: "Summary Generated", description: "The summary has been generated below." });
             } else {
                 toast({ title: "Error", description: result.error, variant: "destructive" });
             }
@@ -98,6 +102,43 @@ export function TaskComments({ task, assignees, comments, loggedInUser, onCommen
         } finally {
             setIsGeneratingSummary(false);
         }
+    };
+    
+    const handlePostSummaryAsComment = () => {
+        if (!generatedSummary) return;
+        onCommentSubmit({ text: generatedSummary });
+        setGeneratedSummary(""); // Clear the summary after posting
+        toast({ title: "Success", description: "The summary has been posted as a comment." });
+    };
+
+    const handleDownloadSummary = () => {
+        if (!generatedSummary) return;
+        
+        let content = `Báo cáo công việc: ${task.text}\n`;
+        content += `Ngày tạo báo cáo: ${format(new Date(), 'dd/MM/yyyy HH:mm')}\n`;
+        content += "========================================\n\n";
+        content += generatedSummary;
+        content += "\n\n========================================\n";
+        content += "Các liên kết liên quan từ thảo luận:\n";
+        
+        const relevantLinks = comments.filter(c => c.linkUrl);
+        if (relevantLinks.length > 0) {
+            relevantLinks.forEach(c => {
+                content += `- ${c.linkTitle}: ${c.linkUrl}\n`;
+            });
+        } else {
+            content += "Không có liên kết nào được tìm thấy.\n";
+        }
+
+        const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `report-${task.id}.txt`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
     };
 
 
@@ -141,35 +182,63 @@ export function TaskComments({ task, assignees, comments, loggedInUser, onCommen
 
     return (
         <div className="space-y-4 pt-2 border-t border-dashed">
-            <Collapsible>
-                <div className="flex justify-between items-center">
-                    <h4 className="text-sm font-semibold text-muted-foreground">Discussion</h4>
-                    <div className="flex items-center gap-2">
-                         <CollapsibleTrigger asChild>
-                             <Button variant="ghost" size="sm" className="h-8 text-xs">
-                                <PencilRuler className="mr-2"/>
-                                Tùy chỉnh mẫu báo cáo
-                             </Button>
-                         </CollapsibleTrigger>
-                        <Button variant="outline" size="sm" onClick={handleGenerateSummary} disabled={isGeneratingSummary || isLocked} className="h-8 text-xs">
-                            {isGeneratingSummary
-                                ? <Loader2 className="mr-2 animate-spin" />
-                                : <Sparkles className="mr-2" />
-                            }
-                            Generate AI Summary
-                        </Button>
+             <div className="space-y-2">
+                <Collapsible>
+                    <div className="flex justify-between items-center">
+                        <h4 className="text-sm font-semibold text-muted-foreground">Discussion</h4>
+                        <div className="flex items-center gap-2">
+                             <CollapsibleTrigger asChild>
+                                 <Button variant="ghost" size="sm" className="h-8 text-xs">
+                                    <PencilRuler className="mr-2"/>
+                                    Tùy chỉnh mẫu báo cáo
+                                 </Button>
+                             </CollapsibleTrigger>
+                            <Button variant="outline" size="sm" onClick={handleGenerateSummary} disabled={isGeneratingSummary || isLocked} className="h-8 text-xs">
+                                {isGeneratingSummary
+                                    ? <Loader2 className="mr-2 animate-spin" />
+                                    : <Sparkles className="mr-2" />
+                                }
+                                Generate AI Summary
+                            </Button>
+                        </div>
                     </div>
-                </div>
-                 <CollapsibleContent>
-                    <div className="pt-2">
+                     <CollapsibleContent>
+                        <div className="pt-2">
+                            <Textarea
+                                value={reportTemplate}
+                                onChange={(e) => setReportTemplate(e.target.value)}
+                                className="min-h-[150px] text-xs font-mono bg-muted/50"
+                            />
+                        </div>
+                    </CollapsibleContent>
+                </Collapsible>
+                
+                 {isGeneratingSummary && <p className="text-sm text-muted-foreground text-center">AI is generating the summary, please wait...</p>}
+                
+                 {generatedSummary && (
+                    <div className="space-y-2 rounded-md border bg-secondary/50 p-3">
+                        <Label htmlFor="ai-summary" className="text-sm font-semibold">Generated AI Report</Label>
                         <Textarea
-                            value={reportTemplate}
-                            onChange={(e) => setReportTemplate(e.target.value)}
-                            className="min-h-[150px] text-xs font-mono bg-muted/50"
+                            id="ai-summary"
+                            value={generatedSummary}
+                            onChange={(e) => setGeneratedSummary(e.target.value)}
+                            className="min-h-[200px] text-sm font-mono bg-background"
                         />
+                        <div className="flex justify-end gap-2 pt-2">
+                             <Button size="sm" variant="outline" onClick={handleDownloadSummary}>
+                                <FileDown className="mr-2" />
+                                Tải về file .txt
+                             </Button>
+                             <Button size="sm" onClick={handlePostSummaryAsComment}>
+                                <MessageSquarePlus className="mr-2" />
+                                Đăng làm bình luận
+                            </Button>
+                        </div>
                     </div>
-                </CollapsibleContent>
-            </Collapsible>
+                )}
+            </div>
+
+            <Separator />
 
             <ScrollArea className="h-48 pr-4">
                  <div className="space-y-4">
