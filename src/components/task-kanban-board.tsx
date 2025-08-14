@@ -17,7 +17,7 @@ interface KanbanColumnProps {
 
 const KanbanColumn = ({ title, tasks, users, loggedInUser, onTaskClick, onTaskStatusChange }: KanbanColumnProps) => {
   return (
-    <div className="flex flex-col flex-shrink-0 w-full sm:w-72 md:w-80">
+    <div className="flex flex-col flex-1 w-full">
       <div className="bg-muted rounded-lg p-2 h-full flex flex-col">
         <h3 className="font-semibold p-2 text-foreground">{title} ({tasks.length})</h3>
         <div className="flex-grow space-y-2 p-1 overflow-y-auto min-h-[300px]">
@@ -66,7 +66,7 @@ export function TaskKanbanBoard({ tasks, users, loggedInUser, onTaskStatusChange
   }
 
   return (
-    <div className="flex flex-col sm:flex-row gap-4 overflow-x-auto pb-4 -mx-6 px-6">
+    <div className="flex flex-col sm:flex-row gap-4 pb-4">
       <KanbanColumn title="Pending" tasks={columns.pending} users={users} loggedInUser={loggedInUser} onTaskClick={onTaskClick} onTaskStatusChange={onTaskStatusChange} />
       <KanbanColumn title="In Progress" tasks={columns.inProgress} users={users} loggedInUser={loggedInUser} onTaskClick={onTaskClick} onTaskStatusChange={onTaskStatusChange} />
       <KanbanColumn title="Completed" tasks={columns.completed} users={users} loggedInUser={loggedInUser} onTaskClick={onTaskClick} onTaskStatusChange={onTaskStatusChange} />
