@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import { useForm, Controller } from "react-hook-form";
+import { useForm, Controller, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Button } from "@/components/ui/button";
@@ -32,14 +32,16 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { getSuggestedDueDate } from "@/app/actions";
-import { Sparkles, Loader2, Check } from "lucide-react";
-import type { Task, User, Project } from "@/lib/types";
+import { Sparkles, Loader2, Check, Plus, Trash2, Link } from "lucide-react";
+import type { Task, User, Project, LinkAttachment } from "@/lib/types";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "./ui/command";
 import { cn } from "@/lib/utils";
 import { Badge } from "./ui/badge";
 import { ScrollArea } from "./ui/scroll-area";
 import { Textarea } from "./ui/textarea";
+import { v4 as uuidv4 } from 'uuid';
+import { Separator } from "./ui/separator";
 
 
 const formSchema = z.object({
@@ -49,6 +51,13 @@ const formSchema = z.object({
   dueDate: z.string().nullable(),
   assigneeIds: z.array(z.string()).min(0),
   estimatedHours: z.coerce.number().min(0, "Hours must be a positive number").optional(),
+  links: z.array(
+    z.object({
+        id: z.string(),
+        title: z.string().min(1, "Link title cannot be empty."),
+        url: z.string().url("Please enter a valid URL."),
+    })
+  ).optional(),
 });
 
 type TaskFormValues = z.infer<typeof formSchema>;
@@ -81,6 +90,8 @@ export function TaskForm({
   
   const isNewTask = task === null;
   const isMember = loggedInUser.role === 'member';
+  const [linkTitle, setLinkTitle] = useState("");
+  const [linkUrl, setLinkUrl] = useState("");
 
   const assignableUsers = useMemo(() => {
     const activeProject = allProjects.find(p => p.id === projectId);
@@ -97,8 +108,37 @@ export function TaskForm({
       dueDate: null,
       assigneeIds: isMember ? [loggedInUser.id] : [],
       estimatedHours: 0,
+      links: [],
     },
   });
+
+  const { fields: linkFields, append: appendLink, remove: removeLink } = useFieldArray({
+    control: form.control,
+    name: "links",
+  });
+
+  const handleAddLink = () => {
+    if (linkTitle.trim() !== "" && linkUrl.trim() !== "") {
+        try {
+            z.string().url().parse(linkUrl); // Validate URL before adding
+            appendLink({ id: uuidv4(), title: linkTitle, url: linkUrl });
+            setLinkTitle("");
+            setLinkUrl("");
+        } catch (error) {
+            toast({
+                variant: "destructive",
+                title: "Invalid URL",
+                description: "Please enter a valid URL for the link.",
+            });
+        }
+    } else {
+        toast({
+            variant: "destructive",
+            title: "Missing Information",
+            description: "Please provide both a title and a URL for the link.",
+        });
+    }
+  };
 
    useEffect(() => {
      if(isOpen){
@@ -109,7 +149,8 @@ export function TaskForm({
             priority: "medium",
             dueDate: null,
             assigneeIds: isMember ? [loggedInUser.id] : [],
-            estimatedHours: 0
+            estimatedHours: 0,
+            links: [],
           });
         } else {
           const dueDate = task.dueDate ? new Date(task.dueDate) : null;
@@ -120,6 +161,7 @@ export function TaskForm({
             dueDate: dueDate ? dueDate.toISOString().split('T')[0] : null,
             assigneeIds: task.assigneeIds || [],
             estimatedHours: task.estimatedHours || 0,
+            links: task.links || [],
           });
         }
      }
@@ -171,6 +213,7 @@ export function TaskForm({
                 creatorId: loggedInUser.id,
                 status: 'pending',
                 acceptedByIds: [],
+                links: data.links || [],
                 estimatedHours: data.estimatedHours || 0,
             };
             await onTaskCreate(newTask);
@@ -181,6 +224,7 @@ export function TaskForm({
                 dueDate: dueDateValue,
                 assigneeIds: data.assigneeIds || [],
                 priority: data.priority as "low" | "medium" | "high",
+                links: data.links || [],
                 estimatedHours: data.estimatedHours || 0,
             });
             toast({ title: "Task Updated", description: "The task has been updated successfully." });
@@ -392,6 +436,38 @@ export function TaskForm({
                     </FormItem>
                   )}
                 />
+
+                <Separator />
+                
+                <div>
+                    <FormLabel>Link Attachments</FormLabel>
+                    <div className="space-y-2 mt-2">
+                        {linkFields.map((field, index) => (
+                            <div key={field.id} className="flex items-center gap-2 p-2 rounded-md border">
+                                <Link className="h-4 w-4 text-muted-foreground" />
+                                <div className="flex-1">
+                                    <p className="text-sm font-medium">{field.title}</p>
+                                    <p className="text-xs text-muted-foreground truncate">{field.url}</p>
+                                </div>
+                                <Button type="button" variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => removeLink(index)}>
+                                    <Trash2 className="h-4 w-4"/>
+                                </Button>
+                            </div>
+                        ))}
+                    </div>
+                     <div className="flex items-end gap-2 mt-2">
+                        <div className="flex-1 space-y-1">
+                            <Label htmlFor="link-title" className="text-xs">Title</Label>
+                            <Input id="link-title" placeholder="e.g. Design Mockup" value={linkTitle} onChange={(e) => setLinkTitle(e.target.value)} />
+                        </div>
+                        <div className="flex-1 space-y-1">
+                            <Label htmlFor="link-url" className="text-xs">URL</Label>
+                            <Input id="link-url" placeholder="https://..." value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} />
+                        </div>
+                        <Button type="button" size="sm" variant="outline" onClick={handleAddLink}><Plus className="h-4 w-4 mr-1"/>Add</Button>
+                    </div>
+                </div>
+
               </div>
             </ScrollArea>
           </form>

@@ -33,6 +33,12 @@ export interface Project {
   endDate?: string | null;
 }
 
+export interface LinkAttachment {
+  id: string;
+  url: string;
+  title: string;
+}
+
 export interface Task {
   id: string;
   text: string;
@@ -45,6 +51,7 @@ export interface Task {
   creatorId: string;
   createdAt: string; // ISO string
   comments: Comment[];
+  links?: LinkAttachment[]; // New field for link attachments
   isConfirmed?: boolean; // New field for manager confirmation
   acceptedByIds?: string[]; // New field for tracking task acceptance by assignees
   estimatedHours?: number; // New field for estimated hours

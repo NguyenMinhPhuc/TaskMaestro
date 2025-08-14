@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import type { Task, Priority, User, Status, Project } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Trash2, Calendar, User as UserIcon, CheckCircle, CircleDashed, Loader, MessageSquare, Edit, PlayCircle, ShieldCheck, Sparkles, ShieldAlert, Clock, CheckCheck, Hand, AlertTriangle, MoreVertical, ChevronDown } from "lucide-react";
+import { Trash2, Calendar, User as UserIcon, CheckCircle, CircleDashed, Loader, MessageSquare, Edit, PlayCircle, ShieldCheck, Sparkles, ShieldAlert, Clock, CheckCheck, Hand, AlertTriangle, MoreVertical, ChevronDown, Link as LinkIcon } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
@@ -304,7 +304,9 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                         <ChevronDown className={cn("h-4 w-4 ml-1 transition-transform", isDescriptionVisible && "rotate-180")} />
                     </Button>
                     {isDescriptionVisible && (
-                         <div className="mt-2 text-sm text-muted-foreground whitespace-pre-wrap p-3 rounded-md bg-secondary" dangerouslySetInnerHTML={{ __html: task.description }} />
+                         <div className="mt-2 text-sm text-muted-foreground whitespace-pre-wrap p-3 rounded-md bg-secondary">
+                            {task.description}
+                         </div>
                     )}
                 </div>
             )}
@@ -348,7 +350,7 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                      {task.isOverdue && (
                         <Badge variant="destructive" className="capitalize">
                             Overdue
@@ -357,6 +359,16 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                      <Badge variant="outline" className={cn("capitalize", priorityStyles[task.priority])}>
                         {task.priority}
                     </Badge>
+                     {task.links && task.links.length > 0 && (
+                        task.links.map(link => (
+                            <a key={link.id} href={link.url} target="_blank" rel="noopener noreferrer">
+                                <Badge variant="secondary" className="hover:bg-primary/20 transition-colors">
+                                    <LinkIcon className="h-3 w-3 mr-1.5" />
+                                    {link.title}
+                                </Badge>
+                            </a>
+                        ))
+                     )}
                      <div className="flex items-center -space-x-2">
                         {assignees.length > 0 ? (
                             assignees.map(assignee => (

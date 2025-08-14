@@ -141,7 +141,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
                     comments: data.comments?.map((c: any) => ({
                         ...c,
                         createdAt: c.createdAt instanceof Timestamp ? c.createdAt.toDate().toISOString() : c.createdAt
-                    })) || []
+                    })) || [],
+                    links: data.links || [],
                 } as Task
             });
             setTasks(tasksData);

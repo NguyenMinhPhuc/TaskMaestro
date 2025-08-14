@@ -324,6 +324,7 @@ export async function addTaskInFirestore(taskData: Omit<Task, 'id' | 'createdAt'
         dueDate: (taskData.dueDate && typeof taskData.dueDate === 'string' && taskData.dueDate.trim() !== '') ? Timestamp.fromDate(new Date(taskData.dueDate)) : null,
         createdAt: Timestamp.now(),
         comments: [],
+        links: taskData.links || [],
         acceptedByIds: [],
         estimatedHours: taskData.estimatedHours || 0,
         isOverdue: false,
