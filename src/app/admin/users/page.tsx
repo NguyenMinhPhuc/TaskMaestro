@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, Trash2, Edit, Home, Database, FolderKanban, Upload, Loader2 } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Edit, Home, Database, FolderKanban, Upload, Loader2, Search } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { UserForm } from '@/components/user-form';
@@ -39,6 +39,7 @@ export default function UserManagementPage() {
     const [editingUser, setEditingUser] = useState<User | null>(null);
     const [deletingUser, setDeletingUser] = useState<User | null>(null);
     const [filterProjectId, setFilterProjectId] = useState<string>('all');
+    const [searchQuery, setSearchQuery] = useState('');
     
     const handleUserUpdate = async (isNew: boolean, userData: Omit<User, 'id'>, id?: string) => {
         try {
@@ -171,11 +172,20 @@ export default function UserManagementPage() {
             manageableUsers = users.filter(u => userIdsInAccessibleProjects.has(u.id));
         }
 
-        if (filterProjectId === 'all') {
-            return manageableUsers;
+        if (filterProjectId !== 'all') {
+            manageableUsers = manageableUsers.filter(user => user.projectIds?.includes(filterProjectId));
         }
-        return manageableUsers.filter(user => user.projectIds?.includes(filterProjectId));
-    }, [users, projects, filterProjectId, loggedInUser]);
+
+        if (searchQuery) {
+            const lowercasedQuery = searchQuery.toLowerCase();
+            manageableUsers = manageableUsers.filter(user => 
+                user.name.toLowerCase().includes(lowercasedQuery) ||
+                user.email.toLowerCase().includes(lowercasedQuery)
+            );
+        }
+
+        return manageableUsers;
+    }, [users, projects, filterProjectId, loggedInUser, searchQuery]);
 
     const manageableProjectsForFiltering = useMemo(() => {
         if (!loggedInUser) return [];
@@ -278,7 +288,16 @@ export default function UserManagementPage() {
                             </div>
                         </CardHeader>
                         <CardContent>
-                            <div className="mb-4">
+                            <div className="flex flex-col sm:flex-row gap-4 mb-4">
+                                <div className="relative flex-grow">
+                                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                     <Input
+                                        placeholder="Tìm kiếm theo tên hoặc email..."
+                                        value={searchQuery}
+                                        onChange={(e) => setSearchQuery(e.target.value)}
+                                        className="pl-10 w-full"
+                                     />
+                                </div>
                                 <Select value={filterProjectId} onValueChange={setFilterProjectId}>
                                     <SelectTrigger className="w-full sm:w-[280px]">
                                         <SelectValue placeholder="Lọc theo dự án..." />

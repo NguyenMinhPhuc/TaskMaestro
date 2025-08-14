@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, Trash2, Edit, Home, UserCog } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Edit, Home, UserCog, Search } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { ProjectForm } from '@/components/project-form';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
@@ -23,6 +23,7 @@ import { format } from 'date-fns';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
+import { Input } from '@/components/ui/input';
 
 export default function ProjectManagementPage() {
     const router = useRouter();
@@ -35,6 +36,7 @@ export default function ProjectManagementPage() {
     const [editingProject, setEditingProject] = useState<Project | null>(null);
     const [deletingProject, setDeletingProject] = useState<Project | null>(null);
     const [showEndedProjects, setShowEndedProjects] = useState(true);
+    const [searchQuery, setSearchQuery] = useState('');
 
     useEffect(() => {
         setIsLoading(authLoading || dataLoading);
@@ -96,17 +98,24 @@ export default function ProjectManagementPage() {
             filteredProjects = projects.filter(p => loggedInUser.managedProjectIds?.includes(p.id));
          }
 
-         if (showEndedProjects) {
-            return filteredProjects;
+         if (!showEndedProjects) {
+             filteredProjects = filteredProjects.filter(p => {
+                if (!p.endDate) return true; // Always show projects without an end date
+                const today = new Date();
+                today.setHours(0,0,0,0);
+                return new Date(p.endDate) >= today;
+             });
+         }
+         
+         if (searchQuery) {
+            const lowercasedQuery = searchQuery.toLowerCase();
+            filteredProjects = filteredProjects.filter(project => 
+                project.name.toLowerCase().includes(lowercasedQuery)
+            );
          }
 
-         return filteredProjects.filter(p => {
-            if (!p.endDate) return true; // Always show projects without an end date
-            const today = new Date();
-            today.setHours(0,0,0,0);
-            return new Date(p.endDate) >= today;
-         });
-    }, [projects, loggedInUser, showEndedProjects]);
+         return filteredProjects;
+    }, [projects, loggedInUser, showEndedProjects, searchQuery]);
      
     const usersMap = useMemo(() => {
         return users.reduce((acc, user) => {
@@ -135,7 +144,7 @@ export default function ProjectManagementPage() {
     if (isLoading || !loggedInUser) {
         return (
             <div className="min-h-screen bg-background p-4 sm:p-6 md:p-8">
-                <div className="mx-auto max-w-4xl w-full space-y-4">
+                <div className="mx-auto max-w-6xl w-full space-y-4">
                     <Skeleton className="h-10 w-48" />
                     <Skeleton className="h-20 w-full" />
                     <Skeleton className="h-64 w-full" />
@@ -174,13 +183,24 @@ export default function ProjectManagementPage() {
                             </Button>
                         </CardHeader>
                         <CardContent>
-                             <div className="flex items-center space-x-2 mb-4">
-                                <Switch
-                                    id="show-ended-projects"
-                                    checked={showEndedProjects}
-                                    onCheckedChange={setShowEndedProjects}
-                                />
-                                <Label htmlFor="show-ended-projects">Hiển thị các dự án đã kết thúc</Label>
+                             <div className="flex flex-col sm:flex-row gap-4 mb-4">
+                                <div className="relative flex-grow">
+                                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                    <Input
+                                        placeholder="Tìm kiếm tên dự án..."
+                                        value={searchQuery}
+                                        onChange={(e) => setSearchQuery(e.target.value)}
+                                        className="pl-10 w-full"
+                                    />
+                                </div>
+                                <div className="flex items-center space-x-2 flex-shrink-0">
+                                    <Switch
+                                        id="show-ended-projects"
+                                        checked={showEndedProjects}
+                                        onCheckedChange={setShowEndedProjects}
+                                    />
+                                    <Label htmlFor="show-ended-projects">Hiển thị các dự án đã kết thúc</Label>
+                                </div>
                             </div>
                             <div className="rounded-md border">
                                 <Table>
@@ -329,5 +349,3 @@ export default function ProjectManagementPage() {
         </>
     );
 }
-
-    
