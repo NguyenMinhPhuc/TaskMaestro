@@ -10,7 +10,7 @@ import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
 import { Button } from './ui/button';
 import { Form, FormControl, FormField, FormItem, FormMessage } from './ui/form';
 import { Input } from './ui/input';
-import { Send, Heart, MessageCircleOff, Trash2, Smile, Paperclip, Link as LinkIcon, X, Sparkles, Loader2, PencilRuler, FileDown, MessageSquarePlus } from 'lucide-react';
+import { Send, Heart, MessageCircleOff, Trash2, Smile, Paperclip, Link as LinkIcon, X, Sparkles, Loader2, PencilRuler, FileDown, MessageSquarePlus, Mail } from 'lucide-react';
 import { ScrollArea } from './ui/scroll-area';
 import { format, formatDistanceToNow } from 'date-fns';
 import { enUS } from 'date-fns/locale';
@@ -25,6 +25,7 @@ import { generateTaskSummary } from '@/app/actions';
 import { Textarea } from './ui/textarea';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './ui/collapsible';
 import { Separator } from './ui/separator';
+import { marked } from 'marked';
 
 interface TaskCommentsProps {
     task: Task;
@@ -79,6 +80,7 @@ export function TaskComments({ task, assignees, comments, loggedInUser, onCommen
     const [attachedLink, setAttachedLink] = useState<{ title: string, url: string } | null>(null);
     const [reportTemplate, setReportTemplate] = useState(DEFAULT_TEMPLATE);
     const [generatedSummary, setGeneratedSummary] = useState("");
+    const [recipientEmail, setRecipientEmail] = useState("");
 
 
     const form = useForm<CommentFormValues>({
@@ -139,6 +141,27 @@ export function TaskComments({ task, assignees, comments, loggedInUser, onCommen
         link.click();
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
+    };
+    
+    const handleSendEmail = async () => {
+        if (!generatedSummary) {
+            toast({ title: "No Summary", description: "Please generate a summary first.", variant: "destructive" });
+            return;
+        }
+        if (!recipientEmail || !z.string().email().safeParse(recipientEmail).success) {
+            toast({ title: "Invalid Email", description: "Please enter a valid recipient email address.", variant: "destructive" });
+            return;
+        }
+
+        try {
+            const htmlBody = await marked.parse(generatedSummary);
+            const subject = `Báo cáo công việc: ${task.text}`;
+            const mailtoLink = `mailto:${recipientEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(htmlBody)}`;
+            window.location.href = mailtoLink;
+        } catch (error) {
+            console.error("Error creating email:", error);
+            toast({ title: "Error", description: "Could not create email link.", variant: "destructive" });
+        }
     };
 
 
@@ -224,15 +247,31 @@ export function TaskComments({ task, assignees, comments, loggedInUser, onCommen
                             onChange={(e) => setGeneratedSummary(e.target.value)}
                             className="min-h-[200px] text-sm font-mono bg-background"
                         />
-                        <div className="flex justify-end gap-2 pt-2">
-                             <Button size="sm" variant="outline" onClick={handleDownloadSummary}>
-                                <FileDown className="mr-2" />
-                                Tải về file .txt
-                             </Button>
-                             <Button size="sm" onClick={handlePostSummaryAsComment}>
-                                <MessageSquarePlus className="mr-2" />
-                                Đăng làm bình luận
-                            </Button>
+                        <div className="space-y-2 pt-2">
+                             <div className="flex justify-end gap-2">
+                                <Button size="sm" variant="outline" onClick={handleDownloadSummary}>
+                                    <FileDown className="mr-2" />
+                                    Tải về file .txt
+                                </Button>
+                                <Button size="sm" onClick={handlePostSummaryAsComment}>
+                                    <MessageSquarePlus className="mr-2" />
+                                    Đăng làm bình luận
+                                </Button>
+                            </div>
+                             <Separator />
+                            <div className="flex items-center justify-end gap-2">
+                                 <Input 
+                                    type="email" 
+                                    placeholder="recipient@example.com"
+                                    className="h-9 max-w-xs"
+                                    value={recipientEmail}
+                                    onChange={(e) => setRecipientEmail(e.target.value)}
+                                 />
+                                 <Button size="sm" variant="outline" onClick={handleSendEmail}>
+                                    <Mail className="mr-2"/>
+                                    Gửi qua Email
+                                 </Button>
+                             </div>
                         </div>
                     </div>
                 )}
@@ -431,5 +470,3 @@ export function TaskComments({ task, assignees, comments, loggedInUser, onCommen
         </div>
     );
 }
-
-    
