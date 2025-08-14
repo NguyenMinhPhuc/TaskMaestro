@@ -1,3 +1,4 @@
+
 'use server';
 
 /**
@@ -38,7 +39,7 @@ const prompt = ai.definePrompt({
   name: 'suggestDueDatePrompt',
   input: {schema: SuggestDueDateInputSchema},
   output: {schema: SuggestDueDateOutputSchema},
-  model: googleAI.model('gemini-1.5-flash-latest'),
+  model: googleAI.model('gemini-1.5-flash'),
   prompt: `Given the following task description, suggest a due date in ISO 8601 format (YYYY-MM-DD). Consider the complexity and urgency of the task when suggesting the date.\n\nTask Description: {{{taskDescription}}}`,
 });
 
