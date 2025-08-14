@@ -101,14 +101,43 @@ export default function Home() {
   }, [tasks, activeProjectId, loggedInUser]);
 
   const filteredTasks = useMemo(() => {
-    return tasksForRole.filter(task => {
+    let tasksToFilter = tasksForRole.filter(task => {
       const keywordMatch = task.text
         .toLowerCase()
         .includes(filters.keyword.toLowerCase());
       const statusMatch = filters.status === "all" || filters.status === task.status;
       return keywordMatch && statusMatch;
     });
-  }, [tasksForRole, filters]);
+
+    // Sort tasks based on priority
+    if (loggedInUser) {
+        const getTaskSortScore = (task: Task): number => {
+            const isAssignee = (task.assigneeIds || []).includes(loggedInUser.id);
+            if (isAssignee) return 1;
+
+            const isCreator = task.creatorId === loggedInUser.id;
+            if (isCreator) return 2;
+
+            const isManagerOfProject = loggedInUser.role === 'admin' || (loggedInUser.managedProjectIds || []).includes(task.projectId);
+            if (isManagerOfProject) return 3;
+
+            return 4;
+        };
+        
+        tasksToFilter.sort((a, b) => {
+            const scoreA = getTaskSortScore(a);
+            const scoreB = getTaskSortScore(b);
+            if (scoreA !== scoreB) {
+                return scoreA - scoreB;
+            }
+            // If scores are the same, sort by creation date (newest first)
+            return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        });
+    }
+
+
+    return tasksToFilter;
+  }, [tasksForRole, filters, loggedInUser]);
 
   const taskCounts = useMemo(() => {
     return tasksForRole.reduce(
@@ -451,5 +480,3 @@ export default function Home() {
     </main>
   );
 }
-
-    
