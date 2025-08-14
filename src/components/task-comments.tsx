@@ -38,6 +38,22 @@ const formSchema = z.object({
 
 type CommentFormValues = z.infer<typeof formSchema>;
 
+const formatCommentText = (text: string): string => {
+    if (!text) return "";
+    // Escape HTML to prevent XSS, then apply formatting
+    const escapedText = text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+
+    // Highlight @mentions
+    const formattedText = escapedText.replace(/@([a-zA-Z0-9\s_.-]+)/g, '<span class="mentioned-user">@$1</span>');
+
+    return formattedText;
+};
+
 export function TaskComments({ taskId, comments, loggedInUser, onCommentSubmit, onCommentLikeToggle, onCommentDelete, isLocked = false }: TaskCommentsProps) {
     const { toast } = useToast();
     const [isLinkPopoverOpen, setIsLinkPopoverOpen] = useState(false);
@@ -116,7 +132,10 @@ export function TaskComments({ taskId, comments, loggedInUser, onCommentSubmit, 
                                             "rounded-md px-3 py-2",
                                             isOwnComment ? "bg-accent text-accent-foreground" : "bg-secondary text-secondary-foreground"
                                         )}>
-                                            <p className="text-sm whitespace-pre-wrap">{comment.text}</p>
+                                            <p 
+                                                className="text-sm whitespace-pre-wrap"
+                                                dangerouslySetInnerHTML={{ __html: formatCommentText(comment.text) }}
+                                            />
                                             {comment.linkUrl && (
                                                 <a href={comment.linkUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-2 rounded-md bg-background/50 px-2 py-1 text-xs font-medium hover:bg-background/80">
                                                     <LinkIcon className="h-3 w-3"/>
@@ -279,3 +298,5 @@ export function TaskComments({ taskId, comments, loggedInUser, onCommentSubmit, 
         </div>
     );
 }
+
+    

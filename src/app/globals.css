@@ -1,3 +1,4 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -111,4 +112,9 @@
      .markdown-content h3 {
         @apply text-base;
     }
+    .mentioned-user {
+        @apply font-bold text-primary bg-primary/10 px-1 rounded-sm;
+    }
 }
+
+    
