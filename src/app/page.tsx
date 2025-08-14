@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { BarChart2, FolderKanban, LogOut, UserCog, PlusCircle, Pencil, Upload, Menu } from 'lucide-react';
+import { BarChart2, FolderKanban, LogOut, UserCog, PlusCircle, Pencil, Upload, Menu, KeyRound } from 'lucide-react';
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { useAuth } from "@/hooks/use-auth";
 import { useData } from "@/hooks/use-data";
@@ -19,6 +19,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
+import { ChangePasswordForm } from "@/components/change-password-form";
 
 export default function Home() {
   const { signOut } = useAuth();
@@ -26,7 +27,8 @@ export default function Home() {
   const { toast } = useToast();
   
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
-  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isTaskFormOpen, setIsTaskFormOpen] = useState(false);
+  const [isPasswordFormOpen, setIsPasswordFormOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [isAvatarPopoverOpen, setIsAvatarPopoverOpen] = useState(false);
 
@@ -102,12 +104,12 @@ export default function Home() {
 
   const openNewTaskForm = () => {
     setEditingTask(null);
-    setIsFormOpen(true);
+    setIsTaskFormOpen(true);
   };
 
   const openEditTaskForm = (task: Task) => {
     setEditingTask(task);
-    setIsFormOpen(true);
+    setIsTaskFormOpen(true);
   };
   
   const handleAvatarSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -189,29 +191,33 @@ export default function Home() {
                           </div>
                         </div>
                       </PopoverTrigger>
-                      <PopoverContent className="w-auto">
-                        <div className="grid gap-4">
-                          <div className="space-y-2">
-                            <h4 className="font-medium leading-none">Đổi Avatar</h4>
+                      <PopoverContent className="w-auto p-0">
+                        <div className="p-4 grid gap-4">
+                           <div className="space-y-2">
+                            <h4 className="font-medium leading-none">Cài đặt tài khoản</h4>
                             <p className="text-sm text-muted-foreground">
-                              Tải lên ảnh mới từ máy tính của bạn.
+                              Quản lý thông tin cá nhân của bạn.
                             </p>
                           </div>
-                          <div className="grid gap-2">
-                            <Input
-                                id="avatar-upload"
-                                type="file"
-                                accept="image/png, image/jpeg, image/gif"
-                                className="hidden"
-                                onChange={handleAvatarSelect}
-                              />
-                             <Button asChild variant="outline">
-                                <label htmlFor="avatar-upload" className="cursor-pointer">
-                                  <Upload className="mr-2" />
-                                  Chọn ảnh từ máy tính
-                                </label>
-                              </Button>
-                          </div>
+                           <div className="grid gap-2">
+                              <Input
+                                  id="avatar-upload"
+                                  type="file"
+                                  accept="image/png, image/jpeg, image/gif"
+                                  className="hidden"
+                                  onChange={handleAvatarSelect}
+                                />
+                               <Button asChild variant="outline">
+                                  <label htmlFor="avatar-upload" className="cursor-pointer">
+                                    <Upload className="mr-2" />
+                                    Đổi ảnh đại diện
+                                  </label>
+                                </Button>
+                               <Button variant="outline" onClick={() => { setIsPasswordFormOpen(true); setIsAvatarPopoverOpen(false); }}>
+                                    <KeyRound className="mr-2" />
+                                    Đổi mật khẩu
+                                </Button>
+                           </div>
                         </div>
                       </PopoverContent>
                     </Popover>
@@ -329,10 +335,10 @@ export default function Home() {
         </Card>
       </div>
 
-       {isFormOpen && activeProjectId && (
+       {isTaskFormOpen && activeProjectId && (
          <TaskForm
-            isOpen={isFormOpen}
-            onOpenChange={setIsFormOpen}
+            isOpen={isTaskFormOpen}
+            onOpenChange={setIsTaskFormOpen}
             task={editingTask}
             allUsersMap={allUsersMap}
             allProjects={projects}
@@ -342,8 +348,12 @@ export default function Home() {
             onTaskUpdate={editTask}
         />
        )}
+       
+       <ChangePasswordForm
+          isOpen={isPasswordFormOpen}
+          onOpenChange={setIsPasswordFormOpen}
+        />
+
     </main>
   );
 }
-
-    

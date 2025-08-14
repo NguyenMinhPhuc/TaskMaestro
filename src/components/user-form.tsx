@@ -16,6 +16,7 @@ import { ScrollArea } from './ui/scroll-area';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
 import { useData } from '@/hooks/use-data';
+import { updateUserPassword } from '@/app/actions';
 
 const baseSchema = z.object({
   name: z.string().min(1, "Tên không được để trống."),
@@ -23,6 +24,7 @@ const baseSchema = z.object({
   role: z.enum(["admin", "manager", "member"]),
   projectIds: z.array(z.string()).optional(),
   managedProjectIds: z.array(z.string()).optional(),
+  password: z.string().optional(),
 });
 
 const refinement = (data: z.infer<typeof baseSchema>) => {
@@ -42,7 +44,7 @@ const createFormSchema = baseSchema.extend({
 }).refine(refinement, refinementArgs);
 
 const editFormSchema = baseSchema.extend({
-    password: z.string().optional(),
+    password: z.string().min(6, "Mật khẩu phải có ít nhất 6 ký tự.").optional().or(z.literal('')),
 }).refine(refinement, refinementArgs);
 
 
@@ -88,7 +90,7 @@ export function UserForm({
         form.reset({
           name: user.name,
           email: user.email,
-          password: '', // Password is not fetched, so it's always empty for edits
+          password: '',
           role: user.role,
           projectIds: user.projectIds || [],
           managedProjectIds: user.managedProjectIds || [],
@@ -123,16 +125,16 @@ export function UserForm({
             toast({ variant: "destructive", title: "Lỗi", description: result.error });
         }
       } else if(user) {
-        // Don't send password if it's empty during edit
         const { password, ...updateData } = data;
         const finalUpdateData: Partial<User> = {
             ...updateData,
             managedProjectIds: data.role === 'manager' ? data.managedProjectIds : [],
         };
-        if (password) {
-            // This field should not exist on the type, but we handle it just in case
-            // In a real app, you would have a separate API for password changes.
+
+        if (password && password.length >= 6) {
+           await updateUserPassword(user.id, password);
         }
+        
         await editUser(user.id, finalUpdateData);
         toast({ title: 'Thành công', description: 'Thông tin người dùng đã được cập nhật.' });
         onOpenChange(false);
@@ -176,15 +178,15 @@ export function UserForm({
                   </FormItem>
                 )} />
 
-                {isNewUser && (
-                    <FormField control={form.control} name="password" render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Mật khẩu</FormLabel>
-                            <FormControl><Input type="password" {...field} /></FormControl>
-                            <FormMessage />
-                        </FormItem>
-                    )} />
-                )}
+                <FormField control={form.control} name="password" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>
+                      {isNewUser ? 'Mật khẩu' : 'Mật khẩu mới (để trống nếu không đổi)'}
+                    </FormLabel>
+                    <FormControl><Input type="password" {...field} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )} />
                 
                 <FormField control={form.control} name="role" render={({ field }) => (
                   <FormItem>
@@ -270,5 +272,3 @@ export function UserForm({
     </Dialog>
   );
 }
-
-    

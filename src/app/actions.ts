@@ -125,6 +125,19 @@ export async function editUserInFirestore(userId: string, userData: Partial<Omit
     await batch.commit();
 }
 
+export async function updateUserPassword(userId: string, newPassword: string): Promise<{ success: boolean; error?: string }> {
+    const { adminAuth } = await initFirebaseAdmin();
+    try {
+        await adminAuth.updateUser(userId, {
+            password: newPassword,
+        });
+        return { success: true };
+    } catch (error: any) {
+        console.error("Error updating password:", error);
+        return { success: false, error: `Không thể cập nhật mật khẩu: ${error.message}` };
+    }
+}
+
 export async function deleteUserInFirestore(userId: string) {
     const { adminAuth, adminDb, admin } = await initFirebaseAdmin();
     const { arrayRemove } = admin.firestore.FieldValue;

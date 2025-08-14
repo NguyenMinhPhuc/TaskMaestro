@@ -18,6 +18,7 @@ import {
     createUser,
     createUsersFromExcel,
     editUserInFirestore,
+    updateUserPassword,
     deleteUserInFirestore,
     addProjectInFirestore,
     editProjectInFirestore,
@@ -44,6 +45,7 @@ interface DataContextType {
     addUser: (userData: Omit<User, 'projectIds' | 'managedProjectIds' | 'id'>) => Promise<{ success: boolean; error?: string }>;
     createUsersFromExcel: (usersData: Omit<User, 'projectIds' | 'managedProjectIds' | 'id'>[]) => Promise<{ success: boolean; results: { email: string, success: boolean, error?: string }[] }>;
     editUser: (userId: string, userData: Partial<Omit<User, 'id'>>) => Promise<void>;
+    updateUserPassword: (userId: string, newPassword: string) => Promise<{ success: boolean; error?: string }>;
     deleteUser: (userId: string) => Promise<void>;
     
     // Project actions
@@ -240,6 +242,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         addUser,
         createUsersFromExcel,
         editUser,
+        updateUserPassword,
         deleteUser,
         addProject,
         editProject,
