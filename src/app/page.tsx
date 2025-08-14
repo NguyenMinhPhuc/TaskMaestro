@@ -351,26 +351,34 @@ export default function Home() {
                         )}
                     </div>
                     {summaryStats && (
-                        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground border-t pt-2">
-                           <div className="flex items-center gap-1.5 font-semibold">
-                                <Briefcase />
-                                <span>Dự án đang quản lý ({summaryStats.managedProjectsCount})</span>
-                           </div>
-                            <div className="flex items-center gap-1.5 font-semibold">
-                                <ListTodo />
-                                <span>Số task liên quan ({summaryStats.assignedTasksCount}):</span>
+                        <div className="mt-4 flex flex-col gap-2 border-t pt-2">
+                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                               <div className="flex items-center gap-1.5 font-semibold">
+                                    <Briefcase />
+                                    <span>Dự án đang quản lý ({summaryStats.managedProjectsCount})</span>
+                               </div>
+                                <div className="flex items-center gap-1.5 font-semibold">
+                                    <ListTodo />
+                                    <span>Số task liên quan ({summaryStats.assignedTasksCount}):</span>
+                                </div>
+                                <div className="flex items-center gap-1.5">
+                                    <CircleDashed className="text-gray-500" />
+                                    <span>chờ ({summaryStats.pending})</span>
+                                </div>
+                                <div className="flex items-center gap-1.5">
+                                    <Loader className="text-blue-500"/>
+                                    <span>đang làm ({summaryStats['in-progress']})</span>
+                                </div>
+                                 <div className="flex items-center gap-1.5">
+                                    <CheckCircle className="text-green-500" />
+                                    <span>hoàn thành ({summaryStats.completed})</span>
+                                </div>
                             </div>
-                            <div className="flex items-center gap-1.5">
-                                <CircleDashed className="text-gray-500" />
-                                <span>chờ ({summaryStats.pending})</span>
-                            </div>
-                            <div className="flex items-center gap-1.5">
-                                <Loader className="text-blue-500"/>
-                                <span>đang làm ({summaryStats['in-progress']})</span>
-                            </div>
-                             <div className="flex items-center gap-1.5">
-                                <CheckCircle className="text-green-500" />
-                                <span>hoàn thành ({summaryStats.completed})</span>
+                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                                <span>Chú thích:</span>
+                                <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded-sm bg-yellow-400/80 border border-yellow-500"></div><span>Giao cho tôi</span></div>
+                                <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded-sm bg-red-400/80 border border-red-500"></div><span>Do tôi tạo</span></div>
+                                <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded-sm bg-green-400/80 border border-green-500"></div><span>Trong dự án tôi quản lý</span></div>
                             </div>
                         </div>
                     )}
@@ -443,3 +451,5 @@ export default function Home() {
     </main>
   );
 }
+
+    
