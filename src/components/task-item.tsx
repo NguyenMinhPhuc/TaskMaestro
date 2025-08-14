@@ -146,7 +146,7 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
         end.setHours(23, 59, 59, 999); // Set due date to the end of the day
 
         if (task.status === 'completed') {
-            setProgress({ value: 100, tooltip: 'Completed!', colorClass: 'bg-green-500' });
+            setProgress({ value: 100, tooltip: 'Completed!', colorClass: 'bg-blue-500' });
             return;
         }
         
@@ -161,21 +161,20 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
         }
 
         let tooltip = '';
-        let colorClass = 'bg-green-500';
+        let colorClass = 'bg-green-500'; // Default: In Progress
         const hour_in_ms = 1000 * 3600;
+        const hoursLeft = (end.getTime() - now.getTime()) / hour_in_ms;
+
 
         if (now > end) {
           const hoursOver = Math.ceil((now.getTime() - end.getTime()) / hour_in_ms);
           tooltip = hoursOver > 0 ? `${hoursOver} hours overdue` : 'Due now';
           percentage = 100;
-          colorClass = 'bg-red-500'; 
+          colorClass = 'bg-orange-500'; // Overdue
         } else {
-            const hoursLeft = Math.ceil((end.getTime() - now.getTime()) / hour_in_ms);
-            tooltip = `${hoursLeft} hours remaining`;
-            if (percentage > 90) {
-                colorClass = 'bg-red-500';
-            } else if (percentage > 70) {
-                colorClass = 'bg-yellow-500';
+            tooltip = `${Math.ceil(hoursLeft)} hours remaining`;
+            if (hoursLeft <= 12) {
+                colorClass = 'bg-yellow-500'; // Nearing due date
             }
         }
         
