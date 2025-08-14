@@ -68,6 +68,21 @@
   }
 }
 
+@layer utilities {
+    @keyframes pulse-border-warning {
+        0%, 100% {
+            border-color: hsl(var(--destructive) / 0.8);
+        }
+        50% {
+            border-color: hsl(var(--primary) / 0.8);
+        }
+    }
+
+    .animate-pulse-border-warning {
+        animation: pulse-border-warning 2.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+}
+
 @layer components {
     .markdown-content ul,
     .markdown-content ol {

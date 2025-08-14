@@ -111,6 +111,7 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
   const [progress, setProgress] = useState({ value: 0, tooltip: '', colorClass: 'bg-green-500' });
   const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);
   const [isDescriptionVisible, setIsDescriptionVisible] = useState(false);
+  const [needsAcceptanceWarning, setNeedsAcceptanceWarning] = useState(false);
 
   const canModify = loggedInUser.role === 'admin' || loggedInUser.role === 'manager';
   const isAssignee = (task.assigneeIds || []).includes(loggedInUser.id);
@@ -129,6 +130,22 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
     return now > end && task.status !== 'completed';
   })();
   
+  useEffect(() => {
+    const TWELVE_HOURS_IN_MS = 12 * 60 * 60 * 1000;
+    const timeSinceCreation = new Date().getTime() - new Date(task.createdAt).getTime();
+
+    const warning =
+      isAssignee &&
+      !hasAccepted &&
+      timeSinceCreation > TWELVE_HOURS_IN_MS;
+
+    setNeedsAcceptanceWarning(warning);
+
+    // This effect only needs to run once or when dependencies change.
+    // The animation is handled by CSS.
+  }, [task.createdAt, isAssignee, hasAccepted]);
+
+
   const cardBorderColorClass = (() => {
     if (isAssignee) return 'border-yellow-400/80 hover:border-yellow-400'; // Assigned to me -> yellow
     if (isCreator) return 'border-red-400/80 hover:border-red-400'; // Created by me -> red
@@ -269,7 +286,11 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
 
   return (
     <AccordionItem value={task.id} className="border-b-0">
-        <Card className={cn("transition-colors duration-200 border-2 shadow-sm", isLockedForMember && "bg-muted/50 opacity-70", cardBorderColorClass)}>
+        <Card className={cn(
+            "transition-colors duration-200 border-2 shadow-sm", 
+            isLockedForMember && "bg-muted/50 opacity-70", 
+            needsAcceptanceWarning ? 'animate-pulse-border-warning' : cardBorderColorClass
+        )}>
        <div className="flex flex-col sm:flex-row items-start gap-3 p-4">
         
         <div className="flex flex-row sm:flex-col items-center gap-2 pt-1 self-stretch">
