@@ -249,7 +249,8 @@ export function TaskForm({
                            <ReactQuill 
                               theme="snow" 
                               modules={quillModules}
-                              {...field}
+                              value={field.value}
+                              onChange={field.onChange}
                            />
                         </FormControl>
                         <FormMessage />
@@ -418,3 +419,5 @@ export function TaskForm({
     </Dialog>
   );
 }
+
+    
