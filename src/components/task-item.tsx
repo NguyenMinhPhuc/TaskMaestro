@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import type { Task, Priority, User, Status, Project } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Trash2, Calendar, User as UserIcon, CheckCircle, CircleDashed, Loader, MessageSquare, Edit, PlayCircle, ShieldCheck, Sparkles, ShieldAlert, Clock, CheckCheck, Hand, AlertTriangle, MoreVertical } from "lucide-react";
+import { Trash2, Calendar, User as UserIcon, CheckCircle, CircleDashed, Loader, MessageSquare, Edit, PlayCircle, ShieldCheck, Sparkles, ShieldAlert, Clock, CheckCheck, Hand, AlertTriangle, MoreVertical, ChevronDown } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
@@ -53,6 +53,7 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
   
   const [progress, setProgress] = useState({ value: 0, tooltip: '', colorClass: 'bg-green-500' });
   const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);
+  const [isDescriptionVisible, setIsDescriptionVisible] = useState(false);
 
   const canModify = loggedInUser.role === 'admin' || loggedInUser.role === 'manager';
   const isAssignee = (task.assigneeIds || []).includes(loggedInUser.id);
@@ -269,36 +270,45 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
         
         <div className="flex-grow space-y-2 overflow-hidden">
             <div className="flex flex-col sm:flex-row justify-between sm:items-start gap-2">
-                <AccordionTrigger className="flex-grow p-0 text-left hover:no-underline [&>svg]:ml-auto">
-                    <div className="flex-grow">
-                        <p
-                            className={cn(
-                            "font-medium break-words",
-                            task.status === "completed" && "line-through text-muted-foreground",
-                            task.isConfirmed && "font-bold"
-                            )}
-                        >
-                            {task.text}
-                        </p>
-                    </div>
-                </AccordionTrigger>
-                <div className="flex items-center self-start sm:self-center shrink-0">
-                    <div
-                        className="relative flex items-center justify-center h-8 w-8 text-muted-foreground"
-                        >
-                        <MessageSquare className="h-4 w-4" />
-                        {comments.length > 0 && (
-                            <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs">
-                            {comments.length}
-                            </span>
+                 <div className="flex-grow">
+                    <p
+                        className={cn(
+                        "font-medium break-words",
+                        task.status === "completed" && "line-through text-muted-foreground",
+                        task.isConfirmed && "font-bold"
                         )}
-                    </div>
+                    >
+                        {task.text}
+                    </p>
+                </div>
+                <div className="flex items-center self-start sm:self-center shrink-0">
+                    <AccordionTrigger className="flex-grow p-0 hover:no-underline [&>svg]:ml-auto">
+                        <div
+                            className="relative flex items-center justify-center h-8 w-8 text-muted-foreground"
+                            >
+                            <MessageSquare className="h-4 w-4" />
+                            {comments.length > 0 && (
+                                <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs">
+                                {comments.length}
+                                </span>
+                            )}
+                        </div>
+                    </AccordionTrigger>
                  </div>
             </div>
-            
+
             {task.description && (
-                <p className="text-sm text-muted-foreground whitespace-pre-wrap">{task.description}</p>
+                <div>
+                    <Button variant="link" size="sm" onClick={() => setIsDescriptionVisible(!isDescriptionVisible)} className="p-0 h-auto text-muted-foreground">
+                        {isDescriptionVisible ? 'Hide' : 'Show'} description
+                        <ChevronDown className={cn("h-4 w-4 ml-1 transition-transform", isDescriptionVisible && "rotate-180")} />
+                    </Button>
+                    {isDescriptionVisible && (
+                         <div className="mt-2 text-sm text-muted-foreground whitespace-pre-wrap p-3 rounded-md bg-secondary" dangerouslySetInnerHTML={{ __html: task.description }} />
+                    )}
+                </div>
             )}
+            
             <div className="space-y-2">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4 text-xs text-muted-foreground">
                     <div className="flex items-center gap-1.5">
