@@ -35,8 +35,8 @@ export function TaskList({ tasks, users, projects, loggedInUser, onTaskStatusCha
     return (
       <div className="flex flex-col items-center justify-center gap-4 text-center text-muted-foreground py-16">
         <FileText className="h-12 w-12" />
-        <h3 className="text-lg font-semibold">Không có công việc nào</h3>
-        <p className="text-sm">Hãy thử thêm công việc mới hoặc điều chỉnh bộ lọc của bạn.</p>
+        <h3 className="text-lg font-semibold">No Tasks Found</h3>
+        <p className="text-sm">Try adding a new task or adjusting your filters.</p>
       </div>
     );
   }
@@ -92,3 +92,5 @@ export function TaskList({ tasks, users, projects, loggedInUser, onTaskStatusCha
     </Accordion>
   );
 }
+
+    

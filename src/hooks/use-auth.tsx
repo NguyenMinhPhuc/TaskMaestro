@@ -41,10 +41,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         console.error("Firebase Sign-In Error:", error);
         // Handle specific auth errors to give user better feedback
          if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
-            throw new Error("Tên đăng nhập hoặc mật khẩu không đúng.");
+            throw new Error("Incorrect email or password.");
         }
         // For other unexpected errors
-        throw new Error("Đã xảy ra lỗi không mong muốn khi đăng nhập.");
+        throw new Error("An unexpected error occurred during login.");
     }
   };
 
@@ -56,7 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const reauthenticateAndChangePassword = async (currentPassword: string, newPassword: string): Promise<{ success: boolean; error?: string }> => {
     const user = auth.currentUser;
     if (!user || !user.email) {
-      return { success: false, error: 'Không tìm thấy người dùng hiện tại.' };
+      return { success: false, error: 'Current user not found.' };
     }
 
     const credential = EmailAuthProvider.credential(user.email, currentPassword);
@@ -72,9 +72,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (error: any) {
       console.error("Password change error:", error);
       if (error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
-        return { success: false, error: 'Mật khẩu hiện tại không chính xác.' };
+        return { success: false, error: 'Incorrect current password.' };
       }
-      return { success: false, error: `Đã xảy ra lỗi: ${error.message}` };
+      return { success: false, error: `An error occurred: ${error.message}` };
     }
   };
 
@@ -91,3 +91,5 @@ export function useAuth() {
   }
   return context;
 }
+
+    

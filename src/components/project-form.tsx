@@ -16,7 +16,7 @@ import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { Separator } from './ui/separator';
 
 const formSchema = z.object({
-  name: z.string().min(1, "Tên dự án không được để trống."),
+  name: z.string().min(1, "Project name cannot be empty."),
   userIds: z.array(z.string()).optional(),
   managerIds: z.array(z.string()).optional(),
   startDate: z.string().nullable(),
@@ -79,9 +79,9 @@ export function ProjectForm({ isOpen, onOpenChange, project, allUsers, onProject
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-md grid-rows-[auto_minmax(0,1fr)_auto] p-0 max-h-[90vh]">
                 <DialogHeader className="p-6">
-                    <DialogTitle>{project ? 'Chỉnh sửa dự án' : 'Tạo dự án mới'}</DialogTitle>
+                    <DialogTitle>{project ? 'Edit Project' : 'Create New Project'}</DialogTitle>
                     <DialogDescription>
-                        Đặt tên cho dự án, chỉ định người quản lý và thêm thành viên.
+                        Set a name for the project, assign managers, and add members.
                     </DialogDescription>
                 </DialogHeader>
                 <Form {...form}>
@@ -90,8 +90,8 @@ export function ProjectForm({ isOpen, onOpenChange, project, allUsers, onProject
                             <div className="space-y-4 pb-4">
                                 <FormField control={form.control} name="name" render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>Tên dự án</FormLabel>
-                                    <FormControl><Input placeholder="e.g., Chiến dịch Marketing Quý 4" {...field} /></FormControl>
+                                    <FormLabel>Project Name</FormLabel>
+                                    <FormControl><Input placeholder="e.g., Q4 Marketing Campaign" {...field} /></FormControl>
                                     <FormMessage />
                                 </FormItem>
                                 )} />
@@ -99,7 +99,7 @@ export function ProjectForm({ isOpen, onOpenChange, project, allUsers, onProject
                                 <div className="grid grid-cols-2 gap-4">
                                 <FormField control={form.control} name="startDate" render={({ field }) => (
                                     <FormItem>
-                                    <FormLabel>Ngày bắt đầu</FormLabel>
+                                    <FormLabel>Start Date</FormLabel>
                                     <FormControl>
                                         <Input 
                                         type="date"
@@ -112,7 +112,7 @@ export function ProjectForm({ isOpen, onOpenChange, project, allUsers, onProject
                                 )} />
                                 <FormField control={form.control} name="endDate" render={({ field }) => (
                                     <FormItem>
-                                    <FormLabel>Ngày kết thúc</FormLabel>
+                                    <FormLabel>End Date</FormLabel>
                                     <FormControl>
                                         <Input 
                                         type="date"
@@ -132,8 +132,8 @@ export function ProjectForm({ isOpen, onOpenChange, project, allUsers, onProject
                                 name="managerIds"
                                 render={() => (
                                     <FormItem>
-                                    <FormLabel>Chỉ định Quản lý</FormLabel>
-                                    <p className="text-xs text-muted-foreground">Chọn một hoặc nhiều người dùng có vai trò 'Quản lý' để quản lý dự án này.</p>
+                                    <FormLabel>Assign Managers</FormLabel>
+                                    <p className="text-xs text-muted-foreground">Select one or more users with the 'Manager' role to manage this project.</p>
                                     <ScrollArea className="rounded-md border p-4 max-h-52">
                                         {managers.length > 0 ? (
                                         managers.map((manager) => (
@@ -171,7 +171,7 @@ export function ProjectForm({ isOpen, onOpenChange, project, allUsers, onProject
                                             />
                                         ))
                                         ) : (
-                                        <p className="text-sm text-muted-foreground text-center">Không có người dùng nào có vai trò 'Quản lý'.</p>
+                                        <p className="text-sm text-muted-foreground text-center">No users with 'Manager' role found.</p>
                                         )}
                                     </ScrollArea>
                                     <FormMessage />
@@ -186,8 +186,8 @@ export function ProjectForm({ isOpen, onOpenChange, project, allUsers, onProject
                                 name="userIds"
                                 render={() => (
                                     <FormItem>
-                                    <FormLabel>Thành viên</FormLabel>
-                                    <p className="text-xs text-muted-foreground">Chọn thành viên sẽ làm việc trong dự án này.</p>
+                                    <FormLabel>Members</FormLabel>
+                                    <p className="text-xs text-muted-foreground">Select the members who will work on this project.</p>
                                     <ScrollArea className="rounded-md border p-4 max-h-52">
                                         {allUsers.map((user) => (
                                         <FormField
@@ -234,10 +234,12 @@ export function ProjectForm({ isOpen, onOpenChange, project, allUsers, onProject
                     </form>
                 </Form>
                 <DialogFooter className="p-6 pt-4 border-t">
-                    <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>Hủy</Button>
-                    <Button type="submit" form="project-form">Lưu dự án</Button>
+                    <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>Cancel</Button>
+                    <Button type="submit" form="project-form">Save Project</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
     );
 }
+
+    

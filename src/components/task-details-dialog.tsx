@@ -73,7 +73,7 @@ export function TaskDetailsDialog({
         <DialogHeader>
           <DialogTitle>{task.text}</DialogTitle>
           <DialogDescription>
-            Xem chi tiết, thảo luận và cập nhật trạng thái công việc.
+            View details, discuss, and update task status.
           </DialogDescription>
         </DialogHeader>
         <div className="py-4">
@@ -114,3 +114,5 @@ export function TaskDetailsDialog({
     </Dialog>
   );
 }
+
+    

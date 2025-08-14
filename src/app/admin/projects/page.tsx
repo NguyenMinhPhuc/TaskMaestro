@@ -53,14 +53,14 @@ export default function ProjectManagementPage() {
         try {
             if (isNew) {
                 await addProject(projectData, managerIds);
-                toast({ title: "Thành công", description: "Dự án mới đã được tạo." });
+                toast({ title: "Success", description: "New project has been created." });
             } else if (id) {
                 await editProject(id, projectData, managerIds);
-                toast({ title: "Thành công", description: "Thông tin dự án đã được cập nhật." });
+                toast({ title: "Success", description: "Project details have been updated." });
             }
             setIsFormOpen(false);
         } catch (error: any) {
-            toast({ variant: "destructive", title: "Lỗi", description: error.message });
+            toast({ variant: "destructive", title: "Error", description: error.message });
         }
     };
 
@@ -69,10 +69,10 @@ export default function ProjectManagementPage() {
 
         try {
             await deleteProject(deletingProject.id);
-            toast({ title: "Thành công", description: `Dự án ${deletingProject.name} đã được xóa.` });
+            toast({ title: "Success", description: `Project ${deletingProject.name} has been deleted.` });
         } catch(e: any) {
              console.error("Delete project error:", e);
-             toast({ variant: "destructive", title: "Lỗi", description: `Không thể xóa dự án. ${e.message}` });
+             toast({ variant: "destructive", title: "Error", description: `Could not delete project. ${e.message}` });
         } finally {
             setDeletingProject(null);
         }
@@ -161,25 +161,25 @@ export default function ProjectManagementPage() {
                          <Link href="/admin/users" passHref>
                             <Button variant="outline">
                                 <UserCog className="mr-2" />
-                                Quản lý người dùng
+                                User Management
                             </Button>
                         </Link>
                         <Link href="/" passHref>
                             <Button variant="outline">
                                 <Home className="mr-2" />
-                                Trang chủ
+                                Home
                             </Button>
                         </Link>
                     </div>
                     <Card className="shadow-lg">
                         <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                             <div>
-                                <CardTitle className="text-3xl font-bold text-primary">Quản lý dự án</CardTitle>
-                                <CardDescription>Thêm, sửa, và xóa các dự án.</CardDescription>
+                                <CardTitle className="text-3xl font-bold text-primary">Project Management</CardTitle>
+                                <CardDescription>Add, edit, and delete projects.</CardDescription>
                             </div>
                             <Button onClick={openAddForm}>
                                 <PlusCircle className="mr-2" />
-                                Thêm dự án
+                                Add Project
                             </Button>
                         </CardHeader>
                         <CardContent>
@@ -187,7 +187,7 @@ export default function ProjectManagementPage() {
                                 <div className="relative flex-grow">
                                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                                     <Input
-                                        placeholder="Tìm kiếm tên dự án..."
+                                        placeholder="Search by project name..."
                                         value={searchQuery}
                                         onChange={(e) => setSearchQuery(e.target.value)}
                                         className="pl-10 w-full"
@@ -199,19 +199,19 @@ export default function ProjectManagementPage() {
                                         checked={showEndedProjects}
                                         onCheckedChange={setShowEndedProjects}
                                     />
-                                    <Label htmlFor="show-ended-projects">Hiển thị các dự án đã kết thúc</Label>
+                                    <Label htmlFor="show-ended-projects">Show ended projects</Label>
                                 </div>
                             </div>
                             <div className="rounded-md border">
                                 <Table>
                                     <TableHeader>
                                         <TableRow>
-                                            <TableHead>Tên dự án</TableHead>
-                                            <TableHead>Quản lý</TableHead>
-                                            <TableHead>Thành viên</TableHead>
-                                            <TableHead>Ngày bắt đầu</TableHead>
-                                            <TableHead>Ngày kết thúc</TableHead>
-                                            <TableHead><span className="sr-only">Hành động</span></TableHead>
+                                            <TableHead>Project Name</TableHead>
+                                            <TableHead>Managers</TableHead>
+                                            <TableHead>Members</TableHead>
+                                            <TableHead>Start Date</TableHead>
+                                            <TableHead>End Date</TableHead>
+                                            <TableHead><span className="sr-only">Actions</span></TableHead>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
@@ -242,7 +242,7 @@ export default function ProjectManagementPage() {
                                                                      ))}
                                                                 </div>
                                                             ) : (
-                                                                <Badge variant="outline">Chưa có</Badge>
+                                                                <Badge variant="outline">None</Badge>
                                                             )}
                                                         </TableCell>
                                                         <TableCell>
@@ -268,7 +268,7 @@ export default function ProjectManagementPage() {
                                                                     </div>
                                                                 )}
                                                                 {project.userIds.length === 0 && (
-                                                                    <Badge variant="outline">Chưa có</Badge>
+                                                                    <Badge variant="outline">None</Badge>
                                                                 )}
                                                             </div>
                                                         </TableCell>
@@ -282,15 +282,15 @@ export default function ProjectManagementPage() {
                                                             <DropdownMenu>
                                                                 <DropdownMenuTrigger asChild>
                                                                     <Button variant="ghost" className="h-8 w-8 p-0">
-                                                                        <span className="sr-only">Mở menu</span>
+                                                                        <span className="sr-only">Open menu</span>
                                                                         <MoreHorizontal className="h-4 w-4" />
                                                                     </Button>
                                                                 </DropdownMenuTrigger>
                                                                 <DropdownMenuContent align="end">
-                                                                    <DropdownMenuLabel>Hành động</DropdownMenuLabel>
+                                                                    <DropdownMenuLabel>Actions</DropdownMenuLabel>
                                                                     <DropdownMenuItem onClick={() => openEditForm(project)}>
                                                                         <Edit className="mr-2 h-4 w-4" />
-                                                                        <span>Chỉnh sửa</span>
+                                                                        <span>Edit</span>
                                                                     </DropdownMenuItem>
                                                                     <DropdownMenuSeparator />
                                                                     <DropdownMenuItem
@@ -299,7 +299,7 @@ export default function ProjectManagementPage() {
                                                                         disabled={loggedInUser.role !== 'admin'}
                                                                     >
                                                                         <Trash2 className="mr-2 h-4 w-4" />
-                                                                        <span>Xóa</span>
+                                                                        <span>Delete</span>
                                                                     </DropdownMenuItem>
                                                                 </DropdownMenuContent>
                                                             </DropdownMenu>
@@ -310,7 +310,7 @@ export default function ProjectManagementPage() {
                                         ) : (
                                             <TableRow>
                                                 <TableCell colSpan={6} className="h-24 text-center">
-                                                    Không tìm thấy dự án nào.
+                                                    No projects found.
                                                 </TableCell>
                                             </TableRow>
                                         )}
@@ -333,19 +333,21 @@ export default function ProjectManagementPage() {
             <AlertDialog open={!!deletingProject} onOpenChange={() => setDeletingProject(null)}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Bạn có chắc chắn không?</AlertDialogTitle>
+                        <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
                         <AlertDialogDescription>
-                            Hành động này không thể được hoàn tác. Thao tác này sẽ xóa vĩnh viễn dự án
+                            This action cannot be undone. This will permanently delete the project
                             <span className="font-bold"> {deletingProject?.name} </span>.
-                            Tất cả các công việc trong dự án này cũng sẽ bị xóa.
+                            All tasks within this project will also be deleted.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel>Hủy</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleDeleteProject} className="bg-destructive hover:bg-destructive/90">Xóa</AlertDialogAction>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleDeleteProject} className="bg-destructive hover:bg-destructive/90">Delete</AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
         </>
     );
 }
+
+    

@@ -19,8 +19,8 @@ import { useData } from '@/hooks/use-data';
 import { updateUserPassword } from '@/app/actions';
 
 const baseSchema = z.object({
-  name: z.string().min(1, "Tên không được để trống."),
-  email: z.string().email("Email không hợp lệ."),
+  name: z.string().min(1, "Name cannot be empty."),
+  email: z.string().email("Invalid email address."),
   role: z.enum(["admin", "manager", "member"]),
   projectIds: z.array(z.string()).optional(),
   managedProjectIds: z.array(z.string()).optional(),
@@ -35,16 +35,16 @@ const refinement = (data: z.infer<typeof baseSchema>) => {
 };
 
 const refinementArgs = {
-    message: "Quản lý phải được giao ít nhất một dự án để quản lý.",
+    message: "A manager must be assigned to manage at least one project.",
     path: ["managedProjectIds"],
 };
 
 const createFormSchema = baseSchema.extend({
-    password: z.string().min(6, "Mật khẩu phải có ít nhất 6 ký tự."),
+    password: z.string().min(6, "Password must be at least 6 characters."),
 }).refine(refinement, refinementArgs);
 
 const editFormSchema = baseSchema.extend({
-    password: z.string().min(6, "Mật khẩu phải có ít nhất 6 ký tự.").optional().or(z.literal('')),
+    password: z.string().min(6, "Password must be at least 6 characters.").optional().or(z.literal('')),
 }).refine(refinement, refinementArgs);
 
 
@@ -119,10 +119,10 @@ export function UserForm({
             avatar: `https://placehold.co/32x32.png`,
         });
         if (result.success) {
-            toast({ title: "Thành công", description: "Người dùng mới đã được tạo." });
+            toast({ title: "Success", description: "New user has been created." });
             onOpenChange(false);
         } else {
-            toast({ variant: "destructive", title: "Lỗi", description: result.error });
+            toast({ variant: "destructive", title: "Error", description: result.error });
         }
       } else if(user) {
         const { password, ...updateData } = data;
@@ -136,11 +136,11 @@ export function UserForm({
         }
         
         await editUser(user.id, finalUpdateData);
-        toast({ title: 'Thành công', description: 'Thông tin người dùng đã được cập nhật.' });
+        toast({ title: 'Success', description: 'User information has been updated.' });
         onOpenChange(false);
       }
     } catch (error: any) {
-        toast({ variant: "destructive", title: "Lỗi", description: error.message });
+        toast({ variant: "destructive", title: "Error", description: error.message });
     } finally {
         setIsSubmitting(false);
     }
@@ -152,9 +152,9 @@ export function UserForm({
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md grid-rows-[auto_minmax(0,1fr)_auto] p-0 max-h-[90vh]">
         <DialogHeader className="p-6">
-          <DialogTitle>{user ? 'Chỉnh sửa người dùng' : 'Thêm người dùng mới'}</DialogTitle>
+          <DialogTitle>{user ? 'Edit User' : 'Add New User'}</DialogTitle>
            <DialogDescription>
-                {user ? "Chỉnh sửa thông tin và quyền truy cập của người dùng." : "Tạo hồ sơ người dùng và tài khoản đăng nhập."}
+                {user ? "Edit the user's information and access permissions." : "Create a user profile and login credentials."}
            </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -164,7 +164,7 @@ export function UserForm({
                 
                 <FormField control={form.control} name="name" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Họ và Tên</FormLabel>
+                    <FormLabel>Full Name</FormLabel>
                     <FormControl><Input placeholder="e.g., John Doe" {...field} /></FormControl>
                     <FormMessage />
                   </FormItem>
@@ -181,7 +181,7 @@ export function UserForm({
                 <FormField control={form.control} name="password" render={({ field }) => (
                   <FormItem>
                     <FormLabel>
-                      {isNewUser ? 'Mật khẩu' : 'Mật khẩu mới (để trống nếu không đổi)'}
+                      {isNewUser ? 'Password' : 'New Password (leave blank if unchanged)'}
                     </FormLabel>
                     <FormControl><Input type="password" {...field} /></FormControl>
                     <FormMessage />
@@ -190,13 +190,13 @@ export function UserForm({
                 
                 <FormField control={form.control} name="role" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Vai trò</FormLabel>
+                    <FormLabel>Role</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value} disabled={loggedInUserRole !== 'admin'}>
-                      <FormControl><SelectTrigger><SelectValue placeholder="Chọn một vai trò" /></SelectTrigger></FormControl>
+                      <FormControl><SelectTrigger><SelectValue placeholder="Select a role" /></SelectTrigger></FormControl>
                       <SelectContent>
-                        <SelectItem value="member">Thành viên</SelectItem>
-                        <SelectItem value="manager">Quản lý</SelectItem>
-                        <SelectItem value="admin">Quản trị viên</SelectItem>
+                        <SelectItem value="member">Member</SelectItem>
+                        <SelectItem value="manager">Manager</SelectItem>
+                        <SelectItem value="admin">Admin</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -206,7 +206,7 @@ export function UserForm({
                 {/* Project member checkboxes */}
                 <FormField control={form.control} name="projectIds" render={() => (
                   <FormItem>
-                    <FormLabel>Là thành viên của Dự án</FormLabel>
+                    <FormLabel>Project Membership</FormLabel>
                     <ScrollArea className="rounded-md border p-4 max-h-52">
                       {allProjects.map((project) => (
                         <FormField key={project.id} control={form.control} name="projectIds" render={({ field }) => (
@@ -234,7 +234,7 @@ export function UserForm({
                 {role === 'manager' && (
                   <FormField control={form.control} name="managedProjectIds" render={() => (
                     <FormItem>
-                      <FormLabel>Quản lý các Dự án</FormLabel>
+                      <FormLabel>Managed Projects</FormLabel>
                       <ScrollArea className="rounded-md border p-4 max-h-52">
                         {allProjects.map((project) => (
                           <FormField key={project.id} control={form.control} name="managedProjectIds" render={({ field }) => (
@@ -263,12 +263,14 @@ export function UserForm({
           </form>
         </Form>
         <DialogFooter className="p-6 pt-4 border-t">
-          <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSubmitting}>Hủy</Button>
+          <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSubmitting}>Cancel</Button>
           <Button type="submit" form="user-form" disabled={isSubmitting}>
-            {isSubmitting ? <Loader2 className="animate-spin" /> : 'Lưu'}
+            {isSubmitting ? <Loader2 className="animate-spin" /> : 'Save'}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
+
+    

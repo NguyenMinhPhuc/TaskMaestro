@@ -240,11 +240,11 @@ export default function Home() {
     
     try {
       await editUser(loggedInUser.id, { avatar: avatarDataUrl });
-      toast({ title: 'Thành công', description: 'Avatar đã được cập nhật.' });
+      toast({ title: 'Success', description: 'Avatar updated successfully.' });
       setIsAvatarPopoverOpen(false);
     } catch (error) {
       console.error('Error updating avatar:', error);
-      toast({ variant: 'destructive', title: 'Lỗi', description: 'Không thể cập nhật avatar.' });
+      toast({ variant: 'destructive', title: 'Error', description: 'Could not update avatar.' });
     }
   }
 
@@ -278,8 +278,8 @@ export default function Home() {
             <div className="flex items-center justify-between gap-4">
                 {/* Left side: Welcome */}
                 <div className="flex-1">
-                     <CardTitle className="text-3xl font-bold text-primary">Chào mừng, {loggedInUser.name}!</CardTitle>
-                    <CardDescription>Vai trò của bạn: <span className="font-semibold capitalize">{loggedInUser.role}</span></CardDescription>
+                     <CardTitle className="text-3xl font-bold text-primary">Welcome, {loggedInUser.name}!</CardTitle>
+                    <CardDescription>Your role: <span className="font-semibold capitalize">{loggedInUser.role}</span></CardDescription>
                 </div>
                
                 {/* Right side: Menus & Avatar */}
@@ -296,19 +296,19 @@ export default function Home() {
                                     <DropdownMenuItem asChild>
                                         <Link href="/dashboard">
                                             <BarChart2 className="mr-2 h-4 w-4" />
-                                            <span>Bảng điều khiển</span>
+                                            <span>Dashboard</span>
                                         </Link>
                                     </DropdownMenuItem>
                                     <DropdownMenuItem asChild>
                                         <Link href="/admin/projects">
                                             <FolderKanban className="mr-2 h-4 w-4" />
-                                            <span>Quản lý dự án</span>
+                                            <span>Project Management</span>
                                         </Link>
                                     </DropdownMenuItem>
                                      <DropdownMenuItem asChild>
                                         <Link href="/admin/users">
                                             <UserCog className="mr-2 h-4 w-4" />
-                                            <span>Quản lý người dùng</span>
+                                            <span>User Management</span>
                                         </Link>
                                     </DropdownMenuItem>
                                 </>
@@ -322,13 +322,13 @@ export default function Home() {
                                 <Button variant="outline" asChild>
                                     <Link href="/dashboard">
                                         <BarChart2 className="mr-2 h-4 w-4" />
-                                        <span>Bảng điều khiển</span>
+                                        <span>Dashboard</span>
                                     </Link>
                                 </Button>
                                 <Button variant="outline" asChild>
                                     <Link href="/admin/projects">
                                         <FolderKanban className="mr-2 h-4 w-4" />
-                                        <span>Quản lý</span>
+                                        <span>Management</span>
                                     </Link>
                                 </Button>
                             </>
@@ -361,18 +361,18 @@ export default function Home() {
                                    <Button asChild variant="outline">
                                       <label htmlFor="avatar-upload" className="cursor-pointer w-full justify-start">
                                         <Upload className="mr-2" />
-                                        Đổi ảnh đại diện
+                                        Change Avatar
                                       </label>
                                     </Button>
                                    <Button variant="outline" onClick={() => { setIsPasswordFormOpen(true); setIsAvatarPopoverOpen(false); }} className="w-full justify-start">
                                         <KeyRound className="mr-2" />
-                                        Đổi mật khẩu
+                                        Change Password
                                     </Button>
                                </div>
                                <DropdownMenuSeparator />
                                <Button variant="destructive" onClick={handleLogout} className="w-full justify-start">
                                     <LogOut className="mr-2" />
-                                    Đăng xuất
+                                    Logout
                                </Button>
                             </div>
                         </PopoverContent>
@@ -388,7 +388,7 @@ export default function Home() {
                             <FolderKanban className="h-5 w-5 text-muted-foreground"/>
                             <Select value={activeProjectId ?? ""} onValueChange={setActiveProjectId}>
                                 <SelectTrigger className="w-full sm:w-[280px]">
-                                    <SelectValue placeholder="Chọn một dự án..." />
+                                    <SelectValue placeholder="Select a project..." />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {userProjects.map(project => (
@@ -403,32 +403,32 @@ export default function Home() {
                             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                                <div className="flex items-center gap-1.5 font-semibold">
                                     <Briefcase />
-                                    <span>Dự án đang quản lý ({summaryStats.managedProjectsCount})</span>
+                                    <span>Projects managed ({summaryStats.managedProjectsCount})</span>
                                </div>
                                 <div className="flex items-center gap-1.5 font-semibold">
                                     <ListTodo />
-                                    <span>Tổng số task ({summaryStats.assignedTasksCount}):</span>
+                                    <span>Total Tasks ({summaryStats.assignedTasksCount}):</span>
                                 </div>
                                 <div className="flex items-center gap-1.5">
                                     <CircleDashed className="text-gray-500" />
-                                    <span>chờ ({summaryStats.pending})</span>
+                                    <span>pending ({summaryStats.pending})</span>
                                 </div>
                                 <div className="flex items-center gap-1.5">
                                     <Loader className="text-blue-500"/>
-                                    <span>đang làm ({summaryStats['in-progress']})</span>
+                                    <span>in-progress ({summaryStats['in-progress']})</span>
                                 </div>
                                  <div className="flex items-center gap-1.5">
                                     <CheckCircle className="text-green-500" />
-                                    <span>hoàn thành ({summaryStats.completed})</span>
+                                    <span>completed ({summaryStats.completed})</span>
                                 </div>
                             </div>
                         )}
                         {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
                              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground mt-1">
-                                <span>Chú thích:</span>
-                                <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded-sm bg-yellow-400/80 border border-yellow-500"></div><span>Giao cho tôi</span></div>
-                                <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded-sm bg-red-400/80 border border-red-500"></div><span>Do tôi tạo</span></div>
-                                <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded-sm bg-green-400/80 border border-green-500"></div><span>Trong dự án tôi quản lý</span></div>
+                                <span>Legend:</span>
+                                <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded-sm bg-yellow-400/80 border border-yellow-500"></div><span>Assigned to me</span></div>
+                                <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded-sm bg-red-400/80 border border-red-500"></div><span>Created by me</span></div>
+                                <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded-sm bg-green-400/80 border border-green-500"></div><span>In managed project</span></div>
                             </div>
                          )}
                          {activeProjectId && (
@@ -442,7 +442,7 @@ export default function Home() {
                                               </Button>
                                           </TooltipTrigger>
                                           <TooltipContent>
-                                              <p>Hiển thị dạng danh sách</p>
+                                              <p>List View</p>
                                           </TooltipContent>
                                       </Tooltip>
                                     </TooltipProvider>
@@ -455,14 +455,14 @@ export default function Home() {
                                               </Button>
                                           </TooltipTrigger>
                                           <TooltipContent>
-                                              <p>Hiển thị dạng Kanban</p>
+                                              <p>Kanban View</p>
                                           </TooltipContent>
                                       </Tooltip>
                                     </TooltipProvider>
                                 </div>
                                 <Button onClick={openNewTaskForm} className="bg-accent hover:bg-accent/90">
                                     <PlusCircle className="mr-2" />
-                                    Thêm công việc
+                                    Add Task
                                 </Button>
                             </div>
                         )}
@@ -509,13 +509,13 @@ export default function Home() {
             ) : (
                  <div className="flex flex-col items-center justify-center gap-4 text-center text-muted-foreground py-16">
                     <FolderKanban className="h-12 w-12" />
-                    <h3 className="text-lg font-semibold">Không có dự án nào được hiển thị</h3>
-                    <p className="text-sm">Bạn chưa phải là thành viên của dự án nào, hoặc chưa có dự án nào được tạo.</p>
+                    <h3 className="text-lg font-semibold">No projects to display</h3>
+                    <p className="text-sm">You are not a member of any project, or no projects have been created yet.</p>
                      {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
                          <Link href="/admin/projects" passHref>
                             <Button>
                                 <FolderKanban className="mr-2" />
-                                Bắt đầu bằng cách tạo dự án mới
+                                Get started by creating a new project
                             </Button>
                         </Link>
                     )}
@@ -572,3 +572,5 @@ export default function Home() {
     </main>
   );
 }
+
+    

@@ -14,11 +14,11 @@ import { Loader2 } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 
 const formSchema = z.object({
-  currentPassword: z.string().min(1, "Vui lòng nhập mật khẩu hiện tại."),
-  newPassword: z.string().min(6, "Mật khẩu mới phải có ít nhất 6 ký tự."),
+  currentPassword: z.string().min(1, "Please enter your current password."),
+  newPassword: z.string().min(6, "New password must be at least 6 characters."),
   confirmPassword: z.string()
 }).refine(data => data.newPassword === data.confirmPassword, {
-  message: "Mật khẩu xác nhận không khớp.",
+  message: "Passwords do not match.",
   path: ["confirmPassword"],
 });
 
@@ -53,13 +53,13 @@ export function ChangePasswordForm({ isOpen, onOpenChange }: ChangePasswordFormP
     try {
         const result = await reauthenticateAndChangePassword(data.currentPassword, data.newPassword);
         if(result.success) {
-            toast({ title: "Thành công", description: "Mật khẩu của bạn đã được thay đổi." });
+            toast({ title: "Success", description: "Your password has been changed." });
             handleClose();
         } else {
-            toast({ variant: "destructive", title: "Lỗi", description: result.error });
+            toast({ variant: "destructive", title: "Error", description: result.error });
         }
     } catch (error: any) {
-      toast({ variant: "destructive", title: "Lỗi không xác định", description: error.message });
+      toast({ variant: "destructive", title: "Unknown Error", description: error.message });
     } finally {
       setIsSubmitting(false);
     }
@@ -69,9 +69,9 @@ export function ChangePasswordForm({ isOpen, onOpenChange }: ChangePasswordFormP
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Đổi mật khẩu</DialogTitle>
+          <DialogTitle>Change Password</DialogTitle>
           <DialogDescription>
-            Để bảo mật, vui lòng nhập mật khẩu hiện tại của bạn trước khi đặt mật khẩu mới.
+            For security, please enter your current password before setting a new one.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -82,7 +82,7 @@ export function ChangePasswordForm({ isOpen, onOpenChange }: ChangePasswordFormP
                   name="currentPassword"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Mật khẩu hiện tại</FormLabel>
+                      <FormLabel>Current Password</FormLabel>
                       <FormControl>
                         <Input type="password" {...field} />
                       </FormControl>
@@ -95,7 +95,7 @@ export function ChangePasswordForm({ isOpen, onOpenChange }: ChangePasswordFormP
                   name="newPassword"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Mật khẩu mới</FormLabel>
+                      <FormLabel>New Password</FormLabel>
                       <FormControl>
                         <Input type="password" {...field} />
                       </FormControl>
@@ -108,7 +108,7 @@ export function ChangePasswordForm({ isOpen, onOpenChange }: ChangePasswordFormP
                   name="confirmPassword"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Xác nhận mật khẩu mới</FormLabel>
+                      <FormLabel>Confirm New Password</FormLabel>
                       <FormControl>
                         <Input type="password" {...field} />
                       </FormControl>
@@ -120,12 +120,14 @@ export function ChangePasswordForm({ isOpen, onOpenChange }: ChangePasswordFormP
           </form>
         </Form>
         <DialogFooter>
-          <Button type="button" variant="secondary" onClick={handleClose} disabled={isSubmitting}>Hủy</Button>
+          <Button type="button" variant="secondary" onClick={handleClose} disabled={isSubmitting}>Cancel</Button>
           <Button type="submit" form="change-password-form" disabled={isSubmitting}>
-            {isSubmitting ? <Loader2 className="animate-spin" /> : 'Lưu thay đổi'}
+            {isSubmitting ? <Loader2 className="animate-spin" /> : 'Save Changes'}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
+
+    

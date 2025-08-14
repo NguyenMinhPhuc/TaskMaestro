@@ -20,7 +20,7 @@ import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
-import { vi } from 'date-fns/locale';
+import { enUS } from 'date-fns/locale';
 import * as XLSX from 'xlsx';
 
 
@@ -164,7 +164,7 @@ export default function DashboardPage() {
         
         const unassignedStats: UserStats = {
             userId: 'unassigned',
-            name: 'Không giao',
+            name: 'Unassigned',
             tasks: { pending: 0, 'in-progress': 0, completed: 0, overdue: 0 },
         };
         
@@ -214,7 +214,7 @@ export default function DashboardPage() {
 
         const unassignedStats: UserHourStats = {
             userId: 'unassigned',
-            name: 'Không giao',
+            name: 'Unassigned',
             completedHours: 0,
             remainingHours: 0,
             totalHours: 0
@@ -268,26 +268,26 @@ export default function DashboardPage() {
             const projectNames = (user.projectIds || []).map(pid => projectsMap[pid]).filter(Boolean).join(', ');
 
             return {
-                'Thành viên': user.name,
-                'Vai trò': user.role,
-                'Danh sách dự án': projectNames,
-                'Công việc Chờ': uStats?.tasks.pending ?? 0,
-                'Công việc Đang làm': uStats?.tasks['in-progress'] ?? 0,
-                'Công việc Hoàn thành': uStats?.tasks.completed ?? 0,
-                'Công việc Trễ hạn': uStats?.tasks.overdue ?? 0,
-                'Giờ đã hoàn thành': uHourStats?.completedHours ?? 0,
-                'Giờ còn lại': uHourStats?.remainingHours ?? 0,
-                'Tổng giờ ước tính': uHourStats?.totalHours ?? 0,
+                'Member': user.name,
+                'Role': user.role,
+                'Projects': projectNames,
+                'Pending Tasks': uStats?.tasks.pending ?? 0,
+                'In-Progress Tasks': uStats?.tasks['in-progress'] ?? 0,
+                'Completed Tasks': uStats?.tasks.completed ?? 0,
+                'Overdue Tasks': uStats?.tasks.overdue ?? 0,
+                'Completed Hours': uHourStats?.completedHours ?? 0,
+                'Remaining Hours': uHourStats?.remainingHours ?? 0,
+                'Total Estimated Hours': uHourStats?.totalHours ?? 0,
             };
         });
 
         const worksheet = XLSX.utils.json_to_sheet(dataToExport);
         const workbook = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(workbook, worksheet, "Báo cáo thống kê");
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Statistics Report");
 
-        const selectedProjectName = selectedProjectId === 'all' ? 'Tat-ca-du-an' : projects.find(p => p.id === selectedProjectId)?.name.replace(/\s+/g, '-') || 'Bao-cao';
+        const selectedProjectName = selectedProjectId === 'all' ? 'All-Projects' : projects.find(p => p.id === selectedProjectId)?.name.replace(/\s+/g, '-') || 'Report';
         const dateString = format(new Date(), 'yyyy-MM-dd');
-        XLSX.writeFile(workbook, `Bao-cao_${selectedProjectName}_${dateString}.xlsx`);
+        XLSX.writeFile(workbook, `Report_${selectedProjectName}_${dateString}.xlsx`);
     };
 
 
@@ -308,35 +308,35 @@ export default function DashboardPage() {
                     <Link href="/admin/projects" passHref>
                         <Button variant="outline">
                             <FolderKanban className="mr-2" />
-                            Quản lý dự án
+                            Project Management
                         </Button>
                     </Link>
                     <Link href="/admin/users" passHref>
                         <Button variant="outline">
                             <UserCog className="mr-2" />
-                            Quản lý người dùng
+                            User Management
                         </Button>
                     </Link>
                     <Link href="/" passHref>
                         <Button variant="outline">
                             <Home className="mr-2" />
-                            Trang chủ
+                            Home
                         </Button>
                     </Link>
                 </div>
                 <Card className="shadow-lg">
                     <CardHeader>
-                        <CardTitle className="text-3xl font-bold text-primary">Bảng điều khiển thống kê</CardTitle>
-                        <CardDescription>Phân tích phân công công việc trong các dự án của bạn.</CardDescription>
+                        <CardTitle className="text-3xl font-bold text-primary">Statistics Dashboard</CardTitle>
+                        <CardDescription>Analyze the task distribution in your projects.</CardDescription>
                          <div className="mt-6 flex flex-col sm:flex-row items-start sm:items-center gap-4 flex-wrap">
                              <div className="flex items-center gap-3">
                                 <FolderKanban className="h-5 w-5 text-muted-foreground"/>
                                 <Select value={selectedProjectId ?? ""} onValueChange={setSelectedProjectId}>
                                     <SelectTrigger className="w-full sm:w-[280px]">
-                                        <SelectValue placeholder="Chọn một dự án..." />
+                                        <SelectValue placeholder="Select a project..." />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="all">Tất cả các dự án</SelectItem>
+                                        <SelectItem value="all">All Projects</SelectItem>
                                         {manageableProjects.map(project => (
                                             <SelectItem key={project.id} value={project.id}>{project.name}</SelectItem>
                                         ))}
@@ -355,13 +355,13 @@ export default function DashboardPage() {
                                             {dateRange?.from ? (
                                                 dateRange.to ? (
                                                     <>
-                                                        {format(dateRange.from, "dd/MM/y", { locale: vi })} - {format(dateRange.to, "dd/MM/y", { locale: vi })}
+                                                        {format(dateRange.from, "LLL dd, y", { locale: enUS })} - {format(dateRange.to, "LLL dd, y", { locale: enUS })}
                                                     </>
                                                 ) : (
-                                                    format(dateRange.from, "dd/MM/y", { locale: vi })
+                                                    format(dateRange.from, "LLL dd, y", { locale: enUS })
                                                 )
                                             ) : (
-                                                <span>Chọn khoảng thời gian</span>
+                                                <span>Pick a date range</span>
                                             )}
                                         </Button>
                                     </PopoverTrigger>
@@ -373,7 +373,7 @@ export default function DashboardPage() {
                                             selected={dateRange}
                                             onSelect={setDateRange}
                                             numberOfMonths={2}
-                                            locale={vi}
+                                            locale={enUS}
                                         />
                                     </PopoverContent>
                                 </Popover>
@@ -384,12 +384,12 @@ export default function DashboardPage() {
                                     checked={showEndedProjects}
                                     onCheckedChange={setShowEndedProjects}
                                 />
-                                <Label htmlFor="show-ended-projects">Hiển thị dự án đã kết thúc</Label>
+                                <Label htmlFor="show-ended-projects">Show ended projects</Label>
                             </div>
                              <div className="ml-auto">
                                 <Button onClick={handleExportToExcel} disabled={userStats.length === 0}>
                                     <FileDown className="mr-2"/>
-                                    Xuất Excel
+                                    Export Excel
                                 </Button>
                              </div>
                         </div>
@@ -405,8 +405,8 @@ export default function DashboardPage() {
                                 ) : (
                                     <div className="flex flex-col items-center justify-center gap-4 text-center text-muted-foreground py-16">
                                         <FolderKanban className="h-12 w-12" />
-                                        <h3 className="text-lg font-semibold">{manageableProjects.length > 0 ? "Không có dữ liệu công việc" : "Không có dự án để hiển thị"}</h3>
-                                        <p className="text-sm">{manageableProjects.length > 0 ? "Không có công việc nào được giao trong bộ lọc hiện tại." : (loggedInUser.role === 'manager' ? "Bạn không quản lý dự án nào." : "Bạn cần được thêm vào một dự án.")}</p>
+                                        <h3 className="text-lg font-semibold">{manageableProjects.length > 0 ? "No Task Data" : "No Projects to Display"}</h3>
+                                        <p className="text-sm">{manageableProjects.length > 0 ? "No tasks were assigned in the current filter." : (loggedInUser.role === 'manager' ? "You are not managing any projects." : "You need to be added to a project.")}</p>
                                     </div>
                                 )}
                                 {userHourStats && userHourStats.length > 0 && (
@@ -416,8 +416,8 @@ export default function DashboardPage() {
                         ) : (
                              <div className="flex flex-col items-center justify-center gap-4 text-center text-muted-foreground py-16">
                                 <FolderKanban className="h-12 w-12" />
-                                <h3 className="text-lg font-semibold">{manageableProjects.length > 0 ? "Không có dữ liệu công việc" : "Không có dự án để hiển thị"}</h3>
-                                <p className="text-sm">{manageableProjects.length > 0 ? "Không có công việc nào được giao trong bộ lọc hiện tại." : (loggedInUser.role === 'manager' ? "Bạn không quản lý dự án nào." : "Bạn cần được thêm vào một dự án.")}</p>
+                                <h3 className="text-lg font-semibold">{manageableProjects.length > 0 ? "No Task Data" : "No Projects to Display"}</h3>
+                                <p className="text-sm">{manageableProjects.length > 0 ? "No tasks were assigned in the current filter." : (loggedInUser.role === 'manager' ? "You are not managing any projects." : "You need to be added to a project.")}</p>
                             </div>
                         )}
                     </CardContent>

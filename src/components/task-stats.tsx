@@ -19,10 +19,10 @@ interface TaskStatsProps {
 }
 
 const statusConfig = {
-    pending: { label: "Chờ", color: "hsl(var(--chart-3))", icon: <CircleDashed className="h-4 w-4" /> },
-    'in-progress': { label: "Đang làm", color: "hsl(var(--chart-2))", icon: <Loader className="h-4 w-4" /> },
-    completed: { label: "Hoàn thành", color: "hsl(var(--chart-1))", icon: <CheckCircle className="h-4 w-4" /> },
-    overdue: { label: "Trễ Hạn", color: "hsl(var(--destructive))", icon: <AlertTriangle className="h-4 w-4" /> },
+    pending: { label: "Pending", color: "hsl(var(--chart-3))", icon: <CircleDashed className="h-4 w-4" /> },
+    'in-progress': { label: "In Progress", color: "hsl(var(--chart-2))", icon: <Loader className="h-4 w-4" /> },
+    completed: { label: "Completed", color: "hsl(var(--chart-1))", icon: <CheckCircle className="h-4 w-4" /> },
+    overdue: { label: "Overdue", color: "hsl(var(--destructive))", icon: <AlertTriangle className="h-4 w-4" /> },
 };
 
 
@@ -30,8 +30,8 @@ export function TaskStats({ data }: TaskStatsProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Phân bổ công việc thành viên</CardTitle>
-        <CardDescription>Biểu đồ này thể hiện số lượng công việc theo trạng thái cho mỗi thành viên.</CardDescription>
+        <CardTitle>Member Task Distribution</CardTitle>
+        <CardDescription>This chart shows the number of tasks by status for each member.</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="h-[350px] w-full">
@@ -66,10 +66,10 @@ export function TaskStats({ data }: TaskStatsProps) {
                         }}
                     />
                     <Legend />
-                    <Bar dataKey="tasks.pending" stackId="a" fill={statusConfig.pending.color} name="Chờ" />
-                    <Bar dataKey="tasks.in-progress" stackId="a" fill={statusConfig['in-progress'].color} name="Đang làm" />
-                    <Bar dataKey="tasks.completed" stackId="a" fill={statusConfig.completed.color} name="Hoàn thành" />
-                    <Bar dataKey="tasks.overdue" stackId="a" fill={statusConfig.overdue.color} name="Trễ Hạn" />
+                    <Bar dataKey="tasks.pending" stackId="a" fill={statusConfig.pending.color} name="Pending" />
+                    <Bar dataKey="tasks.in-progress" stackId="a" fill={statusConfig['in-progress'].color} name="In Progress" />
+                    <Bar dataKey="tasks.completed" stackId="a" fill={statusConfig.completed.color} name="Completed" />
+                    <Bar dataKey="tasks.overdue" stackId="a" fill={statusConfig.overdue.color} name="Overdue" />
                 </BarChart>
             </ResponsiveContainer>
         </div>
@@ -78,10 +78,10 @@ export function TaskStats({ data }: TaskStatsProps) {
         <div className="flex w-full items-start gap-2 text-sm">
           <div className="grid gap-2">
             <div className="flex items-center gap-2 font-medium leading-none">
-              Thông tin chi tiết <TrendingUp className="h-4 w-4" />
+              Detailed Information <TrendingUp className="h-4 w-4" />
             </div>
             <div className="flex items-center gap-2 leading-none text-muted-foreground">
-              Dữ liệu được cập nhật từ danh sách công việc của bạn.
+              Data is updated from your task list.
             </div>
           </div>
         </div>
@@ -89,3 +89,5 @@ export function TaskStats({ data }: TaskStatsProps) {
     </Card>
   )
 }
+
+    

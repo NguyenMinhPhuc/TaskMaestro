@@ -13,7 +13,7 @@ import { Input } from './ui/input';
 import { Send, Heart, MessageCircleOff, Trash2 } from 'lucide-react';
 import { ScrollArea } from './ui/scroll-area';
 import { formatDistanceToNow } from 'date-fns';
-import { vi } from 'date-fns/locale';
+import { enUS } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from './ui/alert-dialog';
 
@@ -31,7 +31,7 @@ interface TaskCommentsProps {
 }
 
 const formSchema = z.object({
-    text: z.string().min(1, { message: 'Bình luận không được để trống.' }).max(500, { message: 'Bình luận quá dài.' }),
+    text: z.string().min(1, { message: 'Comment cannot be empty.' }).max(500, { message: 'Comment is too long.' }),
 });
 
 type CommentFormValues = z.infer<typeof formSchema>;
@@ -56,7 +56,7 @@ export function TaskComments({ taskId, comments, loggedInUser, commentText, onCo
 
     return (
         <div className="space-y-4 pt-2 border-t border-dashed">
-            <h4 className="text-sm font-semibold text-muted-foreground">Thảo luận</h4>
+            <h4 className="text-sm font-semibold text-muted-foreground">Discussion</h4>
             <ScrollArea className="h-48 pr-4">
                  <div className="space-y-4">
                     {sortedComments.length > 0 ? (
@@ -103,7 +103,7 @@ export function TaskComments({ taskId, comments, loggedInUser, commentText, onCo
                                                 </span>
                                             </div>
                                              <span className="text-xs text-muted-foreground">
-                                                {formatDistanceToNow(new Date(comment.createdAt), { addSuffix: true, locale: vi })}
+                                                {formatDistanceToNow(new Date(comment.createdAt), { addSuffix: true, locale: enUS })}
                                             </span>
                                         </div>
                                     </div>
@@ -122,15 +122,15 @@ export function TaskComments({ taskId, comments, loggedInUser, commentText, onCo
                                                 </AlertDialogTrigger>
                                                 <AlertDialogContent>
                                                     <AlertDialogHeader>
-                                                        <AlertDialogTitle>Bạn có chắc muốn thu hồi bình luận?</AlertDialogTitle>
+                                                        <AlertDialogTitle>Are you sure you want to delete this comment?</AlertDialogTitle>
                                                         <AlertDialogDescription>
-                                                            Hành động này không thể được hoàn tác. Bình luận của bạn sẽ bị xóa vĩnh viễn.
+                                                            This action cannot be undone. Your comment will be permanently deleted.
                                                         </AlertDialogDescription>
                                                     </AlertDialogHeader>
                                                     <AlertDialogFooter>
-                                                        <AlertDialogCancel>Hủy</AlertDialogCancel>
+                                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
                                                         <AlertDialogAction onClick={() => onCommentDelete(comment.id)} className="bg-destructive hover:bg-destructive/90">
-                                                            Thu hồi
+                                                            Delete
                                                         </AlertDialogAction>
                                                     </AlertDialogFooter>
                                                 </AlertDialogContent>
@@ -145,7 +145,7 @@ export function TaskComments({ taskId, comments, loggedInUser, commentText, onCo
                             )
                         })
                     ) : (
-                        <p className="text-sm text-center text-muted-foreground py-4">Chưa có bình luận nào. Hãy bắt đầu cuộc thảo luận!</p>
+                        <p className="text-sm text-center text-muted-foreground py-4">No comments yet. Start the discussion!</p>
                     )}
                  </div>
             </ScrollArea>
@@ -153,7 +153,7 @@ export function TaskComments({ taskId, comments, loggedInUser, commentText, onCo
              {isLocked ? (
                 <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground p-4 rounded-md bg-muted">
                     <MessageCircleOff className="h-4 w-4"/>
-                    <span>Thảo luận đã bị khóa.</span>
+                    <span>Discussion has been locked.</span>
                 </div>
              ) : (
                 <Form {...form}>
@@ -171,7 +171,7 @@ export function TaskComments({ taskId, comments, loggedInUser, commentText, onCo
                                         <div className="relative">
                                             <Input
                                                 {...field}
-                                                placeholder="Viết bình luận..."
+                                                placeholder="Write a comment..."
                                                 autoComplete="off"
                                                 className="pr-12"
                                                 onChange={(e) => {

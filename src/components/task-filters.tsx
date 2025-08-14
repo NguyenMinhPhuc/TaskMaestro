@@ -42,17 +42,17 @@ export function TaskFilters({ onFilterChange, counts }: TaskFiltersProps) {
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
           type="search"
-          placeholder="Lọc công việc theo từ khóa..."
+          placeholder="Filter tasks by keyword..."
           className="pl-10 w-full"
           onChange={handleKeywordChange}
         />
       </div>
       <Tabs defaultValue="all" className="w-full sm:w-auto" onValueChange={handleStatusChange}>
         <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="all">Tất cả ({counts.all})</TabsTrigger>
-          <TabsTrigger value="pending">Chờ ({counts.pending})</TabsTrigger>
-          <TabsTrigger value="in-progress">Đang làm ({counts['in-progress']})</TabsTrigger>
-          <TabsTrigger value="completed">Hoàn thành ({counts.completed})</TabsTrigger>
+          <TabsTrigger value="all">All ({counts.all})</TabsTrigger>
+          <TabsTrigger value="pending">Pending ({counts.pending})</TabsTrigger>
+          <TabsTrigger value="in-progress">In Progress ({counts['in-progress']})</TabsTrigger>
+          <TabsTrigger value="completed">Completed ({counts.completed})</TabsTrigger>
         </TabsList>
       </Tabs>
     </div>

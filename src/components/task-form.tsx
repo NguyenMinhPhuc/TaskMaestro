@@ -42,12 +42,12 @@ import { Badge } from "./ui/badge";
 import { ScrollArea } from "./ui/scroll-area";
 
 const formSchema = z.object({
-  text: z.string().min(1, "Tên công việc không được để trống.").max(200),
+  text: z.string().min(1, "Task name cannot be empty.").max(200),
   description: z.string().optional(),
   priority: z.enum(["low", "medium", "high"]),
   dueDate: z.string().nullable(),
   assigneeIds: z.array(z.string()).min(0),
-  estimatedHours: z.coerce.number().min(0, "Số giờ phải là số dương").optional(),
+  estimatedHours: z.coerce.number().min(0, "Hours must be a positive number").optional(),
 });
 
 type TaskFormValues = z.infer<typeof formSchema>;
@@ -129,8 +129,8 @@ export function TaskForm({
     const taskDescription = form.getValues("text");
     if (!taskDescription) {
       toast({
-        title: "Không thể gợi ý ngày",
-        description: "Vui lòng nhập mô tả công việc trước.",
+        title: "Cannot suggest date",
+        description: "Please enter a task description first.",
         variant: "destructive",
       });
       return;
@@ -140,15 +140,15 @@ export function TaskForm({
     try {
       const result = await getSuggestedDueDate(taskDescription);
       if (result.error) {
-        toast({ title: "Lỗi", description: result.error, variant: "destructive" });
+        toast({ title: "Error", description: result.error, variant: "destructive" });
       } else if (result.suggestedDueDate) {
         form.setValue("dueDate", result.suggestedDueDate, { shouldValidate: true });
-        toast({ title: "Thành công", description: "Một ngày hết hạn đã được gợi ý." });
+        toast({ title: "Success", description: "A due date has been suggested." });
       }
     } catch (error) {
       toast({
-        title: "Lỗi",
-        description: "Đã xảy ra lỗi không mong muốn.",
+        title: "Error",
+        description: "An unexpected error occurred.",
         variant: "destructive",
       });
     } finally {
@@ -173,7 +173,7 @@ export function TaskForm({
                 estimatedHours: data.estimatedHours || 0,
             };
             await onTaskCreate(newTask);
-            toast({ title: "Thêm công việc", description: "Công việc mới đã được tạo thành công." });
+            toast({ title: "Task Added", description: "The new task has been created successfully." });
         } else {
              await onTaskUpdate(task.id, {
                 ...data,
@@ -182,7 +182,7 @@ export function TaskForm({
                 priority: data.priority as "low" | "medium" | "high",
                 estimatedHours: data.estimatedHours || 0,
             });
-            toast({ title: "Cập nhật công việc", description: "Công việc đã được cập nhật thành công." });
+            toast({ title: "Task Updated", description: "The task has been updated successfully." });
         }
         
         onOpenChange(false);
@@ -190,8 +190,8 @@ export function TaskForm({
     } catch (error) {
          console.error("Error saving task:", error);
          toast({
-          title: isNewTask ? "Lỗi thêm công việc" : "Lỗi cập nhật công việc",
-          description: "Không thể lưu công việc. Vui lòng thử lại.",
+          title: isNewTask ? "Error adding task" : "Error updating task",
+          description: "Could not save the task. Please try again.",
           variant: "destructive"
         });
     }
@@ -201,9 +201,9 @@ export function TaskForm({
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md grid-rows-[auto_minmax(0,1fr)_auto] p-0 max-h-[90vh]">
         <DialogHeader className="p-6">
-          <DialogTitle>{isNewTask ? 'Tạo công việc mới' : 'Chỉnh sửa công việc'}</DialogTitle>
+          <DialogTitle>{isNewTask ? 'Create New Task' : 'Edit Task'}</DialogTitle>
           <DialogDescription>
-            {isNewTask ? 'Điền thông tin chi tiết để thêm công việc mới vào dự án.' : 'Cập nhật thông tin cho công việc này.'}
+            {isNewTask ? 'Fill in the details to add a new task to the project.' : 'Update the information for this task.'}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -215,9 +215,9 @@ export function TaskForm({
                   name="text"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Tên công việc</FormLabel>
+                      <FormLabel>Task Name</FormLabel>
                       <FormControl>
-                        <Input placeholder="e.g., Hoàn thành báo cáo dự án" {...field} />
+                        <Input placeholder="e.g., Complete project report" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -229,9 +229,9 @@ export function TaskForm({
                   name="description"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Mô tả chi tiết</FormLabel>
+                      <FormLabel>Detailed Description</FormLabel>
                       <FormControl>
-                        <Textarea placeholder="Thêm mô tả, yêu cầu, hoặc hướng dẫn cho công việc này..." {...field} />
+                        <Textarea placeholder="Add a description, requirements, or instructions for this task..." {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -244,17 +244,17 @@ export function TaskForm({
                     name="priority"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Ưu tiên</FormLabel>
+                        <FormLabel>Priority</FormLabel>
                         <Select onValueChange={field.onChange} value={field.value}>
                           <FormControl>
                             <SelectTrigger>
-                              <SelectValue placeholder="Chọn mức độ ưu tiên" />
+                              <SelectValue placeholder="Select priority level" />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            <SelectItem value="low">Thấp</SelectItem>
-                            <SelectItem value="medium">Vừa</SelectItem>
-                            <SelectItem value="high">Cao</SelectItem>
+                            <SelectItem value="low">Low</SelectItem>
+                            <SelectItem value="medium">Medium</SelectItem>
+                            <SelectItem value="high">High</SelectItem>
                           </SelectContent>
                         </Select>
                         <FormMessage />
@@ -266,7 +266,7 @@ export function TaskForm({
                     name="estimatedHours"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Số giờ ước tính</FormLabel>
+                        <FormLabel>Estimated Hours</FormLabel>
                         <FormControl>
                           <Input type="number" placeholder="e.g., 8" {...field} />
                         </FormControl>
@@ -280,7 +280,7 @@ export function TaskForm({
                   name="dueDate"
                   render={({ field }) => (
                     <FormItem className="flex-1">
-                      <FormLabel>Ngày hết hạn</FormLabel>
+                      <FormLabel>Due Date</FormLabel>
                       <FormControl>
                         <div className="relative">
                           <Input
@@ -315,7 +315,7 @@ export function TaskForm({
                   name="assigneeIds"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Giao cho</FormLabel>
+                      <FormLabel>Assign To</FormLabel>
                       <Popover>
                         <PopoverTrigger asChild>
                           <FormControl>
@@ -341,16 +341,16 @@ export function TaskForm({
                                     </Badge>
                                   ) : null;
                                 })}
-                                {!field.value?.length && "Chọn thành viên"}
+                                {!field.value?.length && "Select members"}
                               </div>
                             </Button>
                           </FormControl>
                         </PopoverTrigger>
                         <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
                           <Command>
-                            <CommandInput placeholder="Tìm thành viên..." />
+                            <CommandInput placeholder="Find member..." />
                             <CommandList>
-                              <CommandEmpty>Không tìm thấy thành viên nào.</CommandEmpty>
+                              <CommandEmpty>No members found.</CommandEmpty>
                               <CommandGroup>
                                 {assignableUsers.map((user) => (
                                   <CommandItem
@@ -392,10 +392,12 @@ export function TaskForm({
           </form>
         </Form>
         <DialogFooter className="p-6 pt-4 border-t">
-          <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>Hủy</Button>
-          <Button type="submit" form="task-form" className="bg-accent hover:bg-accent/90">{isNewTask ? 'Thêm công việc' : 'Lưu thay đổi'}</Button>
+          <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button type="submit" form="task-form" className="bg-accent hover:bg-accent/90">{isNewTask ? 'Add Task' : 'Save Changes'}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
+
+    

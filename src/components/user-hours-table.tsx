@@ -21,9 +21,9 @@ export function UserHoursTable({ data }: UserHoursTableProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Bảng thống kê giờ làm việc</CardTitle>
+        <CardTitle>Work Hours Statistics</CardTitle>
         <CardDescription>
-          Thống kê chi tiết số giờ làm việc ước tính của từng thành viên.
+          Detailed statistics of estimated work hours for each member.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -31,11 +31,11 @@ export function UserHoursTable({ data }: UserHoursTableProps) {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-[50px]">STT</TableHead>
-                <TableHead>Thành viên</TableHead>
-                <TableHead className="text-center">Giờ đã hoàn thành</TableHead>
-                <TableHead className="text-center">Giờ còn lại</TableHead>
-                <TableHead className="text-center">Tổng giờ ước tính</TableHead>
+                <TableHead className="w-[50px]">#</TableHead>
+                <TableHead>Member</TableHead>
+                <TableHead className="text-center">Completed Hours</TableHead>
+                <TableHead className="text-center">Remaining Hours</TableHead>
+                <TableHead className="text-center">Total Estimated Hours</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -45,26 +45,26 @@ export function UserHoursTable({ data }: UserHoursTableProps) {
                     <TableCell>{user.name}</TableCell>
                     <TableCell className="text-center">
                         <Badge variant="outline" className="border-green-500/50 bg-green-500/20 text-green-700 dark:text-green-300">
-                            {user.completedHours} giờ
+                            {user.completedHours} hours
                         </Badge>
                     </TableCell>
                     <TableCell className="text-center">
                         <Badge variant="outline" className="border-blue-500/50 bg-blue-500/20 text-blue-700 dark:text-blue-300">
-                            {user.remainingHours} giờ
+                            {user.remainingHours} hours
                         </Badge>
                     </TableCell>
                     <TableCell className="text-center">
-                        <Badge variant="secondary">{user.totalHours} giờ</Badge>
+                        <Badge variant="secondary">{user.totalHours} hours</Badge>
                     </TableCell>
                   </TableRow>
                 ))}
             </TableBody>
             <TableFooter>
                 <TableRow>
-                    <TableCell colSpan={2} className="font-bold">Tổng cộng</TableCell>
-                    <TableCell className="text-center font-bold">{totals.completedHours} giờ</TableCell>
-                    <TableCell className="text-center font-bold">{totals.remainingHours} giờ</TableCell>
-                    <TableCell className="text-center font-bold">{totals.totalHours} giờ</TableCell>
+                    <TableCell colSpan={2} className="font-bold">Total</TableCell>
+                    <TableCell className="text-center font-bold">{totals.completedHours} hours</TableCell>
+                    <TableCell className="text-center font-bold">{totals.remainingHours} hours</TableCell>
+                    <TableCell className="text-center font-bold">{totals.totalHours} hours</TableCell>
                 </TableRow>
             </TableFooter>
           </Table>
@@ -73,3 +73,5 @@ export function UserHoursTable({ data }: UserHoursTableProps) {
     </Card>
   );
 }
+
+    

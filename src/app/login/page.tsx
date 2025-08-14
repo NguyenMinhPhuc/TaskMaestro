@@ -14,8 +14,8 @@ import { LogIn, Loader2 } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 
 const formSchema = z.object({
-  email: z.string().email("Email không hợp lệ."),
-  password: z.string().min(1, "Mật khẩu không được để trống."),
+  email: z.string().email("Invalid email address."),
+  password: z.string().min(1, "Password cannot be empty."),
 });
 
 type LoginFormValues = z.infer<typeof formSchema>;
@@ -41,13 +41,13 @@ export default function LoginPage() {
       // detect the loggedInUser and render the main app.
       // No need for router.push() here.
       toast({
-        title: "Đăng nhập thành công!",
-        description: `Chào mừng trở lại.`,
+        title: "Login Successful!",
+        description: `Welcome back.`,
       });
     } catch (error: any) {
       toast({
-        title: "Đăng nhập thất bại",
-        description: error.message || "Đã xảy ra lỗi không mong muốn.",
+        title: "Login Failed",
+        description: error.message || "An unexpected error occurred.",
         variant: "destructive",
       });
     } finally {
@@ -61,9 +61,9 @@ export default function LoginPage() {
         <Card className="shadow-lg">
             <CardHeader>
             <CardTitle className="text-2xl font-bold text-primary flex items-center gap-2">
-                <LogIn /> Đăng nhập
+                <LogIn /> Login
             </CardTitle>
-            <CardDescription>Nhập thông tin tài khoản của bạn để tiếp tục.</CardDescription>
+            <CardDescription>Enter your account details to continue.</CardDescription>
             </CardHeader>
             <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)}>
@@ -86,7 +86,7 @@ export default function LoginPage() {
                         name="password"
                         render={({ field }) => (
                             <FormItem>
-                            <FormLabel>Mật khẩu</FormLabel>
+                            <FormLabel>Password</FormLabel>
                             <FormControl>
                                 <Input type="password" placeholder="••••••••" {...field} />
                             </FormControl>
@@ -97,7 +97,7 @@ export default function LoginPage() {
                     </CardContent>
                     <CardFooter>
                     <Button type="submit" className="w-full" disabled={isSigningIn}>
-                        {isSigningIn ? <Loader2 className="animate-spin" /> : "Đăng nhập"}
+                        {isSigningIn ? <Loader2 className="animate-spin" /> : "Login"}
                     </Button>
                     </CardFooter>
                 </form>

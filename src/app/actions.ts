@@ -69,9 +69,9 @@ export async function createUser(userData: Omit<User, 'projectIds' | 'managedPro
     } catch (error: any) {
         console.error("Error creating user:", error);
         if (error.code === 'auth/email-already-exists') {
-            return { success: false, error: "Email này đã được sử dụng." };
+            return { success: false, error: "This email is already in use." };
         }
-        return { success: false, error: "Đã xảy ra lỗi khi tạo người dùng." };
+        return { success: false, error: "An error occurred while creating the user." };
     }
 }
 
@@ -134,7 +134,7 @@ export async function updateUserPassword(userId: string, newPassword: string): P
         return { success: true };
     } catch (error: any) {
         console.error("Error updating password:", error);
-        return { success: false, error: `Không thể cập nhật mật khẩu: ${error.message}` };
+        return { success: false, error: `Could not update password: ${error.message}` };
     }
 }
 
@@ -468,7 +468,7 @@ export async function getSuggestedDueDate(taskDescription: string): Promise<{ su
 export async function generateTaskSummary(task: Task, assignees: User[]): Promise<{ summaryText?: string; error?: string }> {
     console.log("1. [Server Action] generateTaskSummary called with task:", task.text);
     if (!task) {
-        return { error: "Dữ liệu công việc không hợp lệ."};
+        return { error: "Invalid task data."};
     }
 
     try {
@@ -483,7 +483,7 @@ export async function generateTaskSummary(task: Task, assignees: User[]): Promis
 
     } catch (error: any) {
         console.error("4. [Server Action] CRITICAL ERROR generating summary:", error);
-        return { error: `Không thể tạo báo cáo tóm tắt. Lỗi: ${error.message}` };
+        return { error: `Could not generate summary report. Error: ${error.message}` };
     }
 }
 

@@ -16,7 +16,7 @@ import { toast } from "@/hooks/use-toast";
 import { generateTaskSummary } from '@/app/actions';
 import { Card } from './ui/card';
 import { format } from 'date-fns';
-import { vi } from 'date-fns/locale';
+import { enUS } from 'date-fns/locale';
 
 interface TaskItemProps {
   task: Task;
@@ -93,7 +93,7 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
         end.setHours(0, 0, 0, 0);
 
         if (task.status === 'completed') {
-            setProgress({ value: 100, tooltip: 'Đã hoàn thành!', colorClass: 'bg-green-500' });
+            setProgress({ value: 100, tooltip: 'Completed!', colorClass: 'bg-green-500' });
             return;
         }
         
@@ -112,12 +112,12 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
 
         if (now > end) {
           const daysOver = Math.ceil((now.getTime() - end.getTime()) / (1000 * 3600 * 24));
-          tooltip = daysOver > 0 ? `Quá hạn ${daysOver} ngày` : 'Hôm nay là hạn chót';
+          tooltip = daysOver > 0 ? `${daysOver} days overdue` : 'Due today';
           percentage = 100;
           colorClass = 'bg-red-500'; 
         } else {
             const daysLeft = Math.ceil((end.getTime() - now.getTime()) / (1000 * 3600 * 24));
-            tooltip = `Còn lại ${daysLeft} ngày`;
+            tooltip = `${daysLeft} days remaining`;
             if (percentage > 90) {
                 colorClass = 'bg-red-500';
             } else if (percentage > 70) {
@@ -130,7 +130,7 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
 
       calculateProgress();
     } else {
-        setProgress({ value: 0, tooltip: 'Không có ngày hết hạn', colorClass: 'bg-gray-400' });
+        setProgress({ value: 0, tooltip: 'No due date', colorClass: 'bg-gray-400' });
     }
   }, [task.createdAt, task.dueDate, task.status]);
 
@@ -139,15 +139,15 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
     if (isLockedForMember) {
       toast({ 
         variant: "destructive",
-        title: "Thao tác bị từ chối", 
-        description: "Không thể thay đổi trạng thái. Công việc này đã được quản lý chốt." 
+        title: "Action denied", 
+        description: "Cannot change status. This task has been confirmed by a manager." 
       });
       return;
     };
     try {
       onStatusChange(status);
     } catch {
-      toast({ title: "Lỗi", description: "Không thể cập nhật trạng thái công việc.", variant: "destructive" });
+      toast({ title: "Error", description: "Could not update task status.", variant: "destructive" });
     }
   };
 
@@ -155,9 +155,9 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
     if (isLockedForMember) return;
     try {
       onDelete();
-      toast({ title: "Thành công", description: "Công việc đã được xóa." });
+      toast({ title: "Success", description: "Task has been deleted." });
     } catch {
-      toast({ title: "Lỗi", description: "Không thể xóa công việc.", variant: "destructive" });
+      toast({ title: "Error", description: "Could not delete task.", variant: "destructive" });
     }
   };
   
@@ -165,9 +165,9 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
     if (!isAssignee || hasAccepted) return;
     try {
         onAcceptTask();
-        toast({ title: "Thành công", description: "Bạn đã tiếp nhận công việc này." });
+        toast({ title: "Success", description: "You have accepted this task." });
     } catch(e) {
-        toast({ title: "Lỗi", description: "Không thể tiếp nhận công việc.", variant: "destructive" });
+        toast({ title: "Error", description: "Could not accept task.", variant: "destructive" });
     }
   }
 
@@ -175,9 +175,9 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
     if (!canModify) return;
     try {
       onConfirmOverdue();
-      toast({ title: "Thành công", description: "Đã xác nhận công việc bị trễ hạn." });
+      toast({ title: "Success", description: "Task confirmed as overdue." });
     } catch (e) {
-      toast({ title: "Lỗi", description: "Không thể xác nhận trễ hạn.", variant: "destructive" });
+      toast({ title: "Error", description: "Could not confirm overdue status.", variant: "destructive" });
     }
   };
 
@@ -187,12 +187,12 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
         const result = await generateTaskSummary(task, assignees);
         if (result.summaryText) {
             onGeneratedSummary(result.summaryText);
-            toast({ title: "Đã tạo tóm tắt", description: "Nội dung tóm tắt đã được điền vào khung chat của bạn." });
+            toast({ title: "Summary Generated", description: "The summary has been added to your comment box." });
         } else {
-            toast({ title: "Lỗi", description: result.error, variant: "destructive" });
+            toast({ title: "Error", description: result.error, variant: "destructive" });
         }
     } catch(e: any) {
-        toast({ title: "Lỗi", description: `Không thể tạo báo cáo tóm tắt. ${e.message}`, variant: "destructive" });
+        toast({ title: "Error", description: `Could not generate summary report. ${e.message}`, variant: "destructive" });
     } finally {
         setIsGeneratingSummary(false);
     }
@@ -203,13 +203,13 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
     try {
         if (task.isConfirmed) {
             onUnconfirm();
-            toast({ title: "Thành công", description: "Đã gỡ bỏ xác nhận công việc." });
+            toast({ title: "Success", description: "Task confirmation has been removed." });
         } else {
             onConfirm();
-            toast({ title: "Thành công", description: "Công việc đã được xác nhận." });
+            toast({ title: "Success", description: "Task has been confirmed." });
         }
     } catch(e) {
-        toast({ title: "Lỗi", description: "Không thể thay đổi trạng thái xác nhận.", variant: "destructive" });
+        toast({ title: "Error", description: "Could not change confirmation status.", variant: "destructive" });
     }
   };
 
@@ -224,7 +224,7 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
             <DropdownMenuTrigger asChild disabled={isLockedForMember}>
                 <Button variant="ghost" size="icon" className={cn("h-6 w-6", statusConfig[task.status].color)}>
                 <CurrentStatusIcon className={cn("h-5 w-5", task.status === "in-progress" && "animate-spin")} />
-                <span className="sr-only">Đổi trạng thái</span>
+                <span className="sr-only">Change Status</span>
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
@@ -246,7 +246,7 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                             <ShieldCheck className="h-5 w-5 text-green-600" />
                         </TooltipTrigger>
                         <TooltipContent>
-                            <p>Công việc đã được quản lý xác nhận.</p>
+                            <p>This task has been confirmed by a manager.</p>
                         </TooltipContent>
                     </Tooltip>
                 </TooltipProvider>
@@ -260,7 +260,7 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                             </Button>
                         </TooltipTrigger>
                         <TooltipContent>
-                            <p>Công việc đã quá hạn. Nhấn để xác nhận.</p>
+                            <p>Task is overdue. Click to confirm.</p>
                         </TooltipContent>
                     </Tooltip>
                 </TooltipProvider>
@@ -325,7 +325,7 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                     {task.estimatedHours && (
                         <div className="flex items-center gap-1.5">
                             <Clock className="h-3.5 w-3.5 text-blue-500" />
-                            <span>{task.estimatedHours} giờ</span>
+                            <span>{task.estimatedHours} hours</span>
                         </div>
                     )}
                 </div>
@@ -352,7 +352,7 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                 <div className="flex items-center gap-2">
                      {task.isOverdue && (
                         <Badge variant="destructive" className="capitalize">
-                            Trễ Hạn
+                            Overdue
                         </Badge>
                      )}
                      <Badge variant="outline" className={cn("capitalize", priorityStyles[task.priority])}>
@@ -378,8 +378,8 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                                     </TooltipTrigger>
                                     <TooltipContent>
                                         <p>
-                                            Giao cho {assignee.name} - 
-                                            {(task.acceptedByIds || []).includes(assignee.id) ? ' Đã tiếp nhận' : ' Chưa tiếp nhận'}
+                                            Assigned to {assignee.name} - 
+                                            {(task.acceptedByIds || []).includes(assignee.id) ? ' Accepted' : ' Not Accepted'}
                                         </p>
                                     </TooltipContent>
                                     </Tooltip>
@@ -396,7 +396,7 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                                     </Avatar>
                                 </TooltipTrigger>
                                 <TooltipContent>
-                                    <p>Chưa giao</p>
+                                    <p>Unassigned</p>
                                 </TooltipContent>
                                 </Tooltip>
                             </TooltipProvider>
@@ -411,7 +411,7 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                                     </Badge>
                                 </TooltipTrigger>
                                 <TooltipContent>
-                                    <p>{task.acceptedByIds?.length || 0} trong số {task.assigneeIds.length} người đã tiếp nhận công việc.</p>
+                                    <p>{task.acceptedByIds?.length || 0} of {task.assigneeIds.length} members have accepted the task.</p>
                                 </TooltipContent>
                             </Tooltip>
                         </TooltipProvider>
@@ -430,11 +430,11 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                                         onClick={handleAcceptTask}
                                     >
                                         <Hand className="mr-2 h-4 w-4" />
-                                        Tiếp nhận
+                                        Accept
                                     </Button>
                                 </TooltipTrigger>
                                 <TooltipContent>
-                                    <p>Xác nhận bạn đã thấy công việc này</p>
+                                    <p>Acknowledge you have seen this task</p>
                                 </TooltipContent>
                             </Tooltip>
                         </TooltipProvider>
@@ -444,15 +444,15 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                       <DropdownMenuTrigger asChild>
                           <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground">
                             <MoreVertical />
-                            <span className="sr-only">Tùy chọn khác</span>
+                            <span className="sr-only">More Options</span>
                           </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Tùy chọn Công việc</DropdownMenuLabel>
+                        <DropdownMenuLabel>Task Options</DropdownMenuLabel>
                         <DropdownMenuSeparator/>
                         <DropdownMenuItem onClick={onEdit} disabled={isLockedForMember}>
                             <Edit className="mr-2 h-4 w-4" />
-                            <span>Chỉnh sửa</span>
+                            <span>Edit</span>
                         </DropdownMenuItem>
                         {canGenerateReport && (
                             <DropdownMenuItem onClick={handleGenerateSummary} disabled={isGeneratingSummary}>
@@ -460,19 +460,19 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                                     ? <Loader className="mr-2 h-4 w-4 animate-spin"/> 
                                     : <Sparkles className="mr-2 h-4 w-4" />
                                 }
-                                <span>Tạo tóm tắt bằng AI</span>
+                                <span>Generate AI Summary</span>
                             </DropdownMenuItem>
                         )}
                         {canModify && (
                              <DropdownMenuItem onClick={handleToggleConfirm}>
                                 {task.isConfirmed ? <ShieldAlert className="mr-2 h-4 w-4" /> : <ShieldCheck className="mr-2 h-4 w-4" />}
-                                <span>{task.isConfirmed ? "Gỡ bỏ xác nhận" : "Chốt công việc"}</span>
+                                <span>{task.isConfirmed ? "Unconfirm Task" : "Confirm Task"}</span>
                             </DropdownMenuItem>
                         )}
                         <DropdownMenuSeparator/>
                         <DropdownMenuItem onClick={handleDelete} disabled={isLockedForMember} className="text-destructive focus:bg-destructive/10 focus:text-destructive">
                             <Trash2 className="mr-2 h-4 w-4" />
-                            <span>Xóa công việc</span>
+                            <span>Delete Task</span>
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>

@@ -57,17 +57,17 @@ export function TaskKanbanBoard({ tasks, users, loggedInUser, onTaskClick }: Tas
     return (
       <div className="flex flex-col items-center justify-center gap-4 text-center text-muted-foreground py-16">
         <FileText className="h-12 w-12" />
-        <h3 className="text-lg font-semibold">Không có công việc nào</h3>
-        <p className="text-sm">Hãy thử thêm công việc mới hoặc điều chỉnh bộ lọc của bạn.</p>
+        <h3 className="text-lg font-semibold">No Tasks Found</h3>
+        <p className="text-sm">Try adding a new task or adjusting your filters.</p>
       </div>
     );
   }
 
   return (
     <div className="flex flex-col sm:flex-row gap-4 overflow-x-auto pb-4 -mx-6 px-6">
-      <KanbanColumn title="Chờ" tasks={columns.pending} users={users} loggedInUser={loggedInUser} onTaskClick={onTaskClick} />
-      <KanbanColumn title="Đang làm" tasks={columns.inProgress} users={users} loggedInUser={loggedInUser} onTaskClick={onTaskClick} />
-      <KanbanColumn title="Hoàn thành" tasks={columns.completed} users={users} loggedInUser={loggedInUser} onTaskClick={onTaskClick} />
+      <KanbanColumn title="Pending" tasks={columns.pending} users={users} loggedInUser={loggedInUser} onTaskClick={onTaskClick} />
+      <KanbanColumn title="In Progress" tasks={columns.inProgress} users={users} loggedInUser={loggedInUser} onTaskClick={onTaskClick} />
+      <KanbanColumn title="Completed" tasks={columns.completed} users={users} loggedInUser={loggedInUser} onTaskClick={onTaskClick} />
     </div>
   );
 }

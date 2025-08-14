@@ -23,10 +23,10 @@ import { z } from 'zod';
 import { Input } from '@/components/ui/input';
 
 const userSchema = z.object({
-  name: z.string({ required_error: "Thiếu cột 'name'" }).min(1),
-  email: z.string({ required_error: "Thiếu cột 'email'" }).email("Email không hợp lệ"),
-  password: z.string({ required_error: "Thiếu cột 'password'" }).min(6, "Mật khẩu phải có ít nhất 6 ký tự"),
-  role: z.enum(["admin", "manager", "member"], { errorMap: () => ({ message: "Vai trò phải là 'admin', 'manager', hoặc 'member'" }) }),
+  name: z.string({ required_error: "Missing 'name' column" }).min(1),
+  email: z.string({ required_error: "Missing 'email' column" }).email("Invalid email"),
+  password: z.string({ required_error: "Missing 'password' column" }).min(6, "Password must be at least 6 characters"),
+  role: z.enum(["admin", "manager", "member"], { errorMap: () => ({ message: "Role must be 'admin', 'manager', or 'member'" }) }),
 });
 
 export default function UserManagementPage() {
@@ -46,28 +46,28 @@ export default function UserManagementPage() {
             // User creation is handled by the form's server action. This is for edits.
             if (!isNew && id) {
                 await editUser(id, userData);
-                toast({ title: "Thành công", description: "Thông tin người dùng đã được cập nhật." });
+                toast({ title: "Success", description: "User information has been updated." });
             }
             setIsFormOpen(false);
         } catch (error: any) {
-            toast({ variant: "destructive", title: "Lỗi", description: error.message });
+            toast({ variant: "destructive", title: "Error", description: error.message });
         }
     };
 
     const handleDeleteUser = async () => {
         if (!deletingUser) return;
         if (deletingUser.id === loggedInUser?.id) {
-            toast({ variant: "destructive", title: "Lỗi", description: "Bạn không thể xóa chính mình." });
+            toast({ variant: "destructive", title: "Error", description: "You cannot delete yourself." });
             setDeletingUser(null);
             return;
         }
 
         try {
             await deleteUser(deletingUser.id);
-            toast({ title: "Thành công", description: `Người dùng ${deletingUser.name} đã được xóa.` });
+            toast({ title: "Success", description: `User ${deletingUser.name} has been deleted.` });
         } catch(e) {
              console.error("Delete user error:", e);
-             toast({ variant: "destructive", title: "Lỗi", description: "Không thể xóa người dùng. Chức năng này yêu cầu quyền quản trị viên ở phía máy chủ." });
+             toast({ variant: "destructive", title: "Error", description: "Could not delete user. This requires server-side admin privileges." });
         } finally {
             setDeletingUser(null);
         }
@@ -91,7 +91,7 @@ export default function UserManagementPage() {
 
                 if (!validation.success) {
                     const firstError = validation.error.errors[0];
-                    throw new Error(`Lỗi dữ liệu Excel: [Hàng ${parseInt(firstError.path[0] as string) + 2}] ${firstError.message}`);
+                    throw new Error(`Excel data error: [Row ${parseInt(firstError.path[0] as string) + 2}] ${firstError.message}`);
                 }
 
                 const usersToCreate = validation.data.map(u => ({
@@ -108,21 +108,21 @@ export default function UserManagementPage() {
                 if (errorCount > 0) {
                      toast({
                         variant: "destructive",
-                        title: `Hoàn thành với ${errorCount} lỗi`,
-                        description: `Đã tạo thành công ${successCount} người dùng. Lỗi đầu tiên: ${result.results.find(r=>!r.success)?.error}`,
+                        title: `Completed with ${errorCount} errors`,
+                        description: `Successfully created ${successCount} users. First error: ${result.results.find(r=>!r.success)?.error}`,
                         duration: 10000,
                     });
                 } else {
                      toast({
-                        title: "Nhập thành công",
-                        description: `Đã tạo thành công ${successCount} người dùng mới từ file Excel.`,
+                        title: "Import Successful",
+                        description: `Successfully created ${successCount} new users from the Excel file.`,
                     });
                 }
 
             } catch (error: any) {
                 toast({
                     variant: "destructive",
-                    title: "Lỗi xử lý file",
+                    title: "File processing error",
                     description: error.message,
                 });
             } finally {
@@ -217,14 +217,14 @@ export default function UserManagementPage() {
             <div className="min-h-screen bg-background p-4 sm:p-6 md:p-8 flex items-center justify-center">
                  <Card>
                     <CardHeader>
-                        <CardTitle>Không được phép</CardTitle>
-                        <CardDescription>Bạn không có quyền truy cập trang này.</CardDescription>
+                        <CardTitle>Not Authorized</CardTitle>
+                        <CardDescription>You do not have permission to access this page.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <Link href="/" passHref>
                            <Button>
                                 <Home className="mr-2" />
-                                Về trang chủ
+                                Go to Homepage
                            </Button>
                         </Link>
                     </CardContent>
@@ -242,28 +242,28 @@ export default function UserManagementPage() {
                             <Link href="/admin/data" passHref>
                                 <Button variant="outline">
                                     <Database className="mr-2" />
-                                    Xem dữ liệu
+                                    View Data
                                 </Button>
                             </Link>
                          )}
                          <Link href="/admin/projects" passHref>
                             <Button variant="outline">
                                 <FolderKanban className="mr-2" />
-                                Quản lý dự án
+                                Project Management
                             </Button>
                         </Link>
                         <Link href="/" passHref>
                             <Button variant="outline">
                                 <Home className="mr-2" />
-                                Trang chủ
+                                Home
                             </Button>
                         </Link>
                     </div>
                     <Card className="shadow-lg">
                         <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                             <div>
-                                <CardTitle className="text-3xl font-bold text-primary">Quản lý người dùng</CardTitle>
-                                <CardDescription>Thêm, sửa, xóa và quản lý vai trò người dùng.</CardDescription>
+                                <CardTitle className="text-3xl font-bold text-primary">User Management</CardTitle>
+                                <CardDescription>Add, edit, delete, and manage user roles.</CardDescription>
                             </div>
                             <div className="flex items-center gap-2">
                                  <Input
@@ -279,11 +279,11 @@ export default function UserManagementPage() {
                                     disabled={isImporting}
                                 >
                                     {isImporting ? <Loader2 className="mr-2 animate-spin" /> : <Upload className="mr-2" />}
-                                    Nhập từ Excel
+                                    Import from Excel
                                 </Button>
                                 <Button onClick={openAddForm} disabled={isImporting}>
                                     <PlusCircle className="mr-2" />
-                                    Thêm người dùng
+                                    Add User
                                 </Button>
                             </div>
                         </CardHeader>
@@ -292,7 +292,7 @@ export default function UserManagementPage() {
                                 <div className="relative flex-grow">
                                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                                      <Input
-                                        placeholder="Tìm kiếm theo tên hoặc email..."
+                                        placeholder="Search by name or email..."
                                         value={searchQuery}
                                         onChange={(e) => setSearchQuery(e.target.value)}
                                         className="pl-10 w-full"
@@ -300,10 +300,10 @@ export default function UserManagementPage() {
                                 </div>
                                 <Select value={filterProjectId} onValueChange={setFilterProjectId}>
                                     <SelectTrigger className="w-full sm:w-[280px]">
-                                        <SelectValue placeholder="Lọc theo dự án..." />
+                                        <SelectValue placeholder="Filter by project..." />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="all">Tất cả các dự án có thể quản lý</SelectItem>
+                                        <SelectItem value="all">All manageable projects</SelectItem>
                                         {manageableProjectsForFiltering.map(project => (
                                             <SelectItem key={project.id} value={project.id}>{project.name}</SelectItem>
                                         ))}
@@ -314,10 +314,10 @@ export default function UserManagementPage() {
                                 <Table>
                                     <TableHeader>
                                         <TableRow>
-                                            <TableHead className="w-[40%] sm:w-auto">Người dùng</TableHead>
-                                            <TableHead>Vai trò</TableHead>
-                                            <TableHead className="hidden md:table-cell">Dự án</TableHead>
-                                            <TableHead><span className="sr-only">Hành động</span></TableHead>
+                                            <TableHead className="w-[40%] sm:w-auto">User</TableHead>
+                                            <TableHead>Role</TableHead>
+                                            <TableHead className="hidden md:table-cell">Projects</TableHead>
+                                            <TableHead><span className="sr-only">Actions</span></TableHead>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
@@ -349,15 +349,15 @@ export default function UserManagementPage() {
                                                         <DropdownMenu>
                                                             <DropdownMenuTrigger asChild>
                                                                 <Button variant="ghost" className="h-8 w-8 p-0">
-                                                                    <span className="sr-only">Mở menu</span>
+                                                                    <span className="sr-only">Open menu</span>
                                                                     <MoreHorizontal className="h-4 w-4" />
                                                                 </Button>
                                                             </DropdownMenuTrigger>
                                                             <DropdownMenuContent align="end">
-                                                                <DropdownMenuLabel>Hành động</DropdownMenuLabel>
+                                                                <DropdownMenuLabel>Actions</DropdownMenuLabel>
                                                                 <DropdownMenuItem onClick={() => openEditForm(user)}>
                                                                     <Edit className="mr-2 h-4 w-4" />
-                                                                    <span>Chỉnh sửa</span>
+                                                                    <span>Edit</span>
                                                                 </DropdownMenuItem>
                                                                 <DropdownMenuSeparator />
                                                                 <DropdownMenuItem
@@ -366,7 +366,7 @@ export default function UserManagementPage() {
                                                                     disabled={user.id === loggedInUser.id || loggedInUser.role !== 'admin'}
                                                                 >
                                                                     <Trash2 className="mr-2 h-4 w-4" />
-                                                                    <span>Xóa</span>
+                                                                    <span>Delete</span>
                                                                 </DropdownMenuItem>
                                                             </DropdownMenuContent>
                                                         </DropdownMenu>
@@ -376,7 +376,7 @@ export default function UserManagementPage() {
                                         ) : (
                                             <TableRow>
                                                 <TableCell colSpan={4} className="h-24 text-center">
-                                                    Không tìm thấy người dùng nào.
+                                                    No users found.
                                                 </TableCell>
                                             </TableRow>
                                         )}
@@ -400,19 +400,21 @@ export default function UserManagementPage() {
             <AlertDialog open={!!deletingUser} onOpenChange={() => setDeletingUser(null)}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Bạn có chắc chắn không?</AlertDialogTitle>
+                        <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
                         <AlertDialogDescription>
-                            Hành động này không thể được hoàn tác. Thao tác này sẽ xóa vĩnh viễn người dùng
+                            This action cannot be undone. This will permanently delete the user
                             <span className="font-bold"> {deletingUser?.name} </span>
-                             và dữ liệu của họ từ Firestore.
+                             and their data from Firestore.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel>Hủy</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleDeleteUser} className="bg-destructive hover:bg-destructive/90">Xóa</AlertDialogAction>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleDeleteUser} className="bg-destructive hover:bg-destructive/90">Delete</AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
         </>
     );
 }
+
+    

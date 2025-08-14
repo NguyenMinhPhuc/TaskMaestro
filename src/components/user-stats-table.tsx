@@ -23,9 +23,9 @@ export function UserStatsTable({ data }: UserStatsTableProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Bảng thống kê chi tiết</CardTitle>
+        <CardTitle>Detailed Statistics Table</CardTitle>
         <CardDescription>
-          Bảng thống kê chi tiết số lượng công việc theo trạng thái của từng thành viên.
+          A detailed breakdown of task counts by status for each member.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -33,13 +33,13 @@ export function UserStatsTable({ data }: UserStatsTableProps) {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-[50px]">STT</TableHead>
-                <TableHead>Thành viên</TableHead>
-                <TableHead className="text-center">Chờ</TableHead>
-                <TableHead className="text-center">Đang làm</TableHead>
-                <TableHead className="text-center">Hoàn thành</TableHead>
-                <TableHead className="text-center">Trễ Hạn</TableHead>
-                <TableHead className="text-center">Tổng cộng</TableHead>
+                <TableHead className="w-[50px]">#</TableHead>
+                <TableHead>Member</TableHead>
+                <TableHead className="text-center">Pending</TableHead>
+                <TableHead className="text-center">In Progress</TableHead>
+                <TableHead className="text-center">Completed</TableHead>
+                <TableHead className="text-center">Overdue</TableHead>
+                <TableHead className="text-center">Total</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -78,7 +78,7 @@ export function UserStatsTable({ data }: UserStatsTableProps) {
             </TableBody>
             <TableFooter>
                 <TableRow>
-                    <TableCell colSpan={2} className="font-bold">Tổng cộng</TableCell>
+                    <TableCell colSpan={2} className="font-bold">Total</TableCell>
                     <TableCell className="text-center font-bold">{totals.pending}</TableCell>
                     <TableCell className="text-center font-bold">{totals.inProgress}</TableCell>
                     <TableCell className="text-center font-bold">{totals.completed}</TableCell>
@@ -92,3 +92,5 @@ export function UserStatsTable({ data }: UserStatsTableProps) {
     </Card>
   );
 }
+
+    
