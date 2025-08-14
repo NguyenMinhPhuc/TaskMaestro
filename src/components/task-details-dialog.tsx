@@ -2,7 +2,7 @@
 "use client";
 
 import { useState } from 'react';
-import type { Task, User, Project, Status } from "@/lib/types";
+import type { Task, User, Project, Status, Comment } from "@/lib/types";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { TaskItem } from "./task-item";
 import { TaskComments } from "./task-comments";
@@ -21,6 +21,7 @@ interface TaskDetailsDialogProps {
   onTaskConfirm: (taskId: string) => void;
   onTaskUnconfirm: (taskId: string) => void;
   onCommentSubmit: (taskId: string, commentData: Omit<Comment, 'id' | 'createdAt' | 'likes'>) => Promise<void>;
+  onCommentDelete: (taskId: string, commentId: string) => Promise<void>;
   onCommentLikeToggle: (taskId: string, commentId: string) => Promise<void>;
   onAcceptTask: (taskId: string) => Promise<void>;
   onConfirmOverdue: (taskId: string) => Promise<void>;
@@ -39,6 +40,7 @@ export function TaskDetailsDialog({
   onTaskConfirm,
   onTaskUnconfirm,
   onCommentSubmit,
+  onCommentDelete,
   onCommentLikeToggle,
   onAcceptTask,
   onConfirmOverdue,
@@ -101,6 +103,7 @@ export function TaskDetailsDialog({
                         commentText={commentTexts[task.id] || ''}
                         onCommentTextChange={(text) => handleCommentTextChange(task.id, text)}
                         onCommentSubmit={(text) => handleCommentSubmit(task.id, text)}
+                        onCommentDelete={(commentId) => onCommentDelete(task.id, commentId)}
                         onCommentLikeToggle={(commentId) => onCommentLikeToggle(task.id, commentId)}
                         isLocked={isLockedForMember}
                     />

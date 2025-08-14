@@ -31,7 +31,7 @@ type ViewMode = 'list' | 'kanban';
 
 export default function Home() {
   const { signOut } = useAuth();
-  const { loggedInUser, tasks, users, projects, addTask, editTask, deleteTask, addCommentToTask, toggleCommentLike, listenToTasks, dataLoading, editUser, acceptTask, confirmTaskOverdue } = useData();
+  const { loggedInUser, tasks, users, projects, addTask, editTask, deleteTask, addCommentToTask, deleteComment, toggleCommentLike, listenToTasks, dataLoading, editUser, acceptTask, confirmTaskOverdue } = useData();
   const { toast } = useToast();
   
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
@@ -489,6 +489,7 @@ export default function Home() {
                         onTaskDelete={deleteTask}
                         onTaskEdit={openEditTaskForm}
                         onCommentSubmit={addCommentToTask}
+                        onCommentDelete={deleteComment}
                         onCommentLikeToggle={toggleCommentLike}
                         onTaskConfirm={(taskId) => editTask(taskId, { isConfirmed: true })}
                         onTaskUnconfirm={(taskId) => editTask(taskId, { isConfirmed: false })}
@@ -560,6 +561,7 @@ export default function Home() {
                     openEditTaskForm(task);
                 }}
                 onCommentSubmit={addCommentToTask}
+                onCommentDelete={deleteComment}
                 onCommentLikeToggle={toggleCommentLike}
                 onTaskConfirm={(taskId) => editTask(taskId, { isConfirmed: true })}
                 onTaskUnconfirm={(taskId) => editTask(taskId, { isConfirmed: false })}

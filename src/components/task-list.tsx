@@ -20,12 +20,13 @@ interface TaskListProps {
   onTaskConfirm: (taskId: string) => void;
   onTaskUnconfirm: (taskId: string) => void;
   onCommentSubmit: (taskId: string, commentData: Omit<Comment, 'id' | 'createdAt' | 'likes'>) => Promise<void>;
+  onCommentDelete: (taskId: string, commentId: string) => Promise<void>;
   onCommentLikeToggle: (taskId: string, commentId: string) => Promise<void>;
   onAcceptTask: (taskId: string) => Promise<void>;
   onConfirmOverdue: (taskId: string) => Promise<void>;
 }
 
-export function TaskList({ tasks, users, projects, loggedInUser, onTaskStatusChange, onTaskDelete, onTaskEdit, onTaskConfirm, onTaskUnconfirm, onCommentSubmit, onCommentLikeToggle, onAcceptTask, onConfirmOverdue }: TaskListProps) {
+export function TaskList({ tasks, users, projects, loggedInUser, onTaskStatusChange, onTaskDelete, onTaskEdit, onTaskConfirm, onTaskUnconfirm, onCommentSubmit, onCommentDelete, onCommentLikeToggle, onAcceptTask, onConfirmOverdue }: TaskListProps) {
   const [commentTexts, setCommentTexts] = useState<Record<string, string>>({});
 
   if (!loggedInUser) return null;
@@ -82,6 +83,7 @@ export function TaskList({ tasks, users, projects, loggedInUser, onTaskStatusCha
                     commentText={commentTexts[task.id] || ''}
                     onCommentTextChange={(text) => handleCommentTextChange(task.id, text)}
                     onCommentSubmit={(text) => handleCommentSubmit(task.id, text)}
+                    onCommentDelete={(commentId) => onCommentDelete(task.id, commentId)}
                     onCommentLikeToggle={(commentId) => onCommentLikeToggle(task.id, commentId)}
                     isLocked={isLockedForMember(task)}
                 />

@@ -27,6 +27,7 @@ import {
     editTaskInFirestore,
     deleteTaskInFirestore,
     addCommentToTaskInFirestore,
+    deleteCommentFromTaskInFirestore,
     acceptTaskInFirestore,
     toggleCommentLikeInFirestore,
     confirmTaskOverdueInFirestore,
@@ -58,6 +59,7 @@ interface DataContextType {
     editTask: (taskId: string, taskData: Partial<Omit<Task, 'id'| 'createdAt' | 'comments'>>) => Promise<void>;
     deleteTask: (taskId: string) => Promise<void>;
     addCommentToTask: (taskId: string, commentData: Omit<Comment, 'id' | 'createdAt' | 'likes'>) => Promise<void>;
+    deleteComment: (taskId: string, commentId: string) => Promise<void>;
     toggleCommentLike: (taskId: string, commentId: string) => Promise<void>;
     acceptTask: (taskId: string) => Promise<void>;
     confirmTaskOverdue: (taskId: string) => Promise<void>;
@@ -217,6 +219,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
             userAvatar: loggedInUser.avatar,
         });
     };
+
+    const deleteComment = async (taskId: string, commentId: string) => {
+        await deleteCommentFromTaskInFirestore(taskId, commentId);
+    };
     
     const acceptTask = async (taskId: string) => {
         if (!loggedInUser) return;
@@ -251,6 +257,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         editTask,
         deleteTask,
         addCommentToTask,
+        deleteComment,
         toggleCommentLike,
         acceptTask,
         confirmTaskOverdue,

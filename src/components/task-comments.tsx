@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import type { Comment, User } from '@/lib/types';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -10,11 +10,12 @@ import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
 import { Button } from './ui/button';
 import { Form, FormControl, FormField, FormItem, FormMessage } from './ui/form';
 import { Input } from './ui/input';
-import { Send, Heart, MessageCircleOff } from 'lucide-react';
+import { Send, Heart, MessageCircleOff, Trash2 } from 'lucide-react';
 import { ScrollArea } from './ui/scroll-area';
 import { formatDistanceToNow } from 'date-fns';
 import { vi } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from './ui/alert-dialog';
 
 
 interface TaskCommentsProps {
@@ -25,6 +26,7 @@ interface TaskCommentsProps {
     onCommentTextChange: (text: string) => void;
     onCommentSubmit: (text: string) => void;
     onCommentLikeToggle: (commentId: string) => void;
+    onCommentDelete: (commentId: string) => void;
     isLocked?: boolean;
 }
 
@@ -34,7 +36,8 @@ const formSchema = z.object({
 
 type CommentFormValues = z.infer<typeof formSchema>;
 
-export function TaskComments({ taskId, comments, loggedInUser, commentText, onCommentTextChange, onCommentSubmit, onCommentLikeToggle, isLocked = false }: TaskCommentsProps) {
+export function TaskComments({ taskId, comments, loggedInUser, commentText, onCommentTextChange, onCommentSubmit, onCommentLikeToggle, onCommentDelete, isLocked = false }: TaskCommentsProps) {
+    const [commentToDelete, setCommentToDelete] = useState<string | null>(null);
 
     const form = useForm<CommentFormValues>({
         resolver: zodResolver(formSchema),
@@ -49,6 +52,13 @@ export function TaskComments({ taskId, comments, loggedInUser, commentText, onCo
         onCommentSubmit(data.text);
         form.reset();
     };
+    
+    const handleDelete = () => {
+        if(commentToDelete) {
+            onCommentDelete(commentToDelete);
+            setCommentToDelete(null);
+        }
+    }
     
     const sortedComments = [...comments].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
@@ -65,7 +75,7 @@ export function TaskComments({ taskId, comments, loggedInUser, commentText, onCo
                                 <div 
                                     key={comment.id} 
                                     className={cn(
-                                        "flex items-start gap-3 w-full",
+                                        "flex items-start gap-3 w-full group",
                                         isOwnComment && "justify-end"
                                     )}
                                 >
@@ -106,10 +116,38 @@ export function TaskComments({ taskId, comments, loggedInUser, commentText, onCo
                                         </div>
                                     </div>
                                     {isOwnComment && (
-                                        <Avatar className="h-8 w-8">
-                                            <AvatarImage src={comment.userAvatar} />
-                                            <AvatarFallback>{comment.userName.charAt(0)}</AvatarFallback>
-                                        </Avatar>
+                                        <div className="self-center flex items-center">
+                                            <AlertDialog>
+                                                <AlertDialogTrigger asChild>
+                                                     <Button
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        className="h-6 w-6 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
+                                                        disabled={isLocked}
+                                                    >
+                                                        <Trash2 className="h-4 w-4"/>
+                                                    </Button>
+                                                </AlertDialogTrigger>
+                                                <AlertDialogContent>
+                                                    <AlertDialogHeader>
+                                                        <AlertDialogTitle>Bạn có chắc muốn thu hồi bình luận?</AlertDialogTitle>
+                                                        <AlertDialogDescription>
+                                                            Hành động này không thể được hoàn tác. Bình luận của bạn sẽ bị xóa vĩnh viễn.
+                                                        </AlertDialogDescription>
+                                                    </AlertDialogHeader>
+                                                    <AlertDialogFooter>
+                                                        <AlertDialogCancel>Hủy</AlertDialogCancel>
+                                                        <AlertDialogAction onClick={() => onCommentDelete(comment.id)} className="bg-destructive hover:bg-destructive/90">
+                                                            Thu hồi
+                                                        </AlertDialogAction>
+                                                    </AlertDialogFooter>
+                                                </AlertDialogContent>
+                                            </AlertDialog>
+                                            <Avatar className="h-8 w-8">
+                                                <AvatarImage src={comment.userAvatar} />
+                                                <AvatarFallback>{comment.userName.charAt(0)}</AvatarFallback>
+                                            </Avatar>
+                                        </div>
                                     )}
                                 </div>
                             )

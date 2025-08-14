@@ -369,6 +369,30 @@ export async function addCommentToTaskInFirestore(taskId: string, commentData: O
     });
 }
 
+export async function deleteCommentFromTaskInFirestore(taskId: string, commentId: string) {
+    const { adminDb } = await initFirebaseAdmin();
+    const taskRef = adminDb.collection("tasks").doc(taskId);
+
+    try {
+        await adminDb.runTransaction(async (transaction) => {
+            const taskDoc = await transaction.get(taskRef);
+            if (!taskDoc.exists) {
+                throw "Task does not exist!";
+            }
+
+            const taskData = taskDoc.data() as Task;
+            const comments = taskData.comments || [];
+            
+            const updatedComments = comments.filter(c => c.id !== commentId);
+
+            transaction.update(taskRef, { comments: updatedComments });
+        });
+    } catch (e) {
+        console.error("Delete comment transaction failed: ", e);
+        throw e;
+    }
+}
+
 export async function acceptTaskInFirestore(taskId: string, userId: string) {
     const { adminDb, admin } = await initFirebaseAdmin();
     const { arrayUnion } = admin.firestore.FieldValue;
