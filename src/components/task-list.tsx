@@ -47,14 +47,13 @@ export function TaskList({ tasks, users, projects, loggedInUser, onTaskStatusCha
     setCommentTexts(prev => ({ ...prev, [taskId]: text }));
   };
   
-  const handleCommentSubmit = (taskId: string, text: string) => {
+  const handleCommentSubmit = (taskId: string, commentData: Omit<Comment, 'id' | 'createdAt' | 'likes' | 'userId' | 'userName' | 'userAvatar'>) => {
     onCommentSubmit(taskId, {
-        text,
+        ...commentData,
         userId: loggedInUser.id,
         userName: loggedInUser.name,
         userAvatar: loggedInUser.avatar,
     });
-    handleCommentTextChange(taskId, ''); // Clear input after submit
   };
 
   return (
@@ -80,9 +79,7 @@ export function TaskList({ tasks, users, projects, loggedInUser, onTaskStatusCha
                     taskId={task.id}
                     comments={task.comments || []}
                     loggedInUser={loggedInUser}
-                    commentText={commentTexts[task.id] || ''}
-                    onCommentTextChange={(text) => handleCommentTextChange(task.id, text)}
-                    onCommentSubmit={(text) => handleCommentSubmit(task.id, text)}
+                    onCommentSubmit={(data) => handleCommentSubmit(task.id, data)}
                     onCommentDelete={(commentId) => onCommentDelete(task.id, commentId)}
                     onCommentLikeToggle={(commentId) => onCommentLikeToggle(task.id, commentId)}
                     isLocked={isLockedForMember(task)}
@@ -92,5 +89,3 @@ export function TaskList({ tasks, users, projects, loggedInUser, onTaskStatusCha
     </Accordion>
   );
 }
-
-    

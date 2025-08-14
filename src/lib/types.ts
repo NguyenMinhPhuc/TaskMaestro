@@ -11,6 +11,8 @@ export interface Comment {
   userName: string;
   userAvatar: string;
   likes: string[]; // Array of user IDs who liked the comment
+  linkUrl?: string; // Optional URL for an attached link
+  linkTitle?: string; // Optional title for the attached link
 }
 
 export interface User {
@@ -40,7 +42,7 @@ export interface LinkAttachment {
 }
 
 export interface Task {
-  id: string;
+  id:string;
   text: string;
   description?: string; // Optional detailed description
   priority: Priority;

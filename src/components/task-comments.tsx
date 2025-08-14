@@ -10,7 +10,7 @@ import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
 import { Button } from './ui/button';
 import { Form, FormControl, FormField, FormItem, FormMessage } from './ui/form';
 import { Input } from './ui/input';
-import { Send, Heart, MessageCircleOff, Trash2, Smile } from 'lucide-react';
+import { Send, Heart, MessageCircleOff, Trash2, Smile, Paperclip, Link as LinkIcon, X } from 'lucide-react';
 import { ScrollArea } from './ui/scroll-area';
 import { formatDistanceToNow } from 'date-fns';
 import { enUS } from 'date-fns/locale';
@@ -18,14 +18,15 @@ import { cn } from '@/lib/utils';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from './ui/alert-dialog';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import EmojiPicker, { EmojiClickData } from 'emoji-picker-react';
+import { Label } from './ui/label';
+import { useToast } from '@/hooks/use-toast';
+import { Badge } from './ui/badge';
 
 interface TaskCommentsProps {
     taskId: string;
     comments: Comment[];
     loggedInUser: User;
-    commentText: string;
-    onCommentTextChange: (text: string) => void;
-    onCommentSubmit: (text: string) => void;
+    onCommentSubmit: (commentData: Omit<Comment, 'id' | 'createdAt' | 'likes' | 'userId' | 'userName' | 'userAvatar'>) => void;
     onCommentLikeToggle: (commentId: string) => void;
     onCommentDelete: (commentId: string) => void;
     isLocked?: boolean;
@@ -37,27 +38,52 @@ const formSchema = z.object({
 
 type CommentFormValues = z.infer<typeof formSchema>;
 
-export function TaskComments({ taskId, comments, loggedInUser, commentText, onCommentTextChange, onCommentSubmit, onCommentLikeToggle, onCommentDelete, isLocked = false }: TaskCommentsProps) {
+export function TaskComments({ taskId, comments, loggedInUser, onCommentSubmit, onCommentLikeToggle, onCommentDelete, isLocked = false }: TaskCommentsProps) {
+    const { toast } = useToast();
+    const [isLinkPopoverOpen, setIsLinkPopoverOpen] = useState(false);
+    const [linkTitle, setLinkTitle] = useState("");
+    const [linkUrl, setLinkUrl] = useState("");
+    const [attachedLink, setAttachedLink] = useState<{ title: string, url: string } | null>(null);
 
     const form = useForm<CommentFormValues>({
         resolver: zodResolver(formSchema),
         defaultValues: { text: '' },
     });
-    
-    useEffect(() => {
-        form.setValue('text', commentText);
-    }, [commentText, form]);
 
     const handleEmojiClick = (emojiData: EmojiClickData) => {
         const currentText = form.getValues('text');
         const newText = currentText + emojiData.emoji;
         form.setValue('text', newText);
-        onCommentTextChange(newText);
     };
 
+    const handleAddLink = () => {
+        if (!linkTitle.trim() || !linkUrl.trim()) {
+            toast({ title: "Missing Information", description: "Please provide a title and a URL.", variant: "destructive" });
+            return;
+        }
+        try {
+            z.string().url().parse(linkUrl);
+            setAttachedLink({ title: linkTitle, url: linkUrl });
+            setLinkTitle("");
+            setLinkUrl("");
+            setIsLinkPopoverOpen(false);
+        } catch (error) {
+            toast({ title: "Invalid URL", description: "Please enter a valid URL.", variant: "destructive" });
+        }
+    };
+    
+    const removeAttachedLink = () => {
+        setAttachedLink(null);
+    }
+
     const onSubmit = (data: CommentFormValues) => {
-        onCommentSubmit(data.text);
+        onCommentSubmit({
+            text: data.text,
+            linkTitle: attachedLink?.title,
+            linkUrl: attachedLink?.url,
+        });
         form.reset();
+        setAttachedLink(null);
     };
     
     const sortedComments = [...comments].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
@@ -91,6 +117,12 @@ export function TaskComments({ taskId, comments, loggedInUser, commentText, onCo
                                             isOwnComment ? "bg-accent text-accent-foreground" : "bg-secondary text-secondary-foreground"
                                         )}>
                                             <p className="text-sm whitespace-pre-wrap">{comment.text}</p>
+                                            {comment.linkUrl && (
+                                                <a href={comment.linkUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-2 rounded-md bg-background/50 px-2 py-1 text-xs font-medium hover:bg-background/80">
+                                                    <LinkIcon className="h-3 w-3"/>
+                                                    <span>{comment.linkTitle || comment.linkUrl}</span>
+                                                </a>
+                                            )}
                                         </div>
                                         <div className={cn(
                                             "px-2 pt-1 flex items-center justify-between",
@@ -170,50 +202,77 @@ export function TaskComments({ taskId, comments, loggedInUser, commentText, onCo
                             <AvatarImage src={loggedInUser.avatar} />
                             <AvatarFallback>{loggedInUser.name.charAt(0)}</AvatarFallback>
                         </Avatar>
-                        <FormField
-                            control={form.control}
-                            name="text"
-                            render={({ field }) => (
-                                <FormItem className="flex-1">
-                                    <FormControl>
-                                        <div className="relative">
-                                            <Input
-                                                {...field}
-                                                placeholder="Write a comment..."
-                                                autoComplete="off"
-                                                className="pr-20"
-                                                onChange={(e) => {
-                                                    field.onChange(e);
-                                                    onCommentTextChange(e.target.value);
-                                                }}
-                                            />
-                                            <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center">
-                                                <Popover>
-                                                    <PopoverTrigger asChild>
-                                                        <Button type="button" size="icon" variant="ghost" className="h-8 w-8">
-                                                            <Smile className="h-4 w-4" />
-                                                        </Button>
-                                                    </PopoverTrigger>
-                                                    <PopoverContent className="w-auto p-0 border-0">
-                                                        <EmojiPicker onEmojiClick={handleEmojiClick} />
-                                                    </PopoverContent>
-                                                </Popover>
-                                                <Button
-                                                    type="submit"
-                                                    size="icon"
-                                                    variant="ghost"
-                                                    className="h-8 w-8"
-                                                    disabled={form.formState.isSubmitting}
-                                                >
-                                                    <Send className="h-4 w-4" />
-                                                </Button>
+                        <div className="flex-1 space-y-2">
+                            <FormField
+                                control={form.control}
+                                name="text"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormControl>
+                                            <div className="relative">
+                                                <Input
+                                                    {...field}
+                                                    placeholder="Write a comment..."
+                                                    autoComplete="off"
+                                                    className="pr-24"
+                                                />
+                                                <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center">
+                                                    <Popover open={isLinkPopoverOpen} onOpenChange={setIsLinkPopoverOpen}>
+                                                        <PopoverTrigger asChild>
+                                                            <Button type="button" size="icon" variant="ghost" className="h-8 w-8">
+                                                                <Paperclip className="h-4 w-4" />
+                                                            </Button>
+                                                        </PopoverTrigger>
+                                                        <PopoverContent>
+                                                            <div className="space-y-4">
+                                                                <h4 className="font-medium leading-none">Attach a link</h4>
+                                                                <div className="space-y-2">
+                                                                    <Label htmlFor="link-title">Title</Label>
+                                                                    <Input id="link-title" value={linkTitle} onChange={(e) => setLinkTitle(e.target.value)} placeholder="e.g., Figma Mockup"/>
+                                                                </div>
+                                                                <div className="space-y-2">
+                                                                    <Label htmlFor="link-url">URL</Label>
+                                                                    <Input id="link-url" value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} placeholder="https://..."/>
+                                                                </div>
+                                                                <Button onClick={handleAddLink} className="w-full">Add Link</Button>
+                                                            </div>
+                                                        </PopoverContent>
+                                                    </Popover>
+                                                    <Popover>
+                                                        <PopoverTrigger asChild>
+                                                            <Button type="button" size="icon" variant="ghost" className="h-8 w-8">
+                                                                <Smile className="h-4 w-4" />
+                                                            </Button>
+                                                        </PopoverTrigger>
+                                                        <PopoverContent className="w-auto p-0 border-0">
+                                                            <EmojiPicker onEmojiClick={handleEmojiClick} />
+                                                        </PopoverContent>
+                                                    </Popover>
+                                                    <Button
+                                                        type="submit"
+                                                        size="icon"
+                                                        variant="ghost"
+                                                        className="h-8 w-8"
+                                                        disabled={form.formState.isSubmitting}
+                                                    >
+                                                        <Send className="h-4 w-4" />
+                                                    </Button>
+                                                </div>
                                             </div>
-                                        </div>
-                                    </FormControl>
-                                    <FormMessage />
-                                </FormItem>
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                            {attachedLink && (
+                                <Badge variant="secondary" className="flex items-center justify-between">
+                                    <span className="truncate">{attachedLink.title}: {attachedLink.url}</span>
+                                    <Button variant="ghost" size="icon" className="h-5 w-5 ml-2" onClick={removeAttachedLink}>
+                                        <X className="h-3 w-3"/>
+                                    </Button>
+                                </Badge>
                             )}
-                        />
+                        </div>
                     </form>
                 </Form>
             )}
