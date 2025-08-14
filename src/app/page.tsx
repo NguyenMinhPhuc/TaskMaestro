@@ -85,6 +85,8 @@ export default function Home() {
     const savedViewMode = localStorage.getItem('viewMode') as ViewMode;
     if (savedViewMode) {
       setViewMode(savedViewMode);
+    } else if (window.innerWidth < 768) {
+      setViewMode('kanban');
     }
   }, []);
 
