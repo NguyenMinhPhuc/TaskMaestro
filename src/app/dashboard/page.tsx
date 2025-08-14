@@ -275,6 +275,8 @@ export default function DashboardPage() {
                 'Công việc Đang làm': uStats?.tasks['in-progress'] ?? 0,
                 'Công việc Hoàn thành': uStats?.tasks.completed ?? 0,
                 'Công việc Trễ hạn': uStats?.tasks.overdue ?? 0,
+                'Giờ đã hoàn thành': uHourStats?.completedHours ?? 0,
+                'Giờ còn lại': uHourStats?.remainingHours ?? 0,
                 'Tổng giờ ước tính': uHourStats?.totalHours ?? 0,
             };
         });
