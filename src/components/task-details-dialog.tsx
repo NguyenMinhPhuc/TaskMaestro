@@ -6,6 +6,7 @@ import type { Task, User, Project, Status } from "@/lib/types";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { TaskItem } from "./task-item";
 import { TaskComments } from "./task-comments";
+import { Accordion } from './ui/accordion';
 
 interface TaskDetailsDialogProps {
   isOpen: boolean;
@@ -74,35 +75,37 @@ export function TaskDetailsDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="py-4">
-             <TaskItem
-                task={task}
-                assignees={(task.assigneeIds || []).map(id => users[id]).filter(Boolean)}
-                allUsers={users}
-                allProjects={projects}
-                loggedInUser={loggedInUser}
-                onStatusChange={(status) => onTaskStatusChange(task.id, status)}
-                onDelete={() => {
-                    onTaskDelete(task.id);
-                    onOpenChange(false);
-                }}
-                onEdit={() => onTaskEdit(task)}
-                onConfirm={() => onTaskConfirm(task.id)}
-                onUnconfirm={() => onTaskUnconfirm(task.id)}
-                onGeneratedSummary={(summary) => handleCommentTextChange(task.id, summary)}
-                onAcceptTask={() => onAcceptTask(task.id)}
-                onConfirmOverdue={() => onConfirmOverdue(task.id)}
-            >
-                <TaskComments
-                    taskId={task.id}
-                    comments={task.comments || []}
+            <Accordion type="single" collapsible defaultValue={task.id} className="w-full">
+                <TaskItem
+                    task={task}
+                    assignees={(task.assigneeIds || []).map(id => users[id]).filter(Boolean)}
+                    allUsers={users}
+                    allProjects={projects}
                     loggedInUser={loggedInUser}
-                    commentText={commentTexts[task.id] || ''}
-                    onCommentTextChange={(text) => handleCommentTextChange(task.id, text)}
-                    onCommentSubmit={(text) => handleCommentSubmit(task.id, text)}
-                    onCommentLikeToggle={(commentId) => onCommentLikeToggle(task.id, commentId)}
-                    isLocked={isLockedForMember}
-                />
-            </TaskItem>
+                    onStatusChange={(status) => onTaskStatusChange(task.id, status)}
+                    onDelete={() => {
+                        onTaskDelete(task.id);
+                        onOpenChange(false);
+                    }}
+                    onEdit={() => onTaskEdit(task)}
+                    onConfirm={() => onTaskConfirm(task.id)}
+                    onUnconfirm={() => onTaskUnconfirm(task.id)}
+                    onGeneratedSummary={(summary) => handleCommentTextChange(task.id, summary)}
+                    onAcceptTask={() => onAcceptTask(task.id)}
+                    onConfirmOverdue={() => onConfirmOverdue(task.id)}
+                >
+                    <TaskComments
+                        taskId={task.id}
+                        comments={task.comments || []}
+                        loggedInUser={loggedInUser}
+                        commentText={commentTexts[task.id] || ''}
+                        onCommentTextChange={(text) => handleCommentTextChange(task.id, text)}
+                        onCommentSubmit={(text) => handleCommentSubmit(task.id, text)}
+                        onCommentLikeToggle={(commentId) => onCommentLikeToggle(task.id, commentId)}
+                        isLocked={isLockedForMember}
+                    />
+                </TaskItem>
+            </Accordion>
         </div>
       </DialogContent>
     </Dialog>
