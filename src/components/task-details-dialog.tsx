@@ -46,13 +46,9 @@ export function TaskDetailsDialog({
   onConfirmOverdue,
 }: TaskDetailsDialogProps) {
   
-  const [commentTexts, setCommentTexts] = useState<Record<string, string>>({});
+  const [commentText, setCommentText] = useState<string>('');
 
   if (!task) return null;
-
-  const handleCommentTextChange = (taskId: string, text: string) => {
-    setCommentTexts(prev => ({ ...prev, [taskId]: text }));
-  };
   
   const handleCommentSubmit = (taskId: string, commentData: Omit<Comment, 'id' | 'createdAt' | 'likes' | 'userId' | 'userName' | 'userAvatar'>) => {
     if (!loggedInUser) return;
@@ -62,6 +58,7 @@ export function TaskDetailsDialog({
         userName: loggedInUser.name,
         userAvatar: loggedInUser.avatar,
     });
+    setCommentText(''); // Clear text after submit
   };
   
   const isLockedForMember = task.isConfirmed && loggedInUser.role === 'member';
@@ -91,7 +88,7 @@ export function TaskDetailsDialog({
                     onEdit={() => onTaskEdit(task)}
                     onConfirm={() => onTaskConfirm(task.id)}
                     onUnconfirm={() => onTaskUnconfirm(task.id)}
-                    onGeneratedSummary={(summary) => handleCommentTextChange(task.id, summary)}
+                    onGeneratedSummary={(summary) => setCommentText(summary)}
                     onAcceptTask={() => onAcceptTask(task.id)}
                     onConfirmOverdue={() => onConfirmOverdue(task.id)}
                 >
@@ -103,6 +100,7 @@ export function TaskDetailsDialog({
                         onCommentDelete={(commentId) => onCommentDelete(task.id, commentId)}
                         onCommentLikeToggle={(commentId) => onCommentLikeToggle(task.id, commentId)}
                         isLocked={isLockedForMember}
+                        commentText={commentText}
                     />
                 </TaskItem>
             </Accordion>

@@ -30,6 +30,7 @@ interface TaskCommentsProps {
     onCommentLikeToggle: (commentId: string) => void;
     onCommentDelete: (commentId: string) => void;
     isLocked?: boolean;
+    commentText?: string; // New prop to receive generated text
 }
 
 const formSchema = z.object({
@@ -54,7 +55,7 @@ const formatCommentText = (text: string): string => {
     return formattedText;
 };
 
-export function TaskComments({ taskId, comments, loggedInUser, onCommentSubmit, onCommentLikeToggle, onCommentDelete, isLocked = false }: TaskCommentsProps) {
+export function TaskComments({ taskId, comments, loggedInUser, onCommentSubmit, onCommentLikeToggle, onCommentDelete, isLocked = false, commentText }: TaskCommentsProps) {
     const { toast } = useToast();
     const [isLinkPopoverOpen, setIsLinkPopoverOpen] = useState(false);
     const [linkTitle, setLinkTitle] = useState("");
@@ -65,6 +66,13 @@ export function TaskComments({ taskId, comments, loggedInUser, onCommentSubmit, 
         resolver: zodResolver(formSchema),
         defaultValues: { text: '' },
     });
+
+    useEffect(() => {
+        if (commentText) {
+            form.setValue('text', commentText);
+        }
+    }, [commentText, form]);
+
 
     const handleEmojiClick = (emojiData: EmojiClickData) => {
         const currentText = form.getValues('text');
@@ -298,5 +306,3 @@ export function TaskComments({ taskId, comments, loggedInUser, onCommentSubmit, 
         </div>
     );
 }
-
-    

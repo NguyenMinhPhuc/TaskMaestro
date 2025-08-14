@@ -54,6 +54,8 @@ export function TaskList({ tasks, users, projects, loggedInUser, onTaskStatusCha
         userName: loggedInUser.name,
         userAvatar: loggedInUser.avatar,
     });
+    // Clear the text for that specific task's comment box
+    setCommentTexts(prev => ({ ...prev, [taskId]: '' }));
   };
 
   return (
@@ -83,6 +85,7 @@ export function TaskList({ tasks, users, projects, loggedInUser, onTaskStatusCha
                     onCommentDelete={(commentId) => onCommentDelete(task.id, commentId)}
                     onCommentLikeToggle={(commentId) => onCommentLikeToggle(task.id, commentId)}
                     isLocked={isLockedForMember(task)}
+                    commentText={commentTexts[task.id]}
                 />
             </TaskItem>
         ))}
