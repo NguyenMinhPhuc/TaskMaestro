@@ -6,10 +6,22 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Badge } from "./ui/badge";
 import { useMemo } from "react";
+import { Button } from "./ui/button";
+import { FileDown } from "lucide-react";
+import * as XLSX from 'xlsx';
+import { format } from 'date-fns';
 
 interface UserProjectsTableProps {
   users: User[];
   projects: Project[];
+}
+
+interface UserProjectStats {
+    userId: string;
+    name: string;
+    totalProjects: number;
+    ongoingProjects: Project[];
+    completedProjects: Project[];
 }
 
 export function UserProjectsTable({ users, projects }: UserProjectsTableProps) {
@@ -21,7 +33,7 @@ export function UserProjectsTable({ users, projects }: UserProjectsTableProps) {
     }, {} as Record<string, Project>)
   }, [projects]);
 
-  const userProjectStats = useMemo(() => {
+  const userProjectStats: UserProjectStats[] = useMemo(() => {
     return users.map(user => {
       const userProjects = (user.projectIds || []).map(id => projectsMap[id]).filter(Boolean);
       
@@ -40,6 +52,22 @@ export function UserProjectsTable({ users, projects }: UserProjectsTableProps) {
       };
     });
   }, [users, projectsMap]);
+  
+  const handleExport = () => {
+    const dataToExport = userProjectStats.map(stat => ({
+        'Member': stat.name,
+        'Total Projects': stat.totalProjects,
+        'Ongoing Projects': stat.ongoingProjects.map(p => p.name).join(', '),
+        'Completed Projects': stat.completedProjects.map(p => p.name).join(', '),
+    }));
+
+    const worksheet = XLSX.utils.json_to_sheet(dataToExport);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Project Involvement");
+
+    const dateString = format(new Date(), 'yyyy-MM-dd');
+    XLSX.writeFile(workbook, `Project_Involvement_Report_${dateString}.xlsx`);
+  };
 
   if (userProjectStats.length === 0) {
     return null;
@@ -47,11 +75,17 @@ export function UserProjectsTable({ users, projects }: UserProjectsTableProps) {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Member Project Involvement</CardTitle>
-        <CardDescription>
-          Statistics on which projects members are involved in, separated by status.
-        </CardDescription>
+      <CardHeader className="flex flex-row items-center justify-between">
+        <div>
+            <CardTitle>Member Project Involvement</CardTitle>
+            <CardDescription>
+            Statistics on which projects members are involved in, separated by status.
+            </CardDescription>
+        </div>
+        <Button onClick={handleExport} variant="outline" size="sm" disabled={userProjectStats.length === 0}>
+            <FileDown className="mr-2 h-4 w-4"/>
+            Export
+        </Button>
       </CardHeader>
       <CardContent>
         <div className="rounded-md border">

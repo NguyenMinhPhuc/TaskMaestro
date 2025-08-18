@@ -2,9 +2,13 @@
 "use client"
 
 import type { UserStats } from "@/app/dashboard/page";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableCaption, TableFooter } from "@/components/ui/table"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from "@/components/ui/table"
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Badge } from "./ui/badge";
+import { Button } from "./ui/button";
+import { FileDown } from "lucide-react";
+import * as XLSX from 'xlsx';
+import { format } from 'date-fns';
 
 interface UserStatsTableProps {
   data: UserStats[]
@@ -20,13 +24,49 @@ export function UserStatsTable({ data }: UserStatsTableProps) {
     return acc;
   }, { pending: 0, inProgress: 0, completed: 0, overdue: 0, total: 0 });
 
+  const handleExport = () => {
+    const dataToExport = data.map(user => {
+      const totalTasks = user.tasks.pending + user.tasks['in-progress'] + user.tasks.completed + user.tasks.overdue;
+      return {
+        'Member': user.name,
+        'Pending': user.tasks.pending,
+        'In Progress': user.tasks['in-progress'],
+        'Completed': user.tasks.completed,
+        'Overdue': user.tasks.overdue,
+        'Total': totalTasks,
+      };
+    });
+
+    dataToExport.push({
+      'Member': 'Total',
+      'Pending': totals.pending,
+      'In Progress': totals.inProgress,
+      'Completed': totals.completed,
+      'Overdue': totals.overdue,
+      'Total': totals.total,
+    });
+
+    const worksheet = XLSX.utils.json_to_sheet(dataToExport);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Task Statistics");
+
+    const dateString = format(new Date(), 'yyyy-MM-dd');
+    XLSX.writeFile(workbook, `Task_Statistics_Report_${dateString}.xlsx`);
+  };
+
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Detailed Statistics Table</CardTitle>
-        <CardDescription>
-          A detailed breakdown of task counts by status for each member.
-        </CardDescription>
+      <CardHeader className="flex flex-row items-center justify-between">
+        <div>
+            <CardTitle>Detailed Statistics Table</CardTitle>
+            <CardDescription>
+            A detailed breakdown of task counts by status for each member.
+            </CardDescription>
+        </div>
+        <Button onClick={handleExport} variant="outline" size="sm" disabled={data.length === 0}>
+            <FileDown className="mr-2 h-4 w-4"/>
+            Export
+        </Button>
       </CardHeader>
       <CardContent>
         <div className="rounded-md border">
@@ -92,5 +132,3 @@ export function UserStatsTable({ data }: UserStatsTableProps) {
     </Card>
   );
 }
-
-    
