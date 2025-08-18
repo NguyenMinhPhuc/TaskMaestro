@@ -61,14 +61,14 @@ const formatCommentText = (text: string): string => {
     return formattedText;
 };
 
-const DEFAULT_TEMPLATE = `**Báo cáo tóm tắt công việc: {{{task.text}}}**
+const DEFAULT_TEMPLATE = `**Task Summary Report: {{{task.text}}}**
 
-- **Trạng thái**: {{{task.status}}}
-- **Người thực hiện**: {{#each assignees}}{{this.name}}{{/each}}
-- **Ngày hết hạn**: {{{task.dueDate}}}
+- **Status**: {{{task.status}}}
+- **Assignees**: {{#each assignees}}{{this.name}}{{/each}}
+- **Due Date**: {{{task.dueDate}}}
 
-**Kết quả chính & Tóm tắt thảo luận:**
-[AI sẽ tạo ra một bản tóm tắt các kết quả và điểm nổi bật của cuộc thảo luận ở đây dựa trên toàn bộ đối tượng công việc]
+**Key Outcomes & Discussion Summary:**
+[AI will generate a summary of outcomes and discussion highlights here based on the entire task object]
 `;
 
 
@@ -117,12 +117,12 @@ export function TaskComments({ task, assignees, comments, loggedInUser, onCommen
     const handleDownloadSummary = () => {
         if (!generatedSummary) return;
         
-        let content = `Báo cáo công việc: ${task.text}\n`;
-        content += `Ngày tạo báo cáo: ${format(new Date(), 'dd/MM/yyyy HH:mm')}\n`;
+        let content = `Task Report: ${task.text}\n`;
+        content += `Report Generated: ${format(new Date(), 'MM/dd/yyyy HH:mm')}\n`;
         content += "========================================\n\n";
         content += generatedSummary;
         content += "\n\n========================================\n";
-        content += "Các liên kết liên quan từ thảo luận:\n";
+        content += "Relevant links from discussion:\n";
         
         const relevantLinks = comments.filter(c => c.linkUrl);
         if (relevantLinks.length > 0) {
@@ -130,7 +130,7 @@ export function TaskComments({ task, assignees, comments, loggedInUser, onCommen
                 content += `- ${c.linkTitle}: ${c.linkUrl}\n`;
             });
         } else {
-            content += "Không có liên kết nào được tìm thấy.\n";
+            content += "No links found.\n";
         }
 
         const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
@@ -148,10 +148,10 @@ export function TaskComments({ task, assignees, comments, loggedInUser, onCommen
         const submissions = comments
             .filter(c => c.linkUrl)
             .map((c, index) => ({
-                'STT': index + 1,
-                'Tên thành viên': c.userName,
-                'Nội dung comment': c.text,
-                'Link file báo cáo': c.linkUrl,
+                '#': index + 1,
+                'Member Name': c.userName,
+                'Comment': c.text,
+                'Report Link': c.linkUrl,
             }));
 
         if (submissions.length === 0) {
@@ -161,14 +161,14 @@ export function TaskComments({ task, assignees, comments, loggedInUser, onCommen
 
         const worksheet = XLSX.utils.json_to_sheet(submissions);
         const workbook = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(workbook, worksheet, "BaoCao");
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Submissions");
 
         // Set column widths
         worksheet['!cols'] = [
-            { wch: 5 }, // STT
-            { wch: 25 }, // Tên thành viên
-            { wch: 50 }, // Nội dung comment
-            { wch: 50 }, // Link file báo cáo
+            { wch: 5 }, // #
+            { wch: 25 }, // Member Name
+            { wch: 50 }, // Comment
+            { wch: 50 }, // Report Link
         ];
 
         XLSX.writeFile(workbook, `report-submissions-${task.id}.xlsx`);
@@ -187,9 +187,9 @@ export function TaskComments({ task, assignees, comments, loggedInUser, onCommen
 
         try {
             const htmlBody = await marked.parse(generatedSummary);
-            const subject = `Báo cáo công việc: ${task.text}`;
+            const subject = `Task Report: ${task.text}`;
             const mailtoLink = `mailto:${recipientEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(htmlBody)}`;
-            window.location.href = mailtoLink;
+            window.open(mailtoLink, '_blank');
         } catch (error) {
             console.error("Error creating email:", error);
             toast({ title: "Error", description: "Could not create email link.", variant: "destructive" });
@@ -245,12 +245,12 @@ export function TaskComments({ task, assignees, comments, loggedInUser, onCommen
                              <CollapsibleTrigger asChild>
                                  <Button variant="ghost" size="sm" className="h-8 text-xs">
                                     <PencilRuler className="mr-2"/>
-                                    Tùy chỉnh mẫu báo cáo
+                                    Customize Report Template
                                  </Button>
                              </CollapsibleTrigger>
                              <Button variant="outline" size="sm" onClick={handleExportSubmissions} className="h-8 text-xs">
                                 <FileSpreadsheet className="mr-2"/>
-                                Xuất báo cáo Excel
+                                Export Submissions (Excel)
                             </Button>
                             <Button variant="outline" size="sm" onClick={handleGenerateSummary} disabled={isGeneratingSummary || isLocked} className="h-8 text-xs">
                                 {isGeneratingSummary
@@ -287,11 +287,11 @@ export function TaskComments({ task, assignees, comments, loggedInUser, onCommen
                              <div className="flex justify-end gap-2">
                                 <Button size="sm" variant="outline" onClick={handleDownloadSummary}>
                                     <FileDown className="mr-2" />
-                                    Tải về file .txt
+                                    Download as .txt
                                 </Button>
                                 <Button size="sm" onClick={handlePostSummaryAsComment}>
                                     <MessageSquarePlus className="mr-2" />
-                                    Đăng làm bình luận
+                                    Post as Comment
                                 </Button>
                             </div>
                              <Separator />
@@ -305,7 +305,7 @@ export function TaskComments({ task, assignees, comments, loggedInUser, onCommen
                                  />
                                  <Button size="sm" variant="outline" onClick={handleSendEmail}>
                                     <Mail className="mr-2"/>
-                                    Gửi qua Email
+                                    Send via Email
                                  </Button>
                              </div>
                         </div>

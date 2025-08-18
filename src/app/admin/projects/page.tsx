@@ -273,10 +273,10 @@ export default function ProjectManagementPage() {
                                                             </div>
                                                         </TableCell>
                                                         <TableCell>
-                                                            {project.startDate ? format(new Date(project.startDate), 'dd/MM/yyyy') : 'N/A'}
+                                                            {project.startDate ? format(new Date(project.startDate), 'MM/dd/yyyy') : 'N/A'}
                                                         </TableCell>
                                                         <TableCell>
-                                                            {project.endDate ? format(new Date(project.endDate), 'dd/MM/yyyy') : 'N/A'}
+                                                            {project.endDate ? format(new Date(project.endDate), 'MM/dd/yyyy') : 'N/A'}
                                                         </TableCell>
                                                         <TableCell>
                                                             <DropdownMenu>

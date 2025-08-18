@@ -271,7 +271,7 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
         if (notAcceptedUsers.length === 0) return;
 
         const mentionText = notAcceptedUsers.map(u => `@${u.name}`).join(' ');
-        const commentText = `${mentionText} vui lòng xác nhận công việc.`;
+        const commentText = `${mentionText} please acknowledge this task.`;
         
         onCommentSubmit({ text: commentText });
         toast({ title: "Reminder Sent", description: "A comment has been posted to remind members." });
@@ -382,12 +382,12 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                 <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4 text-xs text-muted-foreground">
                     <div className="flex items-center gap-1.5">
                         <PlayCircle className="h-3.5 w-3.5 text-green-500" />
-                        <span>{format(new Date(task.createdAt), 'dd/MM/yyyy')}</span>
+                        <span>{format(new Date(task.createdAt), 'MM/dd/yyyy')}</span>
                     </div>
                     {task.dueDate && (
                         <div className="flex items-center gap-1.5">
                         <Calendar className="h-3.5 w-3.5 text-red-500" />
-                        <span>{format(new Date(task.dueDate), 'dd/MM/yyyy')}</span>
+                        <span>{format(new Date(task.dueDate), 'MM/dd/yyyy')}</span>
                         </div>
                     )}
                     {task.estimatedHours && (
@@ -501,7 +501,7 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                                 </TooltipTrigger>
                                 <TooltipContent className="p-2">
                                      <div className="text-xs">
-                                        <p className="font-semibold">Đã tiếp nhận:</p>
+                                        <p className="font-semibold">Accepted:</p>
                                         {acceptedUsers.length > 0 ? (
                                             <ul className="list-disc list-inside">
                                                 {acceptedUsers.map(u => (
@@ -513,11 +513,11 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                                                                     <TooltipTrigger>
                                                                         <Badge variant="outline" className="px-1 py-0 text-green-600 border-green-500/50">
                                                                             <Paperclip className="h-2.5 w-2.5"/>
-                                                                            Đã nộp
+                                                                            Submitted
                                                                         </Badge>
                                                                     </TooltipTrigger>
                                                                     <TooltipContent>
-                                                                        <p>Thành viên này đã nộp báo cáo.</p>
+                                                                        <p>This member has submitted a report.</p>
                                                                     </TooltipContent>
                                                                 </Tooltip>
                                                             </TooltipProvider>
@@ -525,9 +525,9 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                                                     </li>
                                                 ))}
                                             </ul>
-                                        ) : <p>Không có</p>}
+                                        ) : <p>None</p>}
                                         
-                                        <p className="font-semibold mt-2">Chưa tiếp nhận:</p>
+                                        <p className="font-semibold mt-2">Not Accepted:</p>
                                         {notAcceptedUsers.length > 0 ? (
                                             <div className="space-y-1">
                                                 <ul className="list-disc list-inside">
@@ -536,11 +536,11 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                                                 {canModify && (
                                                     <Button size="xs" variant="outline" className="h-6 mt-2 w-full" onClick={handleRemind}>
                                                         <Send className="mr-2"/>
-                                                        Nhắc nhở
+                                                        Remind
                                                     </Button>
                                                 )}
                                             </div>
-                                        ) : <p>Không có</p>}
+                                        ) : <p>None</p>}
                                     </div>
                                 </TooltipContent>
                             </Tooltip>
