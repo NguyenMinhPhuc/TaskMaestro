@@ -58,6 +58,7 @@ export function UserProjectsTable({ users, projects }: UserProjectsTableProps) {
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-[50px]">#</TableHead>
                 <TableHead>Member</TableHead>
                 <TableHead className="text-center">Total Projects</TableHead>
                 <TableHead>Ongoing Projects</TableHead>
@@ -65,8 +66,9 @@ export function UserProjectsTable({ users, projects }: UserProjectsTableProps) {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {userProjectStats.map(stat => (
+              {userProjectStats.map((stat, index) => (
                   <TableRow key={stat.userId}>
+                    <TableCell className="font-medium">{index + 1}</TableCell>
                     <TableCell className="font-medium">{stat.name}</TableCell>
                     <TableCell className="text-center">
                         <Badge variant="secondary">{stat.totalProjects}</Badge>
@@ -98,5 +100,3 @@ export function UserProjectsTable({ users, projects }: UserProjectsTableProps) {
     </Card>
   );
 }
-
-    
