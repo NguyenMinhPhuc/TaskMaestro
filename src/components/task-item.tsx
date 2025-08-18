@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import type { Task, Priority, User, Status, Project } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Trash2, Calendar, User as UserIcon, CheckCircle, CircleDashed, Loader, MessageSquare, Edit, PlayCircle, ShieldCheck, ShieldAlert, Clock, CheckCheck, Hand, AlertTriangle, MoreVertical, ChevronDown, Link as LinkIcon, Send } from "lucide-react";
+import { Trash2, Calendar, User as UserIcon, CheckCircle, CircleDashed, Loader, MessageSquare, Edit, PlayCircle, ShieldCheck, ShieldAlert, Clock, CheckCheck, Hand, AlertTriangle, MoreVertical, ChevronDown, Link as LinkIcon, Send, Paperclip } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
@@ -265,6 +265,7 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
 
     const acceptedUsers = assignees.filter(u => (task.acceptedByIds || []).includes(u.id));
     const notAcceptedUsers = assignees.filter(u => !(task.acceptedByIds || []).includes(u.id));
+    const submitterIds = new Set((task.comments || []).filter(c => c.linkUrl).map(c => c.userId));
     
     const handleRemind = () => {
         if (notAcceptedUsers.length === 0) return;
@@ -503,7 +504,26 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                                         <p className="font-semibold">Đã tiếp nhận:</p>
                                         {acceptedUsers.length > 0 ? (
                                             <ul className="list-disc list-inside">
-                                                {acceptedUsers.map(u => <li key={u.id}>{u.name}</li>)}
+                                                {acceptedUsers.map(u => (
+                                                    <li key={u.id} className="flex items-center gap-2">
+                                                        <span>{u.name}</span>
+                                                        {submitterIds.has(u.id) && (
+                                                            <TooltipProvider>
+                                                                <Tooltip>
+                                                                    <TooltipTrigger>
+                                                                        <Badge variant="outline" className="px-1 py-0 text-green-600 border-green-500/50">
+                                                                            <Paperclip className="h-2.5 w-2.5"/>
+                                                                            Đã nộp
+                                                                        </Badge>
+                                                                    </TooltipTrigger>
+                                                                    <TooltipContent>
+                                                                        <p>Thành viên này đã nộp báo cáo.</p>
+                                                                    </TooltipContent>
+                                                                </Tooltip>
+                                                            </TooltipProvider>
+                                                        )}
+                                                    </li>
+                                                ))}
                                             </ul>
                                         ) : <p>Không có</p>}
                                         
