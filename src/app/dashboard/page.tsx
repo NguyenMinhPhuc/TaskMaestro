@@ -22,6 +22,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
 import { enUS } from 'date-fns/locale';
 import * as XLSX from 'xlsx';
+import { UserProjectsTable } from '@/components/user-projects-table';
 
 
 export interface UserStats {
@@ -412,6 +413,9 @@ export default function DashboardPage() {
                                 {userHourStats && userHourStats.length > 0 && (
                                     <UserHoursTable data={userHourStats} />
                                 )}
+                                {usersInScope.length > 0 && (
+                                    <UserProjectsTable users={usersInScope} projects={projects} />
+                                )}
                             </>
                         ) : (
                              <div className="flex flex-col items-center justify-center gap-4 text-center text-muted-foreground py-16">
@@ -426,3 +430,5 @@ export default function DashboardPage() {
         </main>
     );
 }
+
+    
