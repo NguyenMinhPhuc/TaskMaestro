@@ -79,7 +79,7 @@ export default function Home() {
       const unsubscribe = listenToTasks(activeProjectId);
       return () => unsubscribe();
     }
-  }, [activeProjectId, loggedInUser, listenToTasks]);
+  }, [activeProjectId, loggedInUser]);
 
   useEffect(() => {
     const savedViewMode = localStorage.getItem('viewMode') as ViewMode;
@@ -578,5 +578,3 @@ export default function Home() {
     </main>
   );
 }
-
-    
