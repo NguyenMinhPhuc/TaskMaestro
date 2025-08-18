@@ -69,6 +69,7 @@ export function TaskList({ tasks, users, projects, loggedInUser, onTaskStatusCha
                     onUnconfirm={() => onTaskUnconfirm(task.id)}
                     onAcceptTask={() => onAcceptTask(task.id)}
                     onConfirmOverdue={() => onConfirmOverdue(task.id)}
+                    onCommentSubmit={(data) => handleCommentSubmit(task.id, data)}
                 >
                     <TaskComments
                         task={task}
@@ -86,5 +87,3 @@ export function TaskList({ tasks, users, projects, loggedInUser, onTaskStatusCha
     </Accordion>
   );
 }
-
-    

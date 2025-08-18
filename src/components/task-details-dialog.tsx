@@ -87,6 +87,7 @@ export function TaskDetailsDialog({
                     onUnconfirm={() => onTaskUnconfirm(task.id)}
                     onAcceptTask={() => onAcceptTask(task.id)}
                     onConfirmOverdue={() => onConfirmOverdue(task.id)}
+                    onCommentSubmit={handleCommentSubmit}
                 >
                     <TaskComments
                         task={task}
@@ -105,5 +106,3 @@ export function TaskDetailsDialog({
     </Dialog>
   );
 }
-
-    

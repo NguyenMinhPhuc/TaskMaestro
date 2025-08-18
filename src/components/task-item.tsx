@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import type { Task, Priority, User, Status, Project } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Trash2, Calendar, User as UserIcon, CheckCircle, CircleDashed, Loader, MessageSquare, Edit, PlayCircle, ShieldCheck, ShieldAlert, Clock, CheckCheck, Hand, AlertTriangle, MoreVertical, ChevronDown, Link as LinkIcon } from "lucide-react";
+import { Trash2, Calendar, User as UserIcon, CheckCircle, CircleDashed, Loader, MessageSquare, Edit, PlayCircle, ShieldCheck, ShieldAlert, Clock, CheckCheck, Hand, AlertTriangle, MoreVertical, ChevronDown, Link as LinkIcon, Send } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
@@ -30,6 +30,7 @@ interface TaskItemProps {
   onUnconfirm: () => void;
   onAcceptTask: () => void;
   onConfirmOverdue: () => void;
+  onCommentSubmit: (commentData: Omit<import('./task-comments').Comment, 'id' | 'createdAt' | 'likes' | 'userId' | 'userName' | 'userAvatar'>) => void;
   children: React.ReactNode;
 }
 
@@ -102,7 +103,7 @@ function formatDescription(text: string = ''): string {
 }
 
 
-export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser, onStatusChange, onDelete, onEdit, onConfirm, onUnconfirm, onAcceptTask, onConfirmOverdue, children }: TaskItemProps) {
+export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser, onStatusChange, onDelete, onEdit, onConfirm, onUnconfirm, onAcceptTask, onConfirmOverdue, onCommentSubmit, children }: TaskItemProps) {
   const CurrentStatusIcon = statusConfig[task.status].icon;
   const comments = task.comments || [];
   
@@ -264,6 +265,16 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
 
     const acceptedUsers = assignees.filter(u => (task.acceptedByIds || []).includes(u.id));
     const notAcceptedUsers = assignees.filter(u => !(task.acceptedByIds || []).includes(u.id));
+    
+    const handleRemind = () => {
+        if (notAcceptedUsers.length === 0) return;
+
+        const mentionText = notAcceptedUsers.map(u => `@${u.name}`).join(' ');
+        const commentText = `${mentionText} vui lòng xác nhận công việc.`;
+        
+        onCommentSubmit({ text: commentText });
+        toast({ title: "Reminder Sent", description: "A comment has been posted to remind members." });
+    };
 
   return (
     <AccordionItem value={task.id} className="border-b-0">
@@ -487,8 +498,8 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                                         {task.acceptedByIds?.length || 0}/{task.assigneeIds.length}
                                     </Badge>
                                 </TooltipTrigger>
-                                <TooltipContent>
-                                     <div className="p-1 text-xs">
+                                <TooltipContent className="p-2">
+                                     <div className="text-xs">
                                         <p className="font-semibold">Đã tiếp nhận:</p>
                                         {acceptedUsers.length > 0 ? (
                                             <ul className="list-disc list-inside">
@@ -498,9 +509,17 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                                         
                                         <p className="font-semibold mt-2">Chưa tiếp nhận:</p>
                                         {notAcceptedUsers.length > 0 ? (
-                                            <ul className="list-disc list-inside">
-                                                {notAcceptedUsers.map(u => <li key={u.id}>{u.name}</li>)}
-                                            </ul>
+                                            <div className="space-y-1">
+                                                <ul className="list-disc list-inside">
+                                                    {notAcceptedUsers.map(u => <li key={u.id}>{u.name}</li>)}
+                                                </ul>
+                                                {canModify && (
+                                                    <Button size="xs" variant="outline" className="h-6 mt-2 w-full" onClick={handleRemind}>
+                                                        <Send className="mr-2"/>
+                                                        Nhắc nhở
+                                                    </Button>
+                                                )}
+                                            </div>
                                         ) : <p>Không có</p>}
                                     </div>
                                 </TooltipContent>
