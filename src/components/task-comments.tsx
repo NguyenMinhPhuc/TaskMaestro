@@ -10,7 +10,7 @@ import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
 import { Button } from './ui/button';
 import { Form, FormControl, FormField, FormItem, FormMessage } from './ui/form';
 import { Input } from './ui/input';
-import { Send, Heart, MessageCircleOff, Trash2, Smile, Paperclip, Link as LinkIcon, X, Sparkles, Loader2, PencilRuler, FileDown, MessageSquarePlus, Mail } from 'lucide-react';
+import { Send, Heart, MessageCircleOff, Trash2, Smile, Paperclip, Link as LinkIcon, X, Sparkles, Loader2, PencilRuler, FileDown, MessageSquarePlus, Mail, FileSpreadsheet } from 'lucide-react';
 import { ScrollArea } from './ui/scroll-area';
 import { format, formatDistanceToNow } from 'date-fns';
 import { enUS } from 'date-fns/locale';
@@ -26,6 +26,7 @@ import { Textarea } from './ui/textarea';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './ui/collapsible';
 import { Separator } from './ui/separator';
 import { marked } from 'marked';
+import * as XLSX from 'xlsx';
 
 interface TaskCommentsProps {
     task: Task;
@@ -142,6 +143,37 @@ export function TaskComments({ task, assignees, comments, loggedInUser, onCommen
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
     };
+
+    const handleExportSubmissions = () => {
+        const submissions = comments
+            .filter(c => c.linkUrl)
+            .map((c, index) => ({
+                'STT': index + 1,
+                'Tên thành viên': c.userName,
+                'Nội dung comment': c.text,
+                'Link file báo cáo': c.linkUrl,
+            }));
+
+        if (submissions.length === 0) {
+            toast({ title: "No Submissions", description: "There are no comments with file links to export.", variant: "destructive" });
+            return;
+        }
+
+        const worksheet = XLSX.utils.json_to_sheet(submissions);
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, "BaoCao");
+
+        // Set column widths
+        worksheet['!cols'] = [
+            { wch: 5 }, // STT
+            { wch: 25 }, // Tên thành viên
+            { wch: 50 }, // Nội dung comment
+            { wch: 50 }, // Link file báo cáo
+        ];
+
+        XLSX.writeFile(workbook, `report-submissions-${task.id}.xlsx`);
+        toast({ title: "Export Successful", description: "The list of submissions has been downloaded." });
+    };
     
     const handleSendEmail = async () => {
         if (!generatedSummary) {
@@ -216,6 +248,10 @@ export function TaskComments({ task, assignees, comments, loggedInUser, onCommen
                                     Tùy chỉnh mẫu báo cáo
                                  </Button>
                              </CollapsibleTrigger>
+                             <Button variant="outline" size="sm" onClick={handleExportSubmissions} className="h-8 text-xs">
+                                <FileSpreadsheet className="mr-2"/>
+                                Xuất báo cáo Excel
+                            </Button>
                             <Button variant="outline" size="sm" onClick={handleGenerateSummary} disabled={isGeneratingSummary || isLocked} className="h-8 text-xs">
                                 {isGeneratingSummary
                                     ? <Loader2 className="mr-2 animate-spin" />
