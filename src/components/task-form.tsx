@@ -32,7 +32,7 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { getSuggestedDueDate } from "@/app/actions";
-import { Sparkles, Loader2, Check, Plus, Trash2, Link as LinkIcon } from "lucide-react";
+import { Sparkles, Loader2, Check, Plus, Trash2, Link as LinkIcon, Bold, Italic, List, ListOrdered } from "lucide-react";
 import type { Task, User, Project, LinkAttachment } from "@/lib/types";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "./ui/command";
@@ -88,6 +88,7 @@ export function TaskForm({
 }: TaskFormProps) {
   const [isSuggesting, setIsSuggesting] = useState(false);
   const { toast } = useToast();
+  const descriptionTextareaRef = useRef<HTMLTextAreaElement>(null);
   
   const isNewTask = task === null;
   const isMember = loggedInUser.role === 'member';
@@ -200,6 +201,37 @@ export function TaskForm({
     }
   };
 
+  const applyMarkdown = (syntax: 'bold' | 'italic' | 'ul' | 'ol') => {
+    const textarea = descriptionTextareaRef.current;
+    if (!textarea) return;
+
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const selectedText = textarea.value.substring(start, end);
+    let newText = '';
+
+    if (syntax === 'bold') {
+        newText = `**${selectedText}**`;
+    } else if (syntax === 'italic') {
+        newText = `*${selectedText}*`;
+    } else if (syntax === 'ul') {
+        const lines = selectedText.split('\n');
+        newText = lines.map(line => `* ${line}`).join('\n');
+    } else if (syntax === 'ol') {
+        const lines = selectedText.split('\n');
+        newText = lines.map((line, index) => `${index + 1}. ${line}`).join('\n');
+    }
+
+    const updatedValue = textarea.value.substring(0, start) + newText + textarea.value.substring(end);
+    form.setValue('description', updatedValue, { shouldValidate: true });
+
+    // After updating, focus and set selection
+    setTimeout(() => {
+        textarea.focus();
+        textarea.setSelectionRange(start, start + newText.length);
+    }, 0);
+  };
+
   const onSubmit = async (data: TaskFormValues) => {
     try {
         const dueDateValue = data.dueDate && data.dueDate.trim() !== '' ? data.dueDate : null;
@@ -277,12 +309,21 @@ export function TaskForm({
                     name="description"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Detailed Description</FormLabel>
+                        <div className="flex justify-between items-center mb-1">
+                            <FormLabel>Detailed Description</FormLabel>
+                            <div className="flex items-center gap-1 rounded-md border bg-muted p-1">
+                               <Button type="button" variant="ghost" size="xs" onClick={() => applyMarkdown('bold')}><Bold/></Button>
+                               <Button type="button" variant="ghost" size="xs" onClick={() => applyMarkdown('italic')}><Italic/></Button>
+                               <Button type="button" variant="ghost" size="xs" onClick={() => applyMarkdown('ul')}><List/></Button>
+                               <Button type="button" variant="ghost" size="xs" onClick={() => applyMarkdown('ol')}><ListOrdered/></Button>
+                            </div>
+                        </div>
                         <FormControl>
                            <Textarea 
-                              placeholder="Add a more detailed description for this task...&#10;You can use Markdown for lists:&#10;* for bullet points&#10;1. for numbered lists"
-                              className="min-h-[120px]"
                               {...field}
+                              ref={descriptionTextareaRef}
+                              placeholder="Add a more detailed description for this task..."
+                              className="min-h-[120px]"
                            />
                         </FormControl>
                         <FormMessage />
