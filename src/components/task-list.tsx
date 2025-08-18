@@ -2,7 +2,7 @@
 "use client";
 
 import type { Task, User, Status, Comment, Project } from "@/lib/types";
-import { TaskItem } from "./task-item";
+import { TaskItem, TaskItemContent } from "./task-item";
 import { FileText } from "lucide-react";
 import { Accordion } from "@/components/ui/accordion";
 import { TaskComments } from "./task-comments";
