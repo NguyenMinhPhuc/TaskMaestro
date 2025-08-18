@@ -108,19 +108,28 @@ export async function editUserInFirestore(userId: string, userData: Partial<Omit
     // Update user's project memberships
     const originalProjectIds = new Set(originalUser.projectIds || []);
     const newProjectIds = new Set(userData.projectIds || []);
-    const allProjectIdsInvolved = new Set([...originalProjectIds, ...newProjectIds]);
+    const allProjectIdsInvolved = Array.from(new Set([...originalProjectIds, ...newProjectIds]));
 
-    allProjectIdsInvolved.forEach(projectId => {
-        const projectRef = adminDb.collection("projects").doc(projectId);
-        const wasMember = originalProjectIds.has(projectId);
-        const isMember = newProjectIds.has(projectId);
+    if (allProjectIdsInvolved.length > 0) {
+        // Fetch all potentially involved projects at once to check for existence
+        const projectsQuery = await adminDb.collection("projects").where(admin.firestore.FieldPath.documentId(), 'in', allProjectIdsInvolved).get();
+        const existingProjectIds = new Set(projectsQuery.docs.map(doc => doc.id));
 
-        if (wasMember && !isMember) {
-            batch.update(projectRef, { userIds: arrayRemove(userId) });
-        } else if (!wasMember && isMember) {
-            batch.update(projectRef, { userIds: arrayUnion(userId) });
-        }
-    });
+        allProjectIdsInvolved.forEach(projectId => {
+             // Only update projects that actually exist
+            if (existingProjectIds.has(projectId)) {
+                const projectRef = adminDb.collection("projects").doc(projectId);
+                const wasMember = originalProjectIds.has(projectId);
+                const isMember = newProjectIds.has(projectId);
+
+                if (wasMember && !isMember) {
+                    batch.update(projectRef, { userIds: arrayRemove(userId) });
+                } else if (!wasMember && isMember) {
+                    batch.update(projectRef, { userIds: arrayUnion(userId) });
+                }
+            }
+        });
+    }
 
     await batch.commit();
 }
@@ -504,5 +513,3 @@ export async function generateTaskSummary(task: Task, assignees: User[], templat
         return { error: `Could not generate summary report. Error: ${error.message}` };
     }
 }
-
-    
