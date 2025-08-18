@@ -262,6 +262,8 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
     }
   };
 
+    const acceptedUsers = assignees.filter(u => (task.acceptedByIds || []).includes(u.id));
+    const notAcceptedUsers = assignees.filter(u => !(task.acceptedByIds || []).includes(u.id));
 
   return (
     <AccordionItem value={task.id} className="border-b-0">
@@ -486,7 +488,21 @@ export function TaskItem({ task, assignees, allUsers, allProjects, loggedInUser,
                                     </Badge>
                                 </TooltipTrigger>
                                 <TooltipContent>
-                                    <p>{task.acceptedByIds?.length || 0} of {task.assigneeIds.length} members have accepted the task.</p>
+                                     <div className="p-1 text-xs">
+                                        <p className="font-semibold">Đã tiếp nhận:</p>
+                                        {acceptedUsers.length > 0 ? (
+                                            <ul className="list-disc list-inside">
+                                                {acceptedUsers.map(u => <li key={u.id}>{u.name}</li>)}
+                                            </ul>
+                                        ) : <p>Không có</p>}
+                                        
+                                        <p className="font-semibold mt-2">Chưa tiếp nhận:</p>
+                                        {notAcceptedUsers.length > 0 ? (
+                                            <ul className="list-disc list-inside">
+                                                {notAcceptedUsers.map(u => <li key={u.id}>{u.name}</li>)}
+                                            </ul>
+                                        ) : <p>Không có</p>}
+                                    </div>
                                 </TooltipContent>
                             </Tooltip>
                         </TooltipProvider>
