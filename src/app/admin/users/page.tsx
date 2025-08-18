@@ -21,6 +21,8 @@ import { useData } from '@/hooks/use-data';
 import * as XLSX from 'xlsx';
 import { z } from 'zod';
 import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Separator } from '@/components/ui/separator';
 
 const userSchema = z.object({
   name: z.string({ required_error: "Missing 'name' column" }).min(1),
@@ -31,7 +33,7 @@ const userSchema = z.object({
 
 export default function UserManagementPage() {
     const { toast } = useToast();
-    const { loggedInUser, users, projects, loading: dataLoading, deleteUser, editUser, createUsersFromExcel } = useData();
+    const { loggedInUser, users, projects, loading: dataLoading, deleteUser, editUser, createUsersFromExcel, addUsersToProject } = useData();
     
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [isFormOpen, setIsFormOpen] = useState(false);
@@ -40,7 +42,9 @@ export default function UserManagementPage() {
     const [deletingUser, setDeletingUser] = useState<User | null>(null);
     const [filterProjectId, setFilterProjectId] = useState<string>('all');
     const [searchQuery, setSearchQuery] = useState('');
-    
+    const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
+    const [bulkActionProjectId, setBulkActionProjectId] = useState<string>('');
+
     const handleUserUpdate = async (isNew: boolean, userData: Omit<User, 'id'>, id?: string) => {
         try {
             // User creation is handled by the form's server action. This is for edits.
@@ -144,6 +148,34 @@ export default function UserManagementPage() {
         setIsFormOpen(true);
     };
 
+    const handleBulkAddToProject = async () => {
+        if (selectedUserIds.length === 0 || !bulkActionProjectId) {
+            toast({
+                variant: 'destructive',
+                title: 'Action required',
+                description: 'Please select at least one user and a project.',
+            });
+            return;
+        }
+
+        try {
+            await addUsersToProject(selectedUserIds, bulkActionProjectId);
+            const projectName = projects.find(p => p.id === bulkActionProjectId)?.name;
+            toast({
+                title: 'Success!',
+                description: `${selectedUserIds.length} users have been added to the project "${projectName}".`,
+            });
+            setSelectedUserIds([]);
+            setBulkActionProjectId('');
+        } catch (error: any) {
+             toast({
+                variant: 'destructive',
+                title: 'Error',
+                description: `Could not add users to project: ${error.message}`,
+            });
+        }
+    };
+
     const filteredUsers = useMemo(() => {
         if (!loggedInUser) return [];
 
@@ -233,6 +265,9 @@ export default function UserManagementPage() {
         )
     }
 
+    const numSelected = selectedUserIds.length;
+    const rowCount = filteredUsers.length;
+
     return (
         <>
             <main className="min-h-screen bg-background p-4 sm:p-6 md:p-8 font-sans">
@@ -310,10 +345,43 @@ export default function UserManagementPage() {
                                     </SelectContent>
                                 </Select>
                             </div>
+
+                             {numSelected > 0 && (
+                                <div className="mb-4 p-3 rounded-md bg-secondary border flex flex-col sm:flex-row items-center gap-4">
+                                    <div className="flex-1 text-sm font-medium">
+                                        {numSelected} user{numSelected > 1 ? 's' : ''} selected.
+                                    </div>
+                                    <div className='flex items-center gap-2 w-full sm:w-auto'>
+                                        <Select value={bulkActionProjectId} onValueChange={setBulkActionProjectId}>
+                                            <SelectTrigger className="w-full sm:w-[240px]">
+                                                <SelectValue placeholder="Add to project..." />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {projects.map(project => (
+                                                    <SelectItem key={project.id} value={project.id}>{project.name}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                        <Button onClick={handleBulkAddToProject}>
+                                            Apply
+                                        </Button>
+                                    </div>
+                                </div>
+                            )}
+
                             <div className="rounded-md border">
                                 <Table>
                                     <TableHeader>
                                         <TableRow>
+                                            <TableHead className="w-12">
+                                                <Checkbox
+                                                    checked={numSelected === rowCount && rowCount > 0}
+                                                    indeterminate={numSelected > 0 && numSelected < rowCount}
+                                                    onCheckedChange={(checked) => {
+                                                        setSelectedUserIds(checked ? filteredUsers.map(u => u.id) : [])
+                                                    }}
+                                                />
+                                            </TableHead>
                                             <TableHead className="w-[40%] sm:w-auto">User</TableHead>
                                             <TableHead>Role</TableHead>
                                             <TableHead className="hidden md:table-cell">Projects</TableHead>
@@ -323,7 +391,19 @@ export default function UserManagementPage() {
                                     <TableBody>
                                         {filteredUsers.length > 0 ? (
                                             filteredUsers.map(user => (
-                                                <TableRow key={user.id}>
+                                                <TableRow key={user.id} data-state={selectedUserIds.includes(user.id) && "selected"}>
+                                                    <TableCell>
+                                                        <Checkbox
+                                                            checked={selectedUserIds.includes(user.id)}
+                                                            onCheckedChange={(checked) => {
+                                                                setSelectedUserIds(
+                                                                    checked
+                                                                    ? [...selectedUserIds, user.id]
+                                                                    : selectedUserIds.filter(id => id !== user.id)
+                                                                )
+                                                            }}
+                                                        />
+                                                    </TableCell>
                                                     <TableCell className="font-medium">
                                                         <div className="flex items-center gap-3">
                                                             <Avatar>
@@ -375,7 +455,7 @@ export default function UserManagementPage() {
                                             ))
                                         ) : (
                                             <TableRow>
-                                                <TableCell colSpan={4} className="h-24 text-center">
+                                                <TableCell colSpan={5} className="h-24 text-center">
                                                     No users found.
                                                 </TableCell>
                                             </TableRow>
@@ -416,3 +496,5 @@ export default function UserManagementPage() {
         </>
     );
 }
+
+    

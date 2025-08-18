@@ -31,6 +31,7 @@ import {
     acceptTaskInFirestore,
     toggleCommentLikeInFirestore,
     confirmTaskOverdueInFirestore,
+    addUsersToProjectInFirestore,
 } from '@/app/actions';
 
 
@@ -46,6 +47,7 @@ interface DataContextType {
     addUser: (userData: Omit<User, 'projectIds' | 'managedProjectIds' | 'id'>) => Promise<{ success: boolean; error?: string }>;
     createUsersFromExcel: (usersData: Omit<User, 'projectIds' | 'managedProjectIds' | 'id'>[]) => Promise<{ success: boolean; results: { email: string, success: boolean, error?: string }[] }>;
     editUser: (userId: string, userData: Partial<Omit<User, 'id'>>) => Promise<void>;
+    addUsersToProject: (userIds: string[], projectId: string) => Promise<void>;
     updateUserPassword: (userId: string, newPassword: string) => Promise<{ success: boolean; error?: string }>;
     deleteUser: (userId: string) => Promise<void>;
     
@@ -183,6 +185,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
         await editUserInFirestore(userId, userData);
     };
 
+    const addUsersToProject = async (userIds: string[], projectId: string) => {
+        await addUsersToProjectInFirestore(userIds, projectId);
+    }
+
     const deleteUser = async (userId: string) => {
         await deleteUserInFirestore(userId);
     };
@@ -249,6 +255,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         addUser,
         createUsersFromExcel,
         editUser,
+        addUsersToProject,
         updateUserPassword,
         deleteUser,
         addProject,
@@ -275,3 +282,5 @@ export function useData() {
   }
   return context;
 }
+
+    

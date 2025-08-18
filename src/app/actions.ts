@@ -125,6 +125,25 @@ export async function editUserInFirestore(userId: string, userData: Partial<Omit
     await batch.commit();
 }
 
+export async function addUsersToProjectInFirestore(userIds: string[], projectId: string) {
+    const { adminDb, admin } = await initFirebaseAdmin();
+    const { arrayUnion } = admin.firestore.FieldValue;
+    const batch = adminDb.batch();
+
+    const projectRef = adminDb.collection("projects").doc(projectId);
+    
+    // Add users to project's userIds
+    batch.update(projectRef, { userIds: arrayUnion(...userIds) });
+
+    // Add project to each user's projectIds
+    userIds.forEach(userId => {
+        const userRef = adminDb.collection("users").doc(userId);
+        batch.update(userRef, { projectIds: arrayUnion(projectId) });
+    });
+
+    await batch.commit();
+}
+
 export async function updateUserPassword(userId: string, newPassword: string): Promise<{ success: boolean; error?: string }> {
     const { adminAuth } = await initFirebaseAdmin();
     try {
@@ -485,3 +504,5 @@ export async function generateTaskSummary(task: Task, assignees: User[], templat
         return { error: `Could not generate summary report. Error: ${error.message}` };
     }
 }
+
+    
