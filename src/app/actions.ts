@@ -76,6 +76,7 @@ export async function createUser(userData: Omit<User, 'projectIds' | 'managedPro
 }
 
 export async function createUsersFromExcel(usersData: Omit<User, 'projectIds' | 'managedProjectIds' | 'id'>[]): Promise<{ success: boolean; results: { email: string, success: boolean, error?: string }[] }> {
+    const { adminAuth, adminDb } = await initFirebaseAdmin();
     let successCount = 0;
     const results = [];
 
