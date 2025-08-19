@@ -42,8 +42,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className={cn("font-sans antialiased", inter.variable)} suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
+      <body className={cn("font-sans antialiased", inter.variable)}>
         <AuthProvider>
           <DataProvider>
             <AppContent>
