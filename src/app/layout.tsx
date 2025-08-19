@@ -28,9 +28,9 @@ function AppContent({ children }: { children: React.ReactNode }) {
         );
     }
 
-    if (!loggedInUser) {
-        return <LoginPage />;
-    }
+    // if (!loggedInUser) {
+    //     return <LoginPage />;
+    // }
 
     return <>{children}</>;
 }
