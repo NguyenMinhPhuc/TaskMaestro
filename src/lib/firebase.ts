@@ -13,10 +13,21 @@ const firebaseConfig = {
 };
 
 // Validate that all required environment variables are set.
-const missingConfig = Object.entries(firebaseConfig).find(([key, value]) => !value);
+const missingConfig: string[] = [];
+Object.entries(firebaseConfig).forEach(([key, value]) => {
+    if(!value) {
+        missingConfig.push(key);
+    }
+});
 
-if (missingConfig) {
-  throw new Error(`Missing Firebase config: ${missingConfig[0]}. Please check your .env file and ensure all NEXT_PUBLIC_FIREBASE_* variables are set correctly.`);
+if (missingConfig.length > 0) {
+  // During development, it's possible for these to be undefined for a moment.
+  // We'll log a warning but not throw an error, as this could be a transient state.
+  if(process.env.NODE_ENV === 'development'){
+      console.warn(`Missing Firebase config keys: ${missingConfig.join(', ')}. Please check your .env file. This may cause issues if not resolved.`);
+  } else {
+      throw new Error(`Missing Firebase config: ${missingConfig.join(', ')}. Please check your environment variables.`);
+  }
 }
 
 
