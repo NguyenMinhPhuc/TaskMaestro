@@ -1,0 +1,90 @@
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions to reuse logic
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function getUserData(userId) {
+      return get(/databases/$(database)/documents/users/$(userId)).data;
+    }
+
+    function isUserRole(userId, role) {
+      return getUserData(userId).role == role;
+    }
+
+    function isAdmin(userId) {
+      return isUserRole(userId, 'admin');
+    }
+    
+    function isManager(userId) {
+      return isUserRole(userId, 'manager');
+    }
+
+    function isProjectMember(projectId, userId) {
+      let projectData = get(/databases/$(database)/documents/projects/$(projectId)).data;
+      return userId in projectData.userIds;
+    }
+
+    function isProjectManager(projectId, userId) {
+        // A user is a manager of a project if their ID is in that project's specific managedProjectIds list on the user object.
+        return isSignedIn() && isManager(userId) && projectId in getUserData(userId).managedProjectIds;
+    }
+
+    // --- Rules for 'users' collection ---
+    match /users/{userId} {
+      // Any authenticated user can see other user profiles (for names, avatars, etc.)
+      allow read: if isSignedIn();
+
+      // Only an admin can create a user (via server action)
+      allow create: if isSignedIn() && isAdmin(request.auth.uid);
+
+      // A user can update their own profile. An admin can update any profile.
+      allow update: if isSignedIn() && (request.auth.uid == userId || isAdmin(request.auth.uid));
+
+      // Only an admin can delete a user.
+      allow delete: if isSignedIn() && isAdmin(request.auth.uid);
+    }
+
+    // --- Rules for 'projects' collection ---
+    match /projects/{projectId} {
+      // Only admins or members of the project can read it.
+      allow read: if isSignedIn() && (isAdmin(request.auth.uid) || isProjectMember(projectId, request.auth.uid));
+
+      // Only admins can create or delete projects.
+      allow create, delete: if isSignedIn() && isAdmin(request.auth.uid);
+      
+      // Only admins or designated managers of the project can update it.
+      allow update: if isSignedIn() && (isAdmin(request.auth.uid) || isProjectManager(projectId, request.auth.uid));
+    }
+    
+    // --- Rules for 'tasks' collection ---
+    match /tasks/{taskId} {
+      // Read access: Allowed for admins, managers of the project, or assignees of the task.
+      allow read: if isSignedIn() && (
+                    isAdmin(request.auth.uid) || 
+                    isProjectManager(resource.data.projectId, request.auth.uid) ||
+                    request.auth.uid in resource.data.assigneeIds
+                  );
+
+      // Create access: Allowed for any member of the project.
+      allow create: if isSignedIn() && isProjectMember(request.resource.data.projectId, request.auth.uid);
+
+      // Update access: Complex logic
+      // - Admins and project managers can always update.
+      // - Assignees can update ONLY IF the task is NOT confirmed.
+      allow update: if isSignedIn() && (
+                      isAdmin(request.auth.uid) || 
+                      isProjectManager(request.resource.data.projectId, request.auth.uid) ||
+                      (request.auth.uid in request.resource.data.assigneeIds && resource.data.isConfirmed != true)
+                    );
+      
+      // Delete access: Only admins or project managers.
+      allow delete: if isSignedIn() && (isAdmin(request.auth.uid) || isProjectManager(resource.data.projectId, request.auth.uid));
+    }
+  }
+}
