@@ -399,7 +399,7 @@ export async function addCommentToTaskInFirestore(taskId: string, commentData: O
 }
 
 export async function deleteCommentFromTaskInFirestore(taskId: string, commentId: string) {
-    const { adminDb } = await initFirebaseAdmin();
+    const { adminDb, admin } = await initFirebaseAdmin();
     const taskRef = adminDb.collection("tasks").doc(taskId);
 
     try {
@@ -433,7 +433,7 @@ export async function acceptTaskInFirestore(taskId: string, userId: string) {
 }
 
 export async function toggleCommentLikeInFirestore(taskId: string, commentId: string, userId: string) {
-    const { adminDb } = await initFirebaseAdmin();
+    const { adminDb, admin } = await initFirebaseAdmin();
     if (!userId) return;
     const taskRef = adminDb.collection("tasks").doc(taskId);
   
