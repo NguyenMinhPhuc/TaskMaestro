@@ -3,88 +3,68 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // Helper functions to reuse logic
-    function isSignedIn() {
-      return request.auth != null;
+  
+    // Helper function to check if the user is an admin
+    function isAdmin() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
 
-    function getUserData(userId) {
-      return get(/databases/$(database)/documents/users/$(userId)).data;
-    }
-
-    function isUserRole(userId, role) {
-      return getUserData(userId).role == role;
-    }
-
-    function isAdmin(userId) {
-      return isUserRole(userId, 'admin');
+    // Helper function to check if the user is a manager of a specific project
+    function isManagerOfProject(projectId) {
+      let user = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      return user.role == 'manager' && user.managedProjectIds.hasAny([projectId]);
     }
     
-    function isManager(userId) {
-      return isUserRole(userId, 'manager');
+    // Helper function to check if the user is a member of a specific project
+    function isMemberOfProject(projectId) {
+        let project = get(/databases/$(database)/documents/projects/$(projectId)).data;
+        return request.auth.uid in project.userIds;
     }
 
-    function isProjectMember(projectId, userId) {
-      let projectData = get(/databases/$(database)/documents/projects/$(projectId)).data;
-      return userId in projectData.userIds;
-    }
-
-    function isProjectManager(projectId, userId) {
-        // A user is a manager of a project if their ID is in that project's specific managedProjectIds list on the user object.
-        return isSignedIn() && isManager(userId) && projectId in getUserData(userId).managedProjectIds;
-    }
-
-    // --- Rules for 'users' collection ---
+    // Rules for the 'users' collection
     match /users/{userId} {
-      // Any authenticated user can see other user profiles (for names, avatars, etc.)
-      allow read: if isSignedIn();
-
-      // Only an admin can create a user (via server action)
-      allow create: if isSignedIn() && isAdmin(request.auth.uid);
-
-      // A user can update their own profile. An admin can update any profile.
-      allow update: if isSignedIn() && (request.auth.uid == userId || isAdmin(request.auth.uid));
-
-      // Only an admin can delete a user.
-      allow delete: if isSignedIn() && isAdmin(request.auth.uid);
+      // Any authenticated user can read other users' profiles (for avatars, names etc.)
+      allow read: if request.auth != null;
+      
+      // Only the user themselves or an admin can update a profile
+      allow update: if request.auth.uid == userId || isAdmin();
+      
+      // Creating and deleting users is handled by server-side admin actions,
+      // so direct client creation/deletion is disallowed.
+      allow create, delete: if false; 
     }
 
-    // --- Rules for 'projects' collection ---
+    // Rules for the 'projects' collection
     match /projects/{projectId} {
-      // Only admins or members of the project can read it.
-      allow read: if isSignedIn() && (isAdmin(request.auth.uid) || isProjectMember(projectId, request.auth.uid));
-
-      // Only admins can create or delete projects.
-      allow create, delete: if isSignedIn() && isAdmin(request.auth.uid);
+      // Allow read if the user is an admin or a member of the project
+      allow read: if isAdmin() || isMemberOfProject(projectId);
       
-      // Only admins or designated managers of the project can update it.
-      allow update: if isSignedIn() && (isAdmin(request.auth.uid) || isProjectManager(projectId, request.auth.uid));
+      // Allow update if the user is an admin or a manager of this project
+      allow update: if isAdmin() || isManagerOfProject(projectId);
+
+      // Creating and deleting projects is handled by server-side admin actions
+      allow create, delete: if false;
     }
-    
-    // --- Rules for 'tasks' collection ---
+
+    // Rules for the 'tasks' collection
     match /tasks/{taskId} {
-      // Read access: Allowed for admins, managers of the project, or assignees of the task.
-      allow read: if isSignedIn() && (
-                    isAdmin(request.auth.uid) || 
-                    isProjectManager(resource.data.projectId, request.auth.uid) ||
-                    request.auth.uid in resource.data.assigneeIds
-                  );
-
-      // Create access: Allowed for any member of the project.
-      allow create: if isSignedIn() && isProjectMember(request.resource.data.projectId, request.auth.uid);
-
-      // Update access: Complex logic
-      // - Admins and project managers can always update.
-      // - Assignees can update ONLY IF the task is NOT confirmed.
-      allow update: if isSignedIn() && (
-                      isAdmin(request.auth.uid) || 
-                      isProjectManager(request.resource.data.projectId, request.auth.uid) ||
-                      (request.auth.uid in request.resource.data.assigneeIds && resource.data.isConfirmed != true)
-                    );
+      // Allow read if the user is a member of the task's project or an admin
+      allow read: if isAdmin() || isMemberOfProject(resource.data.projectId);
       
-      // Delete access: Only admins or project managers.
-      allow delete: if isSignedIn() && (isAdmin(request.auth.uid) || isProjectManager(resource.data.projectId, request.auth.uid));
+      // Allow create if the user is a member of the task's project
+      allow create: if isMemberOfProject(request.resource.data.projectId);
+
+      // Allow update under specific conditions
+      allow update: if 
+          // Admins can always update
+          isAdmin() ||
+          // Managers of the project can always update
+          isManagerOfProject(resource.data.projectId) ||
+          // Assignees can update, but NOT if the task is confirmed by a manager
+          (request.auth.uid in resource.data.assigneeIds && resource.data.isConfirmed != true);
+
+      // Allow delete only if the user is an admin or a manager of the project
+      allow delete: if isAdmin() || isManagerOfProject(resource.data.projectId);
     }
   }
 }
