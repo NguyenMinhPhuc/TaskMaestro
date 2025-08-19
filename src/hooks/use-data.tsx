@@ -12,7 +12,8 @@ import {
     query,
     where,
     Timestamp,
-    getDoc,
+    getDocs,
+    writeBatch,
 } from 'firebase/firestore';
 import {
     createUser,
@@ -78,9 +79,19 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const [tasks, setTasks] = useState<Task[]>([]);
     const [dataLoading, setDataLoading] = useState(true);
 
-    const fetchData = useCallback(async (currentFirebaseUser: import('firebase/auth').User | null) => {
-        setDataLoading(true);
-        if (!currentFirebaseUser) {
+    const refreshData = useCallback(async () => {
+        // This function can be built out to force-refresh data if needed.
+        // For now, onSnapshot provides real-time updates automatically.
+        console.log("Refreshing data...");
+    }, []);
+
+    useEffect(() => {
+        if (authLoading) {
+            setDataLoading(true);
+            return;
+        }
+
+        if (!firebaseUser) {
             setLoggedInUser(null);
             setUsers([]);
             setProjects([]);
@@ -89,90 +100,111 @@ export function DataProvider({ children }: { children: ReactNode }) {
             return;
         }
 
-        try {
-            const userDocRef = doc(db, 'users', currentFirebaseUser.uid);
-            const userDoc = await getDoc(userDocRef);
-            if (userDoc.exists()) {
-                setLoggedInUser({ id: userDoc.id, ...userDoc.data() } as User);
+        const userDocRef = doc(db, 'users', firebaseUser.uid);
+        const userUnsubscribe = onSnapshot(userDocRef, (doc) => {
+            if (doc.exists()) {
+                const userData = { id: doc.id, ...doc.data() } as User;
+                setLoggedInUser(userData);
+            } else {
+                setLoggedInUser(null);
             }
-            // User creation is handled by the first login logic or admin panel now
-            
-        } catch (error) {
-            console.error("Error fetching initial user data:", error);
-            setLoggedInUser(null); // Reset on error
-        } finally {
             setDataLoading(false);
-        }
-    }, []);
+        }, (error) => {
+            console.error("Error fetching logged in user:", error);
+            setLoggedInUser(null);
+            setDataLoading(false);
+        });
+
+        return () => userUnsubscribe();
+    }, [firebaseUser, authLoading]);
 
     useEffect(() => {
-        if (!authLoading) {
-            fetchData(firebaseUser);
-        }
-    }, [firebaseUser, authLoading, fetchData]);
-
-
-    useEffect(() => {
-        if (!firebaseUser) {
-            setUsers([]);
+        if (!loggedInUser) {
             setProjects([]);
             setTasks([]);
+            setUsers([]);
             return;
-        }
+        };
 
-        const usersUnsub = onSnapshot(collection(db, "users"), (snapshot) => {
-            const usersData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
-            setUsers(usersData);
-            const updatedCurrentUser = usersData.find(u => u.id === firebaseUser.uid) || null;
-            setLoggedInUser(updatedCurrentUser);
-        });
+        const isManagerOrAdmin = loggedInUser.role === 'admin' || loggedInUser.role === 'manager';
 
-        const projectsUnsub = onSnapshot(collection(db, "projects"), (snapshot) => {
+        // Admins can see all projects. Managers and members only see projects they are part of.
+        const projectsQuery = loggedInUser.role === 'admin'
+            ? collection(db, "projects")
+            : query(collection(db, "projects"), where("userIds", "array-contains", loggedInUser.id));
+
+        const projectsUnsubscribe = onSnapshot(projectsQuery, (snapshot) => {
             const projectsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Project));
             setProjects(projectsData);
-        });
-        
-         const tasksUnsub = onSnapshot(collection(db, "tasks"), (snapshot) => {
-            const tasksData = snapshot.docs.map(doc => {
-                const data = doc.data();
-                return {
-                    id: doc.id,
-                    ...data,
-                    createdAt: (data.createdAt as Timestamp)?.toDate().toISOString(),
-                    dueDate: data.dueDate ? (data.dueDate as Timestamp)?.toDate().toISOString() : null,
-                    comments: data.comments?.map((c: any) => ({
-                        ...c,
-                        createdAt: c.createdAt instanceof Timestamp ? c.createdAt.toDate().toISOString() : c.createdAt
-                    })) || [],
-                    links: data.links || [],
-                } as Task
+
+            const projectIds = projectsData.map(p => p.id);
+            if (projectIds.length === 0) {
+                setTasks([]);
+                setUsers([loggedInUser]); // Only show the logged in user
+                return;
+            }
+
+            // Fetch tasks for the visible projects
+            const tasksQuery = query(collection(db, "tasks"), where("projectId", "in", projectIds));
+            const tasksUnsubscribe = onSnapshot(tasksQuery, (taskSnapshot) => {
+                const tasksData = taskSnapshot.docs.map(doc => {
+                    const data = doc.data();
+                    return {
+                        id: doc.id,
+                        ...data,
+                        createdAt: (data.createdAt as Timestamp)?.toDate().toISOString(),
+                        dueDate: data.dueDate ? (data.dueDate as Timestamp)?.toDate().toISOString() : null,
+                        comments: data.comments?.map((c: any) => ({
+                            ...c,
+                            createdAt: c.createdAt instanceof Timestamp ? c.createdAt.toDate().toISOString() : c.createdAt
+                        })) || [],
+                        links: data.links || [],
+                    } as Task;
+                });
+                setTasks(tasksData);
             });
-            setTasks(tasksData);
+
+            // Fetch users belonging to the visible projects
+            const allUserIds = new Set<string>(projectIds.flatMap(id => projectsData.find(p => p.id === id)?.userIds || []));
+            allUserIds.add(loggedInUser.id); // Ensure the current user is included
+
+            if (allUserIds.size > 0) {
+                 // Firestore 'in' query supports a maximum of 30 elements. We chunk the user IDs.
+                const userIdsArray = Array.from(allUserIds);
+                const userChunks: string[][] = [];
+                for (let i = 0; i < userIdsArray.length; i += 30) {
+                    userChunks.push(userIdsArray.slice(i, i + 30));
+                }
+
+                const userPromises = userChunks.map(chunk => getDocs(query(collection(db, "users"), where("id", "in", chunk))));
+                Promise.all(userPromises).then(userSnapshots => {
+                     const usersData = userSnapshots.flatMap(snap => snap.docs.map(doc => ({ id: doc.id, ...doc.data() } as User)));
+                     setUsers(usersData);
+                });
+            } else {
+                 setUsers([loggedInUser]);
+            }
+            
+
+            return () => {
+                tasksUnsubscribe();
+            };
+
         }, (error) => {
-            console.error(`Error fetching all tasks:`, error);
+            console.error("Error fetching projects:", error);
         });
+
 
         return () => {
-            usersUnsub();
-            projectsUnsub();
-            tasksUnsub();
+            projectsUnsubscribe();
         };
-    }, [firebaseUser]); 
 
-
+    }, [loggedInUser]);
+    
+    // This is now a legacy function, onSnapshot in the main useEffect handles real-time updates.
+    // Kept for compatibility with existing component calls.
     const listenToTasks = useCallback((projectId: string | null) => {
-        if (!projectId) {
-            return () => {};
-        }
-
-        const tasksQuery = query(collection(db, "tasks"), where("projectId", "==", projectId));
-        const unsubscribeTasks = onSnapshot(tasksQuery, (snapshot) => {
-             // Global task listener handles state updates. This is just for triggering.
-        }, (error) => {
-            console.error(`Error fetching tasks for project ${projectId}:`, error);
-        });
-
-        return unsubscribeTasks;
+        return () => {};
     }, []);
     
     
@@ -251,7 +283,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         projects, 
         tasks,
         dataLoading,
-        refreshData: () => fetchData(firebaseUser),
+        refreshData,
         addUser,
         createUsersFromExcel,
         editUser,
@@ -282,5 +314,3 @@ export function useData() {
   }
   return context;
 }
-
-    
