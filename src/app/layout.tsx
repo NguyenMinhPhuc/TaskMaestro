@@ -31,15 +31,21 @@ function AppContent({ children }: { children: React.ReactNode }) {
     }
 
     if (!loggedInUser) {
+        // If user is not logged in, only allow access to the login page itself.
+        // For any other route, render the LoginPage component.
+        if (pathname === '/login') {
+            return <>{children}</>;
+        }
         return <LoginPage />;
     }
     
-    // If user is logged in, but somehow on the login page, don't render the login page again.
-    // The router push from login page will handle the redirect.
+    // If user is logged in, but somehow on the login page, don't render anything.
+    // The router.push('/') from the login page will handle the redirect.
     if (pathname === '/login') {
         return null;
     }
 
+    // If user is logged in and not on the login page, show the actual content.
     return <>{children}</>;
 }
 
