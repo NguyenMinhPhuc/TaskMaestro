@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -13,6 +13,7 @@ import { useToast } from '@/hooks/use-toast';
 import { LogIn, Loader2 } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import { useRouter } from 'next/navigation';
+import { useData } from '@/hooks/use-data';
 
 const formSchema = z.object({
   email: z.string().email("Invalid email address."),
@@ -24,8 +25,16 @@ type LoginFormValues = z.infer<typeof formSchema>;
 export default function LoginPage() {
   const { toast } = useToast();
   const { signIn } = useAuth();
+  const { loggedInUser } = useData();
   const [isSigningIn, setIsSigningIn] = useState(false);
   const router = useRouter();
+
+  useEffect(() => {
+    // If the user is already logged in, redirect them to the homepage.
+    if (loggedInUser) {
+      router.replace('/');
+    }
+  }, [loggedInUser, router]);
   
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(formSchema),
@@ -39,10 +48,7 @@ export default function LoginPage() {
     setIsSigningIn(true);
     try {
       await signIn(data.email, data.password);
-      // On successful sign-in, the AuthProvider's onAuthStateChanged listener will
-      // update the user state. The RootLayout will then render the main app content.
-      // We explicitly push to the home route to update the URL.
-      router.push('/');
+      // The redirect is now handled by the useEffect hook when loggedInUser state changes.
       toast({
         title: "Login Successful!",
         description: `Welcome back.`,
@@ -57,6 +63,12 @@ export default function LoginPage() {
         setIsSigningIn(false);
     }
   };
+
+  // If the user is logged in, this component will render briefly before redirecting.
+  // We can return null or a loading indicator to avoid showing the form flashing.
+  if(loggedInUser) {
+    return null;
+  }
 
   return (
     <main className="min-h-screen bg-background flex items-center justify-center p-4">
