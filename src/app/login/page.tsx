@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { LogIn, Loader2 } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
+import { useRouter } from 'next/navigation';
 
 const formSchema = z.object({
   email: z.string().email("Invalid email address."),
@@ -24,6 +25,7 @@ export default function LoginPage() {
   const { toast } = useToast();
   const { signIn } = useAuth();
   const [isSigningIn, setIsSigningIn] = useState(false);
+  const router = useRouter();
   
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(formSchema),
@@ -37,9 +39,10 @@ export default function LoginPage() {
     setIsSigningIn(true);
     try {
       await signIn(data.email, data.password);
-      // signIn is successful. The RootLayout will now automatically
-      // detect the loggedInUser and render the main app.
-      // No need for router.push() here.
+      // On successful sign-in, the AuthProvider's onAuthStateChanged listener will
+      // update the user state. The RootLayout will then render the main app content.
+      // We explicitly push to the home route to update the URL.
+      router.push('/');
       toast({
         title: "Login Successful!",
         description: `Welcome back.`,
@@ -107,5 +110,3 @@ export default function LoginPage() {
     </main>
   );
 }
-
-    

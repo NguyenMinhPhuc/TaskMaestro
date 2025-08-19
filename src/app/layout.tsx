@@ -8,11 +8,13 @@ import { AuthProvider } from '@/hooks/use-auth';
 import { DataProvider, useData } from '@/hooks/use-data';
 import { cn } from '@/lib/utils';
 import LoginPage from './login/page';
+import { usePathname } from 'next/navigation';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
 
 function AppContent({ children }: { children: React.ReactNode }) {
     const { loggedInUser, dataLoading } = useData();
+    const pathname = usePathname();
 
     if (dataLoading) {
         return (
@@ -30,6 +32,12 @@ function AppContent({ children }: { children: React.ReactNode }) {
 
     if (!loggedInUser) {
         return <LoginPage />;
+    }
+    
+    // If user is logged in, but somehow on the login page, don't render the login page again.
+    // The router push from login page will handle the redirect.
+    if (pathname === '/login') {
+        return null;
     }
 
     return <>{children}</>;
