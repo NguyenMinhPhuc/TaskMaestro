@@ -76,7 +76,6 @@ export async function createUser(userData: Omit<User, 'projectIds' | 'managedPro
 }
 
 export async function createUsersFromExcel(usersData: Omit<User, 'projectIds' | 'managedProjectIds' | 'id'>[]): Promise<{ success: boolean; results: { email: string, success: boolean, error?: string }[] }> {
-    const { adminAuth, adminDb } = await initFirebaseAdmin();
     let successCount = 0;
     const results = [];
 
@@ -514,3 +513,5 @@ export async function generateTaskSummary(task: Task, assignees: User[], templat
         return { error: `Could not generate summary report. Error: ${error.message}` };
     }
 }
+
+    
