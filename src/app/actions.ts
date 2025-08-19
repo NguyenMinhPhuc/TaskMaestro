@@ -513,5 +513,3 @@ export async function generateTaskSummary(task: Task, assignees: User[], templat
         return { error: `Could not generate summary report. Error: ${error.message}` };
     }
 }
-
-    
