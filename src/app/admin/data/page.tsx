@@ -37,7 +37,7 @@ export default function DataViewerPage() {
     
     return (
         <main className="min-h-screen bg-background p-4 sm:p-6 md:p-8 font-sans">
-            <div className="mx-auto w-4/5">
+            <div className="mx-auto w-full">
                  <div className="flex justify-end gap-2 mb-4">
                     <Button variant="outline" onClick={refreshData} disabled={isLoading}>
                         <RefreshCw className={`mr-2 ${isLoading ? 'animate-spin' : ''}`} />

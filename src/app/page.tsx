@@ -261,7 +261,7 @@ export default function Home() {
   if (dataLoading) {
       return (
         <main className="min-h-screen bg-background p-4 sm:p-6 md:p-8 font-sans">
-            <div className="mx-auto w-4/5 space-y-4">
+            <div className="mx-auto w-full space-y-4">
                 <Skeleton className="h-24 w-full" />
                 <Skeleton className="h-12 w-full" />
                 <Skeleton className="h-64 w-full" />
@@ -278,7 +278,7 @@ export default function Home() {
 
   return (
     <main className="min-h-screen bg-background p-4 sm:p-6 md:p-8 font-sans">
-      <div className="mx-auto w-4/5">
+      <div className="mx-auto w-full">
         <Card className="shadow-lg border-2 border-transparent hover:border-primary/20 transition-all duration-300">
           <CardHeader>
              {/* Top Header Row */}

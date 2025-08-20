@@ -239,7 +239,7 @@ export default function UserManagementPage() {
     if (dataLoading || !loggedInUser) {
         return (
             <div className="min-h-screen bg-background p-4 sm:p-6 md:p-8">
-                <div className="mx-auto w-4/5 w-full space-y-4">
+                <div className="mx-auto w-full w-full space-y-4">
                     <Skeleton className="h-10 w-48" />
                     <Skeleton className="h-20 w-full" />
                     <Skeleton className="h-64 w-full" />
@@ -275,7 +275,7 @@ export default function UserManagementPage() {
     return (
         <>
             <main className="min-h-screen bg-background p-4 sm:p-6 md:p-8 font-sans">
-                <div className="mx-auto w-4/5">
+                <div className="mx-auto w-full">
                     <div className="flex justify-end gap-2 mb-4">
                          {loggedInUser.role === 'admin' && (
                             <Link href="/admin/data" passHref>
