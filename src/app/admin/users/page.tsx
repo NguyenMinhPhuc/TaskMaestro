@@ -181,35 +181,34 @@ export default function UserManagementPage() {
         if (!loggedInUser) return [];
 
         let manageableUsers: User[];
-        // Admins see everyone.
+        
         if (loggedInUser.role === 'admin') {
              manageableUsers = users;
-        }
-        // A manager can see users within the projects they manage, plus unassigned users.
-        else if (loggedInUser.role === 'manager') {
+        } else if (loggedInUser.role === 'manager') {
             const managedProjectIds = new Set(loggedInUser.managedProjectIds || []);
             const userIdsInManagedProjects = new Set<string>();
-
             projects.forEach(p => {
                 if (managedProjectIds.has(p.id)) {
                     p.userIds.forEach(uid => userIdsInManagedProjects.add(uid));
                 }
             });
+            
+            const unassignedUsers = users.filter(u => !u.projectIds || u.projectIds.length === 0);
+            
+            unassignedUsers.forEach(u => userIdsInManagedProjects.add(u.id));
 
-            // A manager should also see themselves and any users not in any project.
-            manageableUsers = users.filter(u => 
-                userIdsInManagedProjects.has(u.id) || 
-                u.id === loggedInUser.id ||
-                !u.projectIds || u.projectIds.length === 0
-            );
+            manageableUsers = users.filter(u => userIdsInManagedProjects.has(u.id));
         } else {
-            // Members should not be on this page, but as a fallback, show an empty list.
             manageableUsers = [];
         }
 
 
         if (filterProjectId !== 'all') {
-            manageableUsers = manageableUsers.filter(user => user.projectIds?.includes(filterProjectId));
+            if (filterProjectId === 'unassigned') {
+                 manageableUsers = manageableUsers.filter(user => !user.projectIds || user.projectIds.length === 0);
+            } else {
+                manageableUsers = manageableUsers.filter(user => user.projectIds?.includes(filterProjectId));
+            }
         }
         
         if (filterRole !== 'all') {
@@ -230,9 +229,7 @@ export default function UserManagementPage() {
 
     const manageableProjectsForFiltering = useMemo(() => {
         if (!loggedInUser) return [];
-        // Admin can filter by any project
         if (loggedInUser.role === 'admin') return projects;
-        // A manager can filter by the projects they manage.
         if (loggedInUser.role === 'manager') {
             return projects.filter(p => loggedInUser.managedProjectIds?.includes(p.id));
         }
@@ -251,8 +248,6 @@ export default function UserManagementPage() {
         );
     }
     
-    // Authorization check: Only admins and managers can see this page.
-    // This check is secondary to the one in RootLayout but good for explicit protection.
     if (loggedInUser.role !== 'admin' && loggedInUser.role !== 'manager') {
         return (
             <div className="min-h-screen bg-background p-4 sm:p-6 md:p-8 flex items-center justify-center">
@@ -348,6 +343,7 @@ export default function UserManagementPage() {
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="all">All manageable projects</SelectItem>
+                                        <SelectItem value="unassigned">Unassigned Users</SelectItem>
                                         {manageableProjectsForFiltering.map(project => (
                                             <SelectItem key={project.id} value={project.id}>{project.name}</SelectItem>
                                         ))}
