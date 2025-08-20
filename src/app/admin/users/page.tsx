@@ -41,6 +41,7 @@ export default function UserManagementPage() {
     const [editingUser, setEditingUser] = useState<User | null>(null);
     const [deletingUser, setDeletingUser] = useState<User | null>(null);
     const [filterProjectId, setFilterProjectId] = useState<string>('all');
+    const [filterRole, setFilterRole] = useState<Role | 'all'>('all');
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
     const [bulkActionProjectId, setBulkActionProjectId] = useState<string>('');
@@ -210,6 +211,10 @@ export default function UserManagementPage() {
         if (filterProjectId !== 'all') {
             manageableUsers = manageableUsers.filter(user => user.projectIds?.includes(filterProjectId));
         }
+        
+        if (filterRole !== 'all') {
+            manageableUsers = manageableUsers.filter(user => user.role === filterRole);
+        }
 
         if (searchQuery) {
             const lowercasedQuery = searchQuery.toLowerCase();
@@ -220,7 +225,7 @@ export default function UserManagementPage() {
         }
 
         return manageableUsers;
-    }, [users, projects, filterProjectId, loggedInUser, searchQuery]);
+    }, [users, projects, filterProjectId, filterRole, loggedInUser, searchQuery]);
 
 
     const manageableProjectsForFiltering = useMemo(() => {
@@ -346,6 +351,17 @@ export default function UserManagementPage() {
                                         {manageableProjectsForFiltering.map(project => (
                                             <SelectItem key={project.id} value={project.id}>{project.name}</SelectItem>
                                         ))}
+                                    </SelectContent>
+                                </Select>
+                                <Select value={filterRole} onValueChange={(value) => setFilterRole(value as Role | 'all')}>
+                                    <SelectTrigger className="w-full sm:w-[180px]">
+                                        <SelectValue placeholder="Filter by role..." />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">All Roles</SelectItem>
+                                        <SelectItem value="admin">Admin</SelectItem>
+                                        <SelectItem value="manager">Manager</SelectItem>
+                                        <SelectItem value="member">Member</SelectItem>
                                     </SelectContent>
                                 </Select>
                             </div>
