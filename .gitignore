@@ -23,9 +23,7 @@
 # Environment variables
 .env
 .env*.local
-serviceAccountKey.json
-*/serviceAccountKey.json
-**serviceAccountKey.json
+**/serviceAccountKey.json
 
 # Log files
 npm-debug.log*
