@@ -24,6 +24,7 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 export default function ProjectManagementPage() {
     const router = useRouter();
@@ -37,6 +38,7 @@ export default function ProjectManagementPage() {
     const [deletingProject, setDeletingProject] = useState<Project | null>(null);
     const [showEndedProjects, setShowEndedProjects] = useState(true);
     const [searchQuery, setSearchQuery] = useState('');
+    const [filterManagerId, setFilterManagerId] = useState<string>('all');
 
     useEffect(() => {
         setIsLoading(authLoading || dataLoading);
@@ -87,6 +89,10 @@ export default function ProjectManagementPage() {
         setEditingProject(null);
         setIsFormOpen(true);
     };
+
+    const managers = useMemo(() => {
+        return users.filter(u => u.role === 'manager');
+    }, [users]);
     
     const manageableProjects = useMemo(() => {
          if (!loggedInUser) return [];
@@ -115,8 +121,14 @@ export default function ProjectManagementPage() {
             );
          }
 
+         if (loggedInUser.role === 'admin' && filterManagerId !== 'all') {
+            filteredProjects = filteredProjects.filter(project => 
+                (project.managerIds || []).includes(filterManagerId)
+            );
+         }
+
          return filteredProjects;
-    }, [projects, loggedInUser, showEndedProjects, searchQuery]);
+    }, [projects, loggedInUser, showEndedProjects, searchQuery, filterManagerId]);
      
     const usersMap = useMemo(() => {
         return users.reduce((acc, user) => {
@@ -183,7 +195,7 @@ export default function ProjectManagementPage() {
                             </Button>
                         </CardHeader>
                         <CardContent>
-                             <div className="flex flex-col sm:flex-row gap-4 mb-4">
+                             <div className="flex flex-col sm:flex-row gap-4 mb-4 items-center">
                                 <div className="relative flex-grow">
                                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                                     <Input
@@ -193,6 +205,19 @@ export default function ProjectManagementPage() {
                                         className="pl-10 w-full"
                                     />
                                 </div>
+                                {loggedInUser.role === 'admin' && (
+                                    <Select value={filterManagerId} onValueChange={setFilterManagerId}>
+                                        <SelectTrigger className="w-full sm:w-[240px]">
+                                            <SelectValue placeholder="Filter by manager..." />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="all">All Managers</SelectItem>
+                                            {managers.map(manager => (
+                                                <SelectItem key={manager.id} value={manager.id}>{manager.name}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                )}
                                 <div className="flex items-center space-x-2 flex-shrink-0">
                                     <Switch
                                         id="show-ended-projects"
@@ -349,3 +374,5 @@ export default function ProjectManagementPage() {
         </>
     );
 }
+
+    
