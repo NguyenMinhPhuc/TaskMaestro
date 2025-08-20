@@ -286,8 +286,7 @@ export default function Home() {
              {/* Top Header Row */}
             <div className="flex items-center justify-between gap-4">
                 <div className="flex-1">
-                     <CardTitle className="text-3xl font-bold text-primary">Welcome, {loggedInUser.name}!</CardTitle>
-                    <CardDescription>Your role: <span className="font-semibold capitalize">{loggedInUser.role}</span></CardDescription>
+                    <CardTitle className="text-3xl font-bold text-primary">TaskMaestro</CardTitle>
                 </div>
                
                 <div className="flex items-center gap-2">
@@ -345,13 +344,19 @@ export default function Home() {
                          )}
                      </div>
                     
-                    {/* User Avatar & Popover */}
-                    <Popover open={isAvatarPopoverOpen} onOpenChange={setIsAvatarPopoverOpen}>
+                    {/* User Info & Popover */}
+                     <Popover open={isAvatarPopoverOpen} onOpenChange={setIsAvatarPopoverOpen}>
                         <PopoverTrigger asChild>
-                             <Avatar className="h-10 w-10 cursor-pointer border-2 border-transparent hover:border-primary transition-colors">
-                                <AvatarImage src={loggedInUser.avatar} alt={loggedInUser.name} />
-                                <AvatarFallback>{loggedInUser.name.charAt(0)}</AvatarFallback>
-                            </Avatar>
+                            <div className="flex items-center gap-2 cursor-pointer" role="button">
+                                <div className="text-right hidden sm:block">
+                                    <p className="font-semibold text-sm">{loggedInUser.name}</p>
+                                    <p className="text-xs text-muted-foreground capitalize">{loggedInUser.role}</p>
+                                </div>
+                                <Avatar className="h-10 w-10 border-2 border-transparent hover:border-primary transition-colors">
+                                    <AvatarImage src={loggedInUser.avatar} alt={loggedInUser.name} />
+                                    <AvatarFallback>{loggedInUser.name.charAt(0)}</AvatarFallback>
+                                </Avatar>
+                            </div>
                         </PopoverTrigger>
                         <PopoverContent className="w-auto p-0" align="end">
                             <div className="p-4 grid gap-4">
@@ -604,3 +609,5 @@ export default function Home() {
     </main>
   );
 }
+
+    
