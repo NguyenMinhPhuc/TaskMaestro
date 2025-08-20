@@ -179,12 +179,12 @@ export default function UserManagementPage() {
     const filteredUsers = useMemo(() => {
         if (!loggedInUser) return [];
 
-        let manageableUsers = users;
+        let manageableUsers: User[];
         // Admins see everyone.
         if (loggedInUser.role === 'admin') {
              manageableUsers = users;
         }
-        // A manager can see users within the projects they manage.
+        // A manager can see users within the projects they manage, plus unassigned users.
         else if (loggedInUser.role === 'manager') {
             const managedProjectIds = new Set(loggedInUser.managedProjectIds || []);
             const userIdsInManagedProjects = new Set<string>();
@@ -195,10 +195,15 @@ export default function UserManagementPage() {
                 }
             });
 
-            // A manager should also see themselves, even if not in a managed project's user list.
-            userIdsInManagedProjects.add(loggedInUser.id);
-            
-            manageableUsers = users.filter(u => userIdsInManagedProjects.has(u.id));
+            // A manager should also see themselves and any users not in any project.
+            manageableUsers = users.filter(u => 
+                userIdsInManagedProjects.has(u.id) || 
+                u.id === loggedInUser.id ||
+                !u.projectIds || u.projectIds.length === 0
+            );
+        } else {
+            // Members should not be on this page, but as a fallback, show an empty list.
+            manageableUsers = [];
         }
 
 
@@ -418,10 +423,13 @@ export default function UserManagementPage() {
                                                     <TableCell><Badge variant="secondary" className="capitalize">{user.role}</Badge></TableCell>
                                                     <TableCell className="hidden md:table-cell">
                                                         <div className="flex flex-wrap gap-1">
-                                                            {(user.projectIds || []).map(pid => {
-                                                                const project = projects.find(p => p.id === pid);
-                                                                return project ? <Badge key={pid} variant="outline">{project.name}</Badge> : null;
-                                                            })}
+                                                            {(user.projectIds || []).length > 0 ? 
+                                                                (user.projectIds || []).map(pid => {
+                                                                    const project = projects.find(p => p.id === pid);
+                                                                    return project ? <Badge key={pid} variant="outline">{project.name}</Badge> : null;
+                                                                }) :
+                                                                <Badge variant="outline">Unassigned</Badge>
+                                                            }
                                                         </div>
                                                     </TableCell>
                                                     <TableCell>
