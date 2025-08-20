@@ -69,9 +69,9 @@ export function UserStatsTable({ data }: UserStatsTableProps) {
         </Button>
       </CardHeader>
       <CardContent>
-        <div className="rounded-md border">
+        <div className="rounded-md border relative max-h-[400px] overflow-y-auto">
           <Table>
-            <TableHeader>
+            <TableHeader className="sticky top-0 bg-secondary z-10">
               <TableRow>
                 <TableHead className="w-[50px]">#</TableHead>
                 <TableHead>Member</TableHead>
