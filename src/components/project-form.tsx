@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -14,6 +14,11 @@ import type { User, Project } from '@/lib/types';
 import { ScrollArea } from './ui/scroll-area';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { Separator } from './ui/separator';
+import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
+import { cn } from '@/lib/utils';
+import { Badge } from './ui/badge';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
+import { Check } from 'lucide-react';
 
 const formSchema = z.object({
   name: z.string().min(1, "Project name cannot be empty."),
@@ -70,13 +75,13 @@ export function ProjectForm({ isOpen, onOpenChange, project, allUsers, onProject
 
     const handleFormSubmit = (data: ProjectFormValues) => {
         const { managerIds, ...projectData } = data;
-        onProjectUpdate(isNewProject, projectData, managerIds || [], project?.id);
+        onProjectUpdate(isNewProject, { ...projectData, userIds: projectData.userIds || [] }, managerIds || [], project?.id);
         onOpenChange(false);
     };
 
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-md grid-rows-[auto_minmax(0,1fr)_auto] p-0 max-h-[90vh]">
+            <DialogContent className="sm:max-w-2xl grid-rows-[auto_minmax(0,1fr)_auto] p-0 max-h-[90vh]">
                 <DialogHeader className="p-6">
                     <DialogTitle>{project ? 'Edit Project' : 'Create New Project'}</DialogTitle>
                     <DialogDescription>
@@ -127,106 +132,166 @@ export function ProjectForm({ isOpen, onOpenChange, project, allUsers, onProject
                                 <Separator />
 
                                 <FormField
-                                control={form.control}
-                                name="managerIds"
-                                render={() => (
-                                    <FormItem>
-                                    <FormLabel>Assign Managers</FormLabel>
-                                    <p className="text-xs text-muted-foreground">Select one or more users with the 'Manager' role to manage this project.</p>
-                                    <ScrollArea className="rounded-md border p-4 max-h-52">
-                                        {managers.length > 0 ? (
-                                        managers.map((manager) => (
-                                            <FormField
-                                            key={manager.id}
-                                            control={form.control}
-                                            name="managerIds"
-                                            render={({ field }) => (
-                                                <FormItem className="flex flex-row items-center space-x-3 space-y-0 p-2 rounded-md hover:bg-secondary">
-                                                <FormControl>
-                                                    <Checkbox
-                                                    checked={field.value?.includes(manager.id)}
-                                                    onCheckedChange={(checked) => {
-                                                        return checked
-                                                        ? field.onChange([...(field.value || []), manager.id])
-                                                        : field.onChange(
-                                                            field.value?.filter(
-                                                                (value) => value !== manager.id
-                                                            )
-                                                            );
-                                                    }}
-                                                    />
-                                                </FormControl>
-                                                <FormLabel className="font-normal flex-1 cursor-pointer">
-                                                    <div className="flex items-center gap-2">
-                                                        <Avatar className="h-6 w-6">
-                                                            <AvatarImage src={manager.avatar} alt={manager.name} />
-                                                            <AvatarFallback>{manager.name.charAt(0)}</AvatarFallback>
-                                                        </Avatar>
-                                                        <span>{manager.name}</span>
-                                                    </div>
-                                                </FormLabel>
-                                                </FormItem>
-                                            )}
-                                            />
-                                        ))
-                                        ) : (
-                                        <p className="text-sm text-muted-foreground text-center">No users with 'Manager' role found.</p>
-                                        )}
-                                    </ScrollArea>
-                                    <FormMessage />
-                                    </FormItem>
-                                )}
+                                    control={form.control}
+                                    name="managerIds"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                        <FormLabel>Assign Managers</FormLabel>
+                                         <Popover>
+                                            <PopoverTrigger asChild>
+                                            <FormControl>
+                                                <Button
+                                                variant="outline"
+                                                role="combobox"
+                                                className={cn(
+                                                    "w-full justify-between h-auto",
+                                                    !field.value?.length && "text-muted-foreground"
+                                                )}
+                                                >
+                                                <div className="flex gap-1 flex-wrap">
+                                                    {(field.value || []).map((id) => {
+                                                    const user = managers.find(m => m.id === id);
+                                                    return user ? (
+                                                        <Badge
+                                                        variant="secondary"
+                                                        key={id}
+                                                        className="mr-1"
+                                                        >
+                                                        {user.name}
+                                                        </Badge>
+                                                    ) : null;
+                                                    })}
+                                                    {!field.value?.length && "Select managers"}
+                                                </div>
+                                                </Button>
+                                            </FormControl>
+                                            </PopoverTrigger>
+                                            <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                                            <Command>
+                                                <CommandInput placeholder="Find manager..." />
+                                                <CommandList>
+                                                <CommandEmpty>No managers found.</CommandEmpty>
+                                                <CommandGroup>
+                                                    {managers.map((manager) => (
+                                                    <CommandItem
+                                                        value={manager.name}
+                                                        key={manager.id}
+                                                        onSelect={() => {
+                                                        const currentIds = field.value || [];
+                                                        const newIds = currentIds.includes(manager.id)
+                                                            ? currentIds.filter(id => id !== manager.id)
+                                                            : [...currentIds, manager.id];
+                                                        form.setValue("managerIds", newIds, { shouldValidate: true });
+                                                        }}
+                                                    >
+                                                        <Check
+                                                        className={cn(
+                                                            "mr-2 h-4 w-4",
+                                                            (field.value || []).includes(manager.id)
+                                                            ? "opacity-100"
+                                                            : "opacity-0"
+                                                        )}
+                                                        />
+                                                        <div className="flex items-center gap-2">
+                                                            <Avatar className="h-6 w-6">
+                                                                <AvatarImage src={manager.avatar} alt={manager.name} />
+                                                                <AvatarFallback>{manager.name.charAt(0)}</AvatarFallback>
+                                                            </Avatar>
+                                                            <span>{manager.name}</span>
+                                                        </div>
+                                                    </CommandItem>
+                                                    ))}
+                                                </CommandGroup>
+                                                </CommandList>
+                                            </Command>
+                                            </PopoverContent>
+                                        </Popover>
+                                        <FormMessage />
+                                        </FormItem>
+                                    )}
                                 />
                                 
                                 <Separator />
 
                                 <FormField
-                                control={form.control}
-                                name="userIds"
-                                render={() => (
-                                    <FormItem>
-                                    <FormLabel>Members</FormLabel>
-                                    <p className="text-xs text-muted-foreground">Select the members who will work on this project.</p>
-                                    <ScrollArea className="rounded-md border p-4 max-h-52">
-                                        {allUsers.map((user) => (
-                                        <FormField
-                                            key={user.id}
-                                            control={form.control}
-                                            name="userIds"
-                                            render={({ field }) => (
-                                            <FormItem className="flex flex-row items-center space-x-3 space-y-0 p-2 rounded-md hover:bg-secondary">
-                                                <FormControl>
-                                                    <Checkbox
-                                                    checked={field.value?.includes(user.id)}
-                                                    onCheckedChange={(checked) => {
-                                                        return checked
-                                                        ? field.onChange([...(field.value || []), user.id])
-                                                        : field.onChange(
-                                                            field.value?.filter(
-                                                                (value) => value !== user.id
-                                                            )
-                                                            );
-                                                    }}
-                                                    />
-                                                </FormControl>
-                                                <FormLabel className="font-normal flex-1 cursor-pointer">
-                                                    <div className="flex items-center gap-2">
-                                                        <Avatar className="h-6 w-6">
-                                                            <AvatarImage src={user.avatar} alt={user.name} />
-                                                            <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
-                                                        </Avatar>
-                                                        <span>{user.name}</span>
-                                                        <span className="text-xs text-muted-foreground capitalize">({user.role})</span>
-                                                    </div>
-                                                </FormLabel>
-                                                </FormItem>
-                                            )}
-                                        />
-                                        ))}
-                                    </ScrollArea>
-                                    <FormMessage />
-                                    </FormItem>
-                                )}
+                                    control={form.control}
+                                    name="userIds"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                        <FormLabel>Members</FormLabel>
+                                        <Popover>
+                                            <PopoverTrigger asChild>
+                                            <FormControl>
+                                                <Button
+                                                variant="outline"
+                                                role="combobox"
+                                                className={cn(
+                                                    "w-full justify-between h-auto",
+                                                    !field.value?.length && "text-muted-foreground"
+                                                )}
+                                                >
+                                                <div className="flex gap-1 flex-wrap">
+                                                    {(field.value || []).map((id) => {
+                                                        const user = allUsers.find(u => u.id === id);
+                                                        return user ? (
+                                                            <Badge
+                                                                variant="secondary"
+                                                                key={id}
+                                                                className="mr-1"
+                                                            >
+                                                            {user.name}
+                                                            </Badge>
+                                                        ) : null;
+                                                    })}
+                                                    {!field.value?.length && "Select members"}
+                                                </div>
+                                                </Button>
+                                            </FormControl>
+                                            </PopoverTrigger>
+                                            <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                                            <Command>
+                                                <CommandInput placeholder="Find member..." />
+                                                <CommandList>
+                                                <CommandEmpty>No users found.</CommandEmpty>
+                                                <CommandGroup>
+                                                    {allUsers.map((user) => (
+                                                    <CommandItem
+                                                        value={user.name}
+                                                        key={user.id}
+                                                        onSelect={() => {
+                                                            const currentIds = field.value || [];
+                                                            const newIds = currentIds.includes(user.id)
+                                                                ? currentIds.filter(id => id !== user.id)
+                                                                : [...currentIds, user.id];
+                                                            form.setValue("userIds", newIds, { shouldValidate: true });
+                                                        }}
+                                                    >
+                                                        <Check
+                                                            className={cn(
+                                                                "mr-2 h-4 w-4",
+                                                                (field.value || []).includes(user.id)
+                                                                ? "opacity-100"
+                                                                : "opacity-0"
+                                                            )}
+                                                        />
+                                                        <div className="flex items-center gap-2">
+                                                            <Avatar className="h-6 w-6">
+                                                                <AvatarImage src={user.avatar} alt={user.name} />
+                                                                <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
+                                                            </Avatar>
+                                                            <span>{user.name}</span>
+                                                            <span className="text-xs text-muted-foreground capitalize">({user.role})</span>
+                                                        </div>
+                                                    </CommandItem>
+                                                    ))}
+                                                </CommandGroup>
+                                                </CommandList>
+                                            </Command>
+                                            </PopoverContent>
+                                        </Popover>
+                                        <FormMessage />
+                                        </FormItem>
+                                    )}
                                 />
                             </div>
                         </ScrollArea>
