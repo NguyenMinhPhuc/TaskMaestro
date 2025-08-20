@@ -31,6 +31,7 @@ export interface Project {
   id: string;
   name:string;
   userIds: string[];
+  managerIds: string[];
   startDate?: string | null;
   endDate?: string | null;
 }

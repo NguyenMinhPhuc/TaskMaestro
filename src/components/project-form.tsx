@@ -30,7 +30,7 @@ interface ProjectFormProps {
   onOpenChange: (isOpen: boolean) => void;
   project: Project | null;
   allUsers: User[];
-  onProjectUpdate: (isNew: boolean, data: Omit<Project, 'id'>, managerIds: string[], id?: string) => void;
+  onProjectUpdate: (isNew: boolean, data: Omit<Project, 'id' | 'managerIds'>, managerIds: string[], id?: string) => void;
 }
 
 export function ProjectForm({ isOpen, onOpenChange, project, allUsers, onProjectUpdate }: ProjectFormProps) {
@@ -39,11 +39,10 @@ export function ProjectForm({ isOpen, onOpenChange, project, allUsers, onProject
 
     const defaultValues = useMemo(() => {
         if (project) {
-            const managersOfProject = managers.filter(m => m.managedProjectIds?.includes(project.id)).map(m => m.id);
             return {
                 name: project.name || '',
                 userIds: project.userIds || [],
-                managerIds: managersOfProject,
+                managerIds: project.managerIds || [],
                 startDate: project.startDate || null,
                 endDate: project.endDate || null,
             };
@@ -55,7 +54,7 @@ export function ProjectForm({ isOpen, onOpenChange, project, allUsers, onProject
             startDate: null,
             endDate: null,
         };
-    }, [project, managers]);
+    }, [project]);
 
     const form = useForm<ProjectFormValues>({
         resolver: zodResolver(formSchema),
@@ -241,5 +240,3 @@ export function ProjectForm({ isOpen, onOpenChange, project, allUsers, onProject
         </Dialog>
     );
 }
-
-    

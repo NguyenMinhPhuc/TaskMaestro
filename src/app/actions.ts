@@ -211,16 +211,17 @@ export async function deleteUserInFirestore(userId: string) {
 
 
 // --- Project Actions ---
-export async function addProjectInFirestore(projectData: Omit<Project, 'id'>, managerIds: string[]) {
+export async function addProjectInFirestore(projectData: Omit<Project, 'id' | 'managerIds'>, managerIds: string[]) {
     const { adminDb, admin } = await initFirebaseAdmin();
     const { arrayUnion } = admin.firestore.FieldValue;
     const batch = adminDb.batch();
 
     const newProjectRef = adminDb.collection("projects").doc();
     
-    const dataToCreate = {
+    const dataToCreate: Project = {
         ...projectData,
         id: newProjectRef.id,
+        managerIds: managerIds,
         startDate: projectData.startDate || null,
         endDate: projectData.endDate || null,
     }
@@ -242,7 +243,7 @@ export async function addProjectInFirestore(projectData: Omit<Project, 'id'>, ma
     await batch.commit();
 }
 
-export async function editProjectInFirestore(projectId: string, projectData: Omit<Project, 'id'>, managerIds: string[]) {
+export async function editProjectInFirestore(projectId: string, projectData: Omit<Project, 'id' | 'managerIds'>, managerIds: string[]) {
     const { adminDb, admin } = await initFirebaseAdmin();
     const { arrayUnion, arrayRemove } = admin.firestore.FieldValue;
     const batch = adminDb.batch();
@@ -256,6 +257,7 @@ export async function editProjectInFirestore(projectId: string, projectData: Omi
     batch.update(projectRef, { 
         name: projectData.name, 
         userIds: projectData.userIds,
+        managerIds: managerIds,
         startDate: projectData.startDate || null,
         endDate: projectData.endDate || null,
     });
@@ -514,5 +516,3 @@ export async function generateTaskSummary(task: Task, assignees: User[], templat
         return { error: `Could not generate summary report. Error: ${error.message}` };
     }
 }
-
-    

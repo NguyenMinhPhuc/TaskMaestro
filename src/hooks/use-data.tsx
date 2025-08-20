@@ -54,8 +54,8 @@ interface DataContextType {
     deleteUser: (userId: string) => Promise<void>;
     
     // Project actions
-    addProject: (projectData: Omit<Project, 'id'>, managerIds: string[]) => Promise<void>;
-    editProject: (projectId: string, projectData: Omit<Project, 'id'>, managerIds: string[]) => Promise<void>;
+    addProject: (projectData: Omit<Project, 'id' | 'managerIds'>, managerIds: string[]) => Promise<void>;
+    editProject: (projectId: string, projectData: Omit<Project, 'id' | 'managerIds'>, managerIds: string[]) => Promise<void>;
     deleteProject: (projectId: string) => Promise<void>;
 
     // Task actions
@@ -140,79 +140,89 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
         const unsubscribes: (() => void)[] = [];
 
-        // Determine the query for projects based on user role
-        let projectsQuery: Query<DocumentData> | null = null;
-        if (loggedInUser.role === 'admin') {
-            projectsQuery = collection(db, "projects");
-        } else if (loggedInUser.projectIds || loggedInUser.managedProjectIds) {
-            const projectIds = Array.from(new Set([
-                ...(loggedInUser.projectIds || []), 
-                ...(loggedInUser.managedProjectIds || [])
-            ]));
-            if (projectIds.length > 0) {
-                 // Firestore 'in' query is limited to 30 items as of recent versions.
-                 // We will use the user's projectIds array instead, which is more robust.
-                 projectsQuery = query(collection(db, "projects"), where('userIds', 'array-contains', loggedInUser.id));
-            }
-        }
-        
-        // Listener for projects and consequently for tasks and users within those projects
-        if (projectsQuery) {
-            const projectsUnsubscribe = onSnapshot(projectsQuery, (projectSnapshot) => {
-                const projectsData = projectSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Project));
-                setProjects(projectsData);
-                
-                const projectIds = projectsData.map(p => p.id);
-                if (projectIds.length > 0) {
-                    // --- TASKS LISTENER ---
-                    // Chunk the projectIds to handle Firestore's 'in' query limit (30)
-                    const projectChunks = chunkArray(projectIds, 30);
-                    const taskUnsubscribers = projectChunks.map(chunk => {
-                        const tasksQuery = query(collection(db, "tasks"), where("projectId", "in", chunk));
-                        return onSnapshot(tasksQuery, (taskSnapshot) => {
-                            const newTasks = taskSnapshot.docs.map(doc => formatTaskDoc(doc));
-                            // Update state with new tasks from this chunk
-                            setTasks(prevTasks => {
-                                const otherTasks = prevTasks.filter(t => !chunk.includes(t.projectId));
-                                return [...otherTasks, ...newTasks];
-                            });
-                        });
-                    });
-                    unsubscribes.push(...taskUnsubscribers);
-
-                    // --- USERS LISTENER ---
-                    const allUserIdsInProjects = new Set<string>();
-                    projectsData.forEach(p => {
-                        p.userIds.forEach(uid => allUserIdsInProjects.add(uid));
-                    });
-                    allUserIdsInProjects.add(loggedInUser.id);
-                    
-                    const userChunks = chunkArray(Array.from(allUserIdsInProjects), 30);
-                    const userUnsubscribers = userChunks.map(chunk => {
-                        const usersQuery = query(collection(db, "users"), where('id', 'in', chunk));
-                        return onSnapshot(usersQuery, (userSnapshot) => {
-                             const newUsers = userSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
-                             setUsers(prevUsers => {
-                                const otherUsers = prevUsers.filter(u => !chunk.includes(u.id));
-                                return [...otherUsers, ...newUsers];
-                             });
-                        });
-                    });
-                    unsubscribes.push(...userUnsubscribers);
-
-                } else {
-                    setTasks([]);
-                    setUsers([loggedInUser]);
-                }
-
-            }, (error) => console.error("Error fetching projects:", error));
+        // Define a function to process project snapshots and set up subsequent listeners
+        const setupListenersForProjects = (projectSnapshots: DocumentData[]) => {
+            const projectsData = projectSnapshots.map(doc => ({ id: doc.id, ...doc.data() } as Project));
+            setProjects(projectsData);
             
+            const projectIds = projectsData.map(p => p.id);
+
+            // Cleanup previous tasks and users listeners to avoid stale data
+            // This is handled by the main useEffect cleanup function.
+            
+            if (projectIds.length > 0) {
+                // --- TASKS LISTENER ---
+                const taskChunks = chunkArray(projectIds, 30);
+                taskChunks.forEach(chunk => {
+                    const tasksQuery = query(collection(db, "tasks"), where("projectId", "in", chunk));
+                    const tasksUnsubscribe = onSnapshot(tasksQuery, (taskSnapshot) => {
+                        const newTasks = taskSnapshot.docs.map(formatTaskDoc);
+                        setTasks(prevTasks => {
+                            const otherTasks = prevTasks.filter(t => !chunk.includes(t.projectId));
+                            return [...otherTasks, ...newTasks];
+                        });
+                    });
+                    unsubscribes.push(tasksUnsubscribe);
+                });
+
+                // --- USERS LISTENER ---
+                const allUserIdsInProjects = new Set<string>();
+                projectsData.forEach(p => {
+                    p.userIds.forEach(uid => allUserIdsInProjects.add(uid));
+                });
+                allUserIdsInProjects.add(loggedInUser.id);
+                
+                const userChunks = chunkArray(Array.from(allUserIdsInProjects), 30);
+                userChunks.forEach(chunk => {
+                    const usersQuery = query(collection(db, "users"), where('id', 'in', chunk));
+                    const usersUnsubscribe = onSnapshot(usersQuery, (userSnapshot) => {
+                         const newUsers = userSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
+                         setUsers(prevUsers => {
+                            const uniqueUsers = new Map<string, User>();
+                            [...prevUsers.filter(u => !chunk.includes(u.id)), ...newUsers].forEach(u => uniqueUsers.set(u.id, u));
+                            return Array.from(uniqueUsers.values());
+                         });
+                    });
+                    unsubscribes.push(usersUnsubscribe);
+                });
+            } else {
+                setTasks([]);
+                setUsers([loggedInUser]);
+            }
+        };
+
+        if (loggedInUser.role === 'admin') {
+            const projectsQuery = collection(db, "projects");
+            const projectsUnsubscribe = onSnapshot(projectsQuery, (snapshot) => setupListenersForProjects(snapshot.docs), (error) => console.error("Admin projects listener error:", error));
             unsubscribes.push(projectsUnsubscribe);
+
+            // Admin also needs to listen to all users
+            const usersUnsubscribe = onSnapshot(collection(db, "users"), (snapshot) => {
+                setUsers(snapshot.docs.map(d => ({id: d.id, ...d.data()}) as User));
+            }, (error) => console.error("Admin users listener error:", error));
+            unsubscribes.push(usersUnsubscribe);
+
         } else {
-             // User is not an admin and is not part of any project
-            setProjects([]);
-            setTasks([]);
-            setUsers([loggedInUser]);
+            // For Manager and Member
+            const memberProjectsQuery = query(collection(db, "projects"), where('userIds', 'array-contains', loggedInUser.id));
+            const memberProjectsUnsubscribe = onSnapshot(memberProjectsQuery, async (memberSnapshot) => {
+                let allProjectsMap = new Map<string, DocumentData>();
+                memberSnapshot.docs.forEach(doc => allProjectsMap.set(doc.id, doc));
+
+                if (loggedInUser.role === 'manager') {
+                    const managerProjectsQuery = query(collection(db, "projects"), where('managerIds', 'array-contains', loggedInUser.id));
+                    try {
+                        const managerSnapshot = await getDocs(managerProjectsQuery);
+                        managerSnapshot.docs.forEach(doc => allProjectsMap.set(doc.id, doc));
+                    } catch (error) {
+                         console.error("Manager projects fetch error:", error);
+                    }
+                }
+                
+                setupListenersForProjects(Array.from(allProjectsMap.values()));
+
+            }, (error) => console.error("Member/Manager projects listener error:", error));
+            unsubscribes.push(memberProjectsUnsubscribe);
         }
 
         return () => {
@@ -260,11 +270,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
         await deleteUserInFirestore(userId);
     };
     
-    const addProject = async (projectData: Omit<Project, 'id'>, managerIds: string[]) => {
+    const addProject = async (projectData: Omit<Project, 'id' | 'managerIds'>, managerIds: string[]) => {
         await addProjectInFirestore(projectData, managerIds);
     };
 
-    const editProject = async (projectId: string, projectData: Omit<Project, 'id'>, managerIds: string[]) => {
+    const editProject = async (projectId: string, projectData: Omit<Project, 'id' | 'managerIds'>, managerIds: string[]) => {
         await editProjectInFirestore(projectId, projectData, managerIds);
     };
 
@@ -349,5 +359,3 @@ export function useData() {
   }
   return context;
 }
-
-    

@@ -49,7 +49,7 @@ export default function ProjectManagementPage() {
         }
     }, [loggedInUser, isLoading, router]);
 
-    const handleProjectUpdate = async (isNew: boolean, projectData: Omit<Project, 'id'>, managerIds: string[], id?: string) => {
+    const handleProjectUpdate = async (isNew: boolean, projectData: Omit<Project, 'id' | 'managerIds'>, managerIds: string[], id?: string) => {
         try {
             if (isNew) {
                 await addProject(projectData, managerIds);
@@ -95,7 +95,8 @@ export default function ProjectManagementPage() {
          if (loggedInUser.role === 'admin') {
             filteredProjects = projects;
          } else if (loggedInUser.role === 'manager') {
-            filteredProjects = projects.filter(p => loggedInUser.managedProjectIds?.includes(p.id));
+            const managedProjectIds = new Set(loggedInUser.managedProjectIds || []);
+            filteredProjects = projects.filter(p => managedProjectIds.has(p.id));
          }
 
          if (!showEndedProjects) {
@@ -124,15 +125,14 @@ export default function ProjectManagementPage() {
         }, {} as Record<string, User>);
     }, [users]);
     
-    const managers = useMemo(() => users.filter(u => u.role === 'manager'), [users]);
     const projectManagersMap = useMemo(() => {
         const map = new Map<string, User[]>();
         projects.forEach(project => {
-            const projectManagers = managers.filter(manager => manager.managedProjectIds?.includes(project.id));
-            map.set(project.id, projectManagers);
+            const managers = (project.managerIds || []).map(id => usersMap[id]).filter(Boolean);
+            map.set(project.id, managers);
         });
         return map;
-    }, [projects, managers]);
+    }, [projects, usersMap]);
 
     const isProjectEnded = (project: Project) => {
         if (!project.endDate) return false;
