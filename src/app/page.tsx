@@ -117,8 +117,8 @@ export default function Home() {
       return tasksForProject;
     }
 
-    const isManagerOfCurrentProject = loggedInUser.managedProjectIds?.includes(activeProjectId);
-
+    const isManagerOfCurrentProject = (loggedInUser.managedProjectIds || []).includes(activeProjectId);
+    
     // Managers of the current project see all tasks.
     if (loggedInUser.role === 'manager' && isManagerOfCurrentProject) {
       return tasksForProject;
