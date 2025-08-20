@@ -19,6 +19,9 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  watchOptions: {
+    ignored: ['**/src/ai/**'],
+  },
 };
 
 export default nextConfig;
