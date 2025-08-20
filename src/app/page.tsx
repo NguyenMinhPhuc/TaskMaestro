@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { BarChart2, FolderKanban, LogOut, UserCog, PlusCircle, Pencil, Upload, Menu, KeyRound, Briefcase, ListTodo, CircleDashed, Loader, CheckCircle, LayoutGrid, List } from 'lucide-react';
+import { BarChart2, FolderKanban, LogOut, UserCog, PlusCircle, Pencil, Upload, Menu, KeyRound, Briefcase, ListTodo, CircleDashed, Loader, CheckCircle, LayoutGrid, List, ChevronDown } from 'lucide-react';
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { useAuth } from "@/hooks/use-auth";
 import { useData } from "@/hooks/use-data";
@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils";
 import { TaskDetailsDialog } from "@/components/task-details-dialog";
 import { Separator } from "@/components/ui/separator";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 
 type ViewMode = 'list' | 'kanban';
@@ -41,6 +42,7 @@ export default function Home() {
   const [isAvatarPopoverOpen, setIsAvatarPopoverOpen] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>('list');
   const [taskToView, setTaskToView] = useState<Task | null>(null);
+  const [isSummaryOpen, setIsSummaryOpen] = useState(false);
 
 
   const [filters, setFilters] = useState<FilterState>({
@@ -389,41 +391,53 @@ export default function Home() {
                 </div>
             </div>
 
-            {/* Summary & Legend Row - Hidden on small screens */}
-            <div className="hidden sm:block mt-4 pt-4 border-t">
+            {/* Summary & Legend Row - Now Collapsible */}
+             <Collapsible open={isSummaryOpen} onOpenChange={setIsSummaryOpen} className="mt-4 pt-4 border-t">
                 {summaryStats && (
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                       <div className="flex items-center gap-1.5 font-semibold">
-                            <Briefcase />
-                            <span>Projects managed ({summaryStats.managedProjectsCount})</span>
-                       </div>
-                        <div className="flex items-center gap-1.5 font-semibold">
-                            <ListTodo />
-                            <span>Total Tasks ({summaryStats.assignedTasksCount}):</span>
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                            <CircleDashed className="text-gray-500" />
-                            <span>pending ({summaryStats.pending})</span>
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                            <Loader className="text-blue-500"/>
-                            <span>in-progress ({summaryStats['in-progress']})</span>
-                        </div>
-                         <div className="flex items-center gap-1.5">
-                            <CheckCircle className="text-green-500" />
-                            <span>completed ({summaryStats.completed})</span>
-                        </div>
-                    </div>
+                    <CollapsibleTrigger asChild>
+                         <Button variant="ghost" className="w-full justify-start px-0 text-muted-foreground hover:text-foreground">
+                            <ChevronDown className={cn("transition-transform duration-200", isSummaryOpen && "rotate-180")} />
+                            {isSummaryOpen ? 'Hide' : 'Show'} Summary & Legend
+                         </Button>
+                    </CollapsibleTrigger>
                 )}
-                {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
-                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground mt-2">
-                        <span>Legend:</span>
-                        <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded-sm bg-yellow-400/80 border border-yellow-500"></div><span>Assigned to me</span></div>
-                        <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded-sm bg-red-400/80 border border-red-500"></div><span>Created by me</span></div>
-                        <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded-sm bg-green-400/80 border border-green-500"></div><span>In managed project</span></div>
+                <CollapsibleContent>
+                    <div className="hidden sm:block mt-2">
+                        {summaryStats && (
+                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                            <div className="flex items-center gap-1.5 font-semibold">
+                                    <Briefcase />
+                                    <span>Projects managed ({summaryStats.managedProjectsCount})</span>
+                            </div>
+                                <div className="flex items-center gap-1.5 font-semibold">
+                                    <ListTodo />
+                                    <span>Total Tasks ({summaryStats.assignedTasksCount}):</span>
+                                </div>
+                                <div className="flex items-center gap-1.5">
+                                    <CircleDashed className="text-gray-500" />
+                                    <span>pending ({summaryStats.pending})</span>
+                                </div>
+                                <div className="flex items-center gap-1.5">
+                                    <Loader className="text-blue-500"/>
+                                    <span>in-progress ({summaryStats['in-progress']})</span>
+                                </div>
+                                <div className="flex items-center gap-1.5">
+                                    <CheckCircle className="text-green-500" />
+                                    <span>completed ({summaryStats.completed})</span>
+                                </div>
+                            </div>
+                        )}
+                        {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
+                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground mt-2">
+                                <span>Legend:</span>
+                                <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded-sm bg-yellow-400/80 border border-yellow-500"></div><span>Assigned to me</span></div>
+                                <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded-sm bg-red-400/80 border border-red-500"></div><span>Created by me</span></div>
+                                <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded-sm bg-green-400/80 border border-green-500"></div><span>In managed project</span></div>
+                            </div>
+                        )}
                     </div>
-                 )}
-            </div>
+                </CollapsibleContent>
+             </Collapsible>
 
             {/* Project Selection & Main Controls Row */}
             {userProjects.length > 0 ? (
