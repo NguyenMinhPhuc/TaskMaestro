@@ -184,25 +184,23 @@ export default function UserManagementPage() {
         if (loggedInUser.role === 'admin') {
              manageableUsers = users;
         }
-        // A manager can see users within the projects they have access to (manage or member)
+        // A manager can see users within the projects they manage.
         else if (loggedInUser.role === 'manager') {
-            const accessibleProjectIds = new Set([
-                ...(loggedInUser.managedProjectIds || []),
-                ...(loggedInUser.projectIds || []),
-            ]);
-            
-            const userIdsInAccessibleProjects = new Set<string>();
+            const managedProjectIds = new Set(loggedInUser.managedProjectIds || []);
+            const userIdsInManagedProjects = new Set<string>();
+
             projects.forEach(p => {
-                if (accessibleProjectIds.has(p.id)) {
-                    p.userIds.forEach(uid => userIdsInAccessibleProjects.add(uid));
+                if (managedProjectIds.has(p.id)) {
+                    p.userIds.forEach(uid => userIdsInManagedProjects.add(uid));
                 }
             });
 
-            // A manager should see themselves
-            userIdsInAccessibleProjects.add(loggedInUser.id);
+            // A manager should also see themselves, even if not in a managed project's user list.
+            userIdsInManagedProjects.add(loggedInUser.id);
             
-            manageableUsers = users.filter(u => userIdsInAccessibleProjects.has(u.id));
+            manageableUsers = users.filter(u => userIdsInManagedProjects.has(u.id));
         }
+
 
         if (filterProjectId !== 'all') {
             manageableUsers = manageableUsers.filter(user => user.projectIds?.includes(filterProjectId));
@@ -218,6 +216,7 @@ export default function UserManagementPage() {
 
         return manageableUsers;
     }, [users, projects, filterProjectId, loggedInUser, searchQuery]);
+
 
     const manageableProjectsForFiltering = useMemo(() => {
         if (!loggedInUser) return [];
@@ -496,5 +495,3 @@ export default function UserManagementPage() {
         </>
     );
 }
-
-    

@@ -110,20 +110,25 @@ export default function Home() {
   const tasksForRole = useMemo(() => {
     if (!activeProjectId || !loggedInUser) return [];
     
-    let tasksForProject = tasks.filter(task => task.projectId === activeProjectId);
-    
+    const tasksForProject = tasks.filter(task => task.projectId === activeProjectId);
+
+    // Admins see all tasks in the project.
+    if (loggedInUser.role === 'admin') {
+      return tasksForProject;
+    }
+
     const isManagerOfCurrentProject = loggedInUser.managedProjectIds?.includes(activeProjectId);
 
-    // Filter tasks based on role:
-    // - Members only see tasks assigned to them.
-    // - Managers only see tasks assigned to them in projects they DON'T manage.
-    if (loggedInUser.role === 'member' || (loggedInUser.role === 'manager' && !isManagerOfCurrentProject)) {
-        return tasksForProject.filter(task => (task.assigneeIds || []).includes(loggedInUser.id));
+    // Managers of the current project see all tasks.
+    if (loggedInUser.role === 'manager' && isManagerOfCurrentProject) {
+      return tasksForProject;
     }
-    
-    // Admins and managers of the current project see all tasks.
-    return tasksForProject;
+
+    // Members (and Managers in projects they don't manage) only see tasks assigned to them.
+    return tasksForProject.filter(task => (task.assigneeIds || []).includes(loggedInUser.id));
+
   }, [tasks, activeProjectId, loggedInUser]);
+
 
   const filteredTasks = useMemo(() => {
     let tasksToFilter = tasksForRole.filter(task => {

@@ -126,80 +126,102 @@ export function DataProvider({ children }: { children: ReactNode }) {
             return;
         };
 
-        const isManagerOrAdmin = loggedInUser.role === 'admin' || loggedInUser.role === 'manager';
+        let projectsUnsubscribe = () => {};
+        let tasksUnsubscribe = () => {};
+        let usersUnsubscribe = () => {};
 
-        // Admins can see all projects. Managers and members only see projects they are part of.
-        const projectsQuery = loggedInUser.role === 'admin'
-            ? collection(db, "projects")
-            : query(collection(db, "projects"), where("userIds", "array-contains", loggedInUser.id));
+        const projectIdsToListen = new Set([
+            ...(loggedInUser.projectIds || []),
+            ...(loggedInUser.managedProjectIds || []),
+        ]);
 
-        const projectsUnsubscribe = onSnapshot(projectsQuery, (snapshot) => {
-            const projectsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Project));
-            setProjects(projectsData);
-
-            const projectIds = projectsData.map(p => p.id);
-            if (projectIds.length === 0) {
-                setTasks([]);
-                setUsers([loggedInUser]); // Only show the logged in user
-                return;
-            }
-
-            // Fetch tasks for the visible projects
-            const tasksQuery = query(collection(db, "tasks"), where("projectId", "in", projectIds));
-            const tasksUnsubscribe = onSnapshot(tasksQuery, (taskSnapshot) => {
-                const tasksData = taskSnapshot.docs.map(doc => {
-                    const data = doc.data();
-                    return {
-                        id: doc.id,
-                        ...data,
-                        createdAt: (data.createdAt as Timestamp)?.toDate().toISOString(),
-                        dueDate: data.dueDate ? (data.dueDate as Timestamp)?.toDate().toISOString() : null,
-                        comments: data.comments?.map((c: any) => ({
-                            ...c,
-                            createdAt: c.createdAt instanceof Timestamp ? c.createdAt.toDate().toISOString() : c.createdAt
-                        })) || [],
-                        links: data.links || [],
-                    } as Task;
-                });
-                setTasks(tasksData);
+        if (loggedInUser.role === 'admin') {
+            // Admin sees all projects
+            const projectsQuery = collection(db, "projects");
+            projectsUnsubscribe = onSnapshot(projectsQuery, (snapshot) => {
+                const projectsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Project));
+                setProjects(projectsData);
             });
 
-            // Fetch users belonging to the visible projects
-            const allUserIds = new Set<string>(projectIds.flatMap(id => projectsData.find(p => p.id === id)?.userIds || []));
-            allUserIds.add(loggedInUser.id); // Ensure the current user is included
+            // Admin sees all tasks
+            const tasksQuery = collection(db, "tasks");
+            tasksUnsubscribe = onSnapshot(tasksQuery, (taskSnapshot) => {
+                 setTasks(taskSnapshot.docs.map(doc => formatTaskDoc(doc)));
+            });
 
-            if (allUserIds.size > 0) {
-                 // Firestore 'in' query supports a maximum of 30 elements. We chunk the user IDs.
-                const userIdsArray = Array.from(allUserIds);
-                const userChunks: string[][] = [];
-                for (let i = 0; i < userIdsArray.length; i += 30) {
-                    userChunks.push(userIdsArray.slice(i, i + 30));
-                }
+            // Admin sees all users
+            const usersQuery = collection(db, "users");
+            usersUnsubscribe = onSnapshot(usersQuery, (userSnapshot) => {
+                 setUsers(userSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User)));
+            });
 
-                const userPromises = userChunks.map(chunk => getDocs(query(collection(db, "users"), where("id", "in", chunk))));
-                Promise.all(userPromises).then(userSnapshots => {
-                     const usersData = userSnapshots.flatMap(snap => snap.docs.map(doc => ({ id: doc.id, ...doc.data() } as User)));
-                     setUsers(usersData);
+        } else if (projectIdsToListen.size > 0) {
+             const projectIdsArray = Array.from(projectIdsToListen);
+
+            // Fetch projects the user is part of (member or manager)
+             const projectsQuery = query(collection(db, "projects"), where('id', 'in', projectIdsArray));
+             projectsUnsubscribe = onSnapshot(projectsQuery, (projectSnapshot) => {
+                const projectsData = projectSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Project));
+                setProjects(projectsData);
+
+                const allVisibleUserIds = new Set<string>();
+                projectsData.forEach(p => {
+                    (p.userIds || []).forEach(uid => allVisibleUserIds.add(uid));
                 });
-            } else {
-                 setUsers([loggedInUser]);
-            }
-            
+                allVisibleUserIds.add(loggedInUser.id);
 
-            return () => {
-                tasksUnsubscribe();
-            };
+                if (allVisibleUserIds.size > 0) {
+                    const userIdsArray = Array.from(allVisibleUserIds);
+                    const userChunks: string[][] = [];
+                    for (let i = 0; i < userIdsArray.length; i += 30) {
+                        userChunks.push(userIdsArray.slice(i, i + 30));
+                    }
 
-        }, (error) => {
-            console.error("Error fetching projects:", error);
-        });
+                    const userPromises = userChunks.map(chunk => getDocs(query(collection(db, "users"), where("id", "in", chunk))));
+                    Promise.all(userPromises).then(userSnapshots => {
+                        const usersData = userSnapshots.flatMap(snap => snap.docs.map(doc => ({ id: doc.id, ...doc.data() } as User)));
+                        setUsers(usersData);
+                    });
+                } else {
+                    setUsers([loggedInUser]);
+                }
+             });
+
+            // Fetch tasks for those projects
+             const tasksQuery = query(collection(db, "tasks"), where("projectId", "in", projectIdsArray));
+             tasksUnsubscribe = onSnapshot(tasksQuery, (taskSnapshot) => {
+                setTasks(taskSnapshot.docs.map(doc => formatTaskDoc(doc)));
+            });
+        } else {
+             // User is not an admin and is not part of any project
+            setProjects([]);
+            setTasks([]);
+            setUsers([loggedInUser]);
+        }
 
 
         return () => {
             projectsUnsubscribe();
+            tasksUnsubscribe();
+            usersUnsubscribe();
         };
 
     }, [loggedInUser]);
+
+    const formatTaskDoc = (doc: any): Task => {
+        const data = doc.data();
+        return {
+            id: doc.id,
+            ...data,
+            createdAt: (data.createdAt as Timestamp)?.toDate().toISOString(),
+            dueDate: data.dueDate ? (data.dueDate as Timestamp)?.toDate().toISOString() : null,
+            comments: data.comments?.map((c: any) => ({
+                ...c,
+                createdAt: c.createdAt instanceof Timestamp ? c.createdAt.toDate().toISOString() : c.createdAt
+            })) || [],
+            links: data.links || [],
+        } as Task;
+    };
     
     // This is now a legacy function, onSnapshot in the main useEffect handles real-time updates.
     // Kept for compatibility with existing component calls.
