@@ -281,20 +281,20 @@ export default function Home() {
       <div className="mx-auto w-4/5">
         <Card className="shadow-lg border-2 border-transparent hover:border-primary/20 transition-all duration-300">
           <CardHeader>
-             {/* Top Header Section */}
+             {/* Top Header Row */}
             <div className="flex items-center justify-between gap-4">
-                {/* Left side: Welcome */}
                 <div className="flex-1">
                      <CardTitle className="text-3xl font-bold text-primary">Welcome, {loggedInUser.name}!</CardTitle>
                     <CardDescription>Your role: <span className="font-semibold capitalize">{loggedInUser.role}</span></CardDescription>
                 </div>
                
-                {/* Right side: Menus & Avatar */}
                 <div className="flex items-center gap-2">
+                    {/* Mobile Menu */}
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             <Button variant="ghost" size="icon" className="md:hidden">
                                 <Menu />
+                                <span className="sr-only">Open navigation menu</span>
                             </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
@@ -323,6 +323,7 @@ export default function Home() {
                         </DropdownMenuContent>
                     </DropdownMenu>
 
+                     {/* Desktop Navigation */}
                      <div className="hidden md:flex items-center gap-2">
                          {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
                             <>
@@ -341,7 +342,8 @@ export default function Home() {
                             </>
                          )}
                      </div>
-
+                    
+                    {/* User Avatar & Popover */}
                     <Popover open={isAvatarPopoverOpen} onOpenChange={setIsAvatarPopoverOpen}>
                         <PopoverTrigger asChild>
                              <Avatar className="h-10 w-10 cursor-pointer border-2 border-transparent hover:border-primary transition-colors">
@@ -387,11 +389,48 @@ export default function Home() {
                 </div>
             </div>
 
-            {/* Bottom Header Section: Project selector and actions */}
+            {/* Summary & Legend Row - Hidden on small screens */}
+            <div className="hidden sm:block mt-4 pt-4 border-t">
+                {summaryStats && (
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                       <div className="flex items-center gap-1.5 font-semibold">
+                            <Briefcase />
+                            <span>Projects managed ({summaryStats.managedProjectsCount})</span>
+                       </div>
+                        <div className="flex items-center gap-1.5 font-semibold">
+                            <ListTodo />
+                            <span>Total Tasks ({summaryStats.assignedTasksCount}):</span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                            <CircleDashed className="text-gray-500" />
+                            <span>pending ({summaryStats.pending})</span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                            <Loader className="text-blue-500"/>
+                            <span>in-progress ({summaryStats['in-progress']})</span>
+                        </div>
+                         <div className="flex items-center gap-1.5">
+                            <CheckCircle className="text-green-500" />
+                            <span>completed ({summaryStats.completed})</span>
+                        </div>
+                    </div>
+                )}
+                {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
+                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground mt-2">
+                        <span>Legend:</span>
+                        <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded-sm bg-yellow-400/80 border border-yellow-500"></div><span>Assigned to me</span></div>
+                        <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded-sm bg-red-400/80 border border-red-500"></div><span>Created by me</span></div>
+                        <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded-sm bg-green-400/80 border border-green-500"></div><span>In managed project</span></div>
+                    </div>
+                 )}
+            </div>
+
+            {/* Project Selection & Main Controls Row */}
             {userProjects.length > 0 ? (
-                <div className="mt-6">
-                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-                        <div className="flex-1 flex items-center gap-3">
+                <div className="mt-4 pt-4 border-t">
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 flex-wrap">
+                        {/* Project Selector */}
+                        <div className="flex-1 flex items-center gap-3 min-w-[200px]">
                             <FolderKanban className="h-5 w-5 text-muted-foreground"/>
                             <Select value={activeProjectId ?? ""} onValueChange={setActiveProjectId}>
                                 <SelectTrigger className="w-full sm:w-[280px]">
@@ -404,42 +443,10 @@ export default function Home() {
                                 </SelectContent>
                             </Select>
                         </div>
-                    </div>
-                     <div className="mt-4 flex flex-col gap-2 border-t pt-2">
-                        {summaryStats && (
-                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                               <div className="flex items-center gap-1.5 font-semibold">
-                                    <Briefcase />
-                                    <span>Projects managed ({summaryStats.managedProjectsCount})</span>
-                               </div>
-                                <div className="flex items-center gap-1.5 font-semibold">
-                                    <ListTodo />
-                                    <span>Total Tasks ({summaryStats.assignedTasksCount}):</span>
-                                </div>
-                                <div className="flex items-center gap-1.5">
-                                    <CircleDashed className="text-gray-500" />
-                                    <span>pending ({summaryStats.pending})</span>
-                                </div>
-                                <div className="flex items-center gap-1.5">
-                                    <Loader className="text-blue-500"/>
-                                    <span>in-progress ({summaryStats['in-progress']})</span>
-                                </div>
-                                 <div className="flex items-center gap-1.5">
-                                    <CheckCircle className="text-green-500" />
-                                    <span>completed ({summaryStats.completed})</span>
-                                </div>
-                            </div>
-                        )}
-                        {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
-                             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground mt-1">
-                                <span>Legend:</span>
-                                <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded-sm bg-yellow-400/80 border border-yellow-500"></div><span>Assigned to me</span></div>
-                                <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded-sm bg-red-400/80 border border-red-500"></div><span>Created by me</span></div>
-                                <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded-sm bg-green-400/80 border border-green-500"></div><span>In managed project</span></div>
-                            </div>
-                         )}
-                         {activeProjectId && (
-                            <div className="flex items-center justify-between mt-2">
+                        
+                        {/* View Mode & Add Task */}
+                        {activeProjectId && (
+                            <div className="flex items-center justify-end gap-2">
                                 <div className="flex items-center rounded-md bg-muted p-1 gap-1">
                                     <TooltipProvider>
                                       <Tooltip>
