@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { BarChart2, FolderKanban, LogOut, UserCog, PlusCircle, Pencil, Upload, Menu, KeyRound, Briefcase, ListTodo, CircleDashed, Loader, CheckCircle, LayoutGrid, List, ChevronDown, Info, UserCheck } from 'lucide-react';
+import { BarChart2, FolderKanban, LogOut, UserCog, PlusCircle, Pencil, Upload, Menu, KeyRound, Briefcase, ListTodo, CircleDashed, Loader, CheckCircle, LayoutGrid, List, ChevronDown, Info, UserCheck, Columns } from 'lucide-react';
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { useAuth } from "@/hooks/use-auth";
 import { useData } from "@/hooks/use-data";
@@ -26,9 +26,11 @@ import { TaskDetailsDialog } from "@/components/task-details-dialog";
 import { Separator } from "@/components/ui/separator";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { TaskPriorityBoard } from "@/components/task-priority-board";
 
 
 type ViewMode = 'list' | 'kanban';
+type MyTasksViewMode = 'list' | 'priority-board';
 
 export default function Home() {
   const { signOut } = useAuth();
@@ -41,6 +43,7 @@ export default function Home() {
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [isAvatarPopoverOpen, setIsAvatarPopoverOpen] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>('list');
+  const [myTasksViewMode, setMyTasksViewMode] = useState<MyTasksViewMode>('list');
   const [taskToView, setTaskToView] = useState<Task | null>(null);
   const [isSummaryOpen, setIsSummaryOpen] = useState(false);
   const [isMyTasksOpen, setIsMyTasksOpen] = useState(true);
@@ -467,33 +470,72 @@ export default function Home() {
             </Collapsible>
              
             <Collapsible open={isMyTasksOpen} onOpenChange={setIsMyTasksOpen} className="mt-4 pt-4 border-t">
-                <CollapsibleTrigger className="w-full">
-                    <div className="flex items-center justify-between text-lg font-semibold text-primary hover:text-primary/90 transition-colors">
-                        <div className="flex items-center gap-2">
-                             <UserCheck />
-                            My Assigned Tasks ({myAssignedTasks.length})
+                <div className="flex items-center justify-between">
+                    <CollapsibleTrigger className="flex-1">
+                        <div className="flex items-center justify-between text-lg font-semibold text-primary hover:text-primary/90 transition-colors w-full">
+                            <div className="flex items-center gap-2">
+                                <UserCheck />
+                                My Assigned Tasks ({myAssignedTasks.length})
+                            </div>
+                            <ChevronDown className={cn("h-6 w-6 transform transition-transform duration-200", isMyTasksOpen && "rotate-180")} />
                         </div>
-                        <ChevronDown className={cn("h-6 w-6 transform transition-transform duration-200", isMyTasksOpen && "rotate-180")} />
+                    </CollapsibleTrigger>
+                    <div className="flex items-center rounded-md bg-muted p-1 gap-1 ml-4">
+                        <TooltipProvider>
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button variant={myTasksViewMode === 'list' ? 'secondary' : 'ghost'} size="icon" onClick={() => setMyTasksViewMode('list')} className="h-8 w-8">
+                                        <List />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>List View</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        </TooltipProvider>
+                        <Separator orientation="vertical" className="h-4"/>
+                        <TooltipProvider>
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button variant={myTasksViewMode === 'priority-board' ? 'secondary' : 'ghost'} size="icon" onClick={() => setMyTasksViewMode('priority-board')} className="h-8 w-8">
+                                        <Columns />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>Priority View</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        </TooltipProvider>
                     </div>
-                </CollapsibleTrigger>
+                </div>
                 <CollapsibleContent>
                     <div className="mt-4">
-                        <TaskList
-                            tasks={myAssignedTasks}
-                            users={allUsersMap}
-                            projects={projects}
-                            loggedInUser={loggedInUser}
-                            onTaskStatusChange={(taskId, status) => editTask(taskId, { status })}
-                            onTaskDelete={deleteTask}
-                            onTaskEdit={openEditTaskForm}
-                            onCommentSubmit={addCommentToTask}
-                            onCommentDelete={deleteComment}
-                            onCommentLikeToggle={toggleCommentLike}
-                            onTaskConfirm={(taskId) => editTask(taskId, { isConfirmed: true })}
-                            onTaskUnconfirm={(taskId) => editTask(taskId, { isConfirmed: false })}
-                            onAcceptTask={acceptTask}
-                            onConfirmOverdue={confirmTaskOverdue}
-                        />
+                       {myTasksViewMode === 'list' ? (
+                            <TaskList
+                                tasks={myAssignedTasks}
+                                users={allUsersMap}
+                                projects={projects}
+                                loggedInUser={loggedInUser}
+                                onTaskStatusChange={(taskId, status) => editTask(taskId, { status })}
+                                onTaskDelete={deleteTask}
+                                onTaskEdit={openEditTaskForm}
+                                onCommentSubmit={addCommentToTask}
+                                onCommentDelete={deleteComment}
+                                onCommentLikeToggle={toggleCommentLike}
+                                onTaskConfirm={(taskId) => editTask(taskId, { isConfirmed: true })}
+                                onTaskUnconfirm={(taskId) => editTask(taskId, { isConfirmed: false })}
+                                onAcceptTask={acceptTask}
+                                onConfirmOverdue={confirmTaskOverdue}
+                            />
+                       ) : (
+                            <TaskPriorityBoard
+                                tasks={myAssignedTasks}
+                                users={allUsersMap}
+                                loggedInUser={loggedInUser}
+                                onTaskClick={openViewTaskDialog}
+                                onTaskStatusChange={(taskId, status) => editTask(taskId, { status })}
+                            />
+                       )}
                     </div>
                 </CollapsibleContent>
             </Collapsible>
@@ -664,3 +706,5 @@ export default function Home() {
     </main>
   );
 }
+
+    
