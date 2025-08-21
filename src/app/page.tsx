@@ -475,7 +475,7 @@ export default function Home() {
                         <div className="flex items-center justify-between text-lg font-semibold text-primary hover:text-primary/90 transition-colors w-full">
                             <div className="flex items-center gap-2">
                                 <UserCheck />
-                                My Assigned Tasks ({myAssignedTasks.length})
+                                My Assigned ({myAssignedTasks.length})
                             </div>
                             <ChevronDown className={cn("h-6 w-6 transform transition-transform duration-200", isMyTasksOpen && "rotate-180")} />
                         </div>
@@ -707,4 +707,3 @@ export default function Home() {
   );
 }
 
-    
