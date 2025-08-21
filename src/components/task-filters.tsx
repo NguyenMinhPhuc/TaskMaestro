@@ -54,15 +54,18 @@ export function TaskFilters({ onFilterChange, counts, showStatusTabs = true }: T
                 <TabsTrigger value="all">All ({counts.all})</TabsTrigger>
                 <TabsTrigger value="pending">
                     <CircleDashed className="h-4 w-4 sm:mr-2" />
-                    <span className="hidden sm:inline">Pending ({counts.pending})</span>
+                    <span className="hidden sm:inline">Pending</span>
+                    <span className="ml-1 sm:ml-0">({counts.pending})</span>
                 </TabsTrigger>
                 <TabsTrigger value="in-progress">
                     <Loader className="h-4 w-4 sm:mr-2" />
-                    <span className="hidden sm:inline">In Progress ({counts['in-progress']})</span>
+                     <span className="hidden sm:inline">In Progress</span>
+                    <span className="ml-1 sm:ml-0">({counts['in-progress']})</span>
                 </TabsTrigger>
                 <TabsTrigger value="completed">
                     <CheckCircle className="h-4 w-4 sm:mr-2" />
-                    <span className="hidden sm:inline">Completed ({counts.completed})</span>
+                    <span className="hidden sm:inline">Completed</span>
+                    <span className="ml-1 sm:ml-0">({counts.completed})</span>
                 </TabsTrigger>
             </TabsList>
         </Tabs>
