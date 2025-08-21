@@ -401,7 +401,7 @@ export default function Home() {
                 {summaryStats && (
                     <CollapsibleTrigger asChild>
                          <Button variant="ghost" className="w-full justify-start px-0 text-muted-foreground hover:text-foreground">
-                            <ChevronDown className={cn("transition-transform duration-200", isSummaryOpen && "rotate-180")} />
+                            <ChevronDown className={cn("transition-transform duration-200 mr-2", isSummaryOpen && "rotate-180")} />
                             {isSummaryOpen ? 'Hide' : 'Show'} Summary & Legend
                          </Button>
                     </CollapsibleTrigger>
@@ -609,5 +609,3 @@ export default function Home() {
     </main>
   );
 }
-
-    

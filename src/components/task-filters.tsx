@@ -3,7 +3,7 @@
 
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Search } from "lucide-react";
+import { Search, CircleDashed, Loader, CheckCircle } from "lucide-react";
 import { Status } from "@/lib/types";
 
 export interface FilterState {
@@ -51,10 +51,19 @@ export function TaskFilters({ onFilterChange, counts, showStatusTabs = true }: T
       {showStatusTabs && (
         <Tabs defaultValue="all" className="w-full sm:w-auto" onValueChange={handleStatusChange}>
             <TabsList className="grid w-full grid-cols-4">
-            <TabsTrigger value="all">All ({counts.all})</TabsTrigger>
-            <TabsTrigger value="pending">Pending ({counts.pending})</TabsTrigger>
-            <TabsTrigger value="in-progress">In Progress ({counts['in-progress']})</TabsTrigger>
-            <TabsTrigger value="completed">Completed ({counts.completed})</TabsTrigger>
+                <TabsTrigger value="all">All ({counts.all})</TabsTrigger>
+                <TabsTrigger value="pending">
+                    <CircleDashed className="h-4 w-4 sm:mr-2" />
+                    <span className="hidden sm:inline">Pending ({counts.pending})</span>
+                </TabsTrigger>
+                <TabsTrigger value="in-progress">
+                    <Loader className="h-4 w-4 sm:mr-2" />
+                    <span className="hidden sm:inline">In Progress ({counts['in-progress']})</span>
+                </TabsTrigger>
+                <TabsTrigger value="completed">
+                    <CheckCircle className="h-4 w-4 sm:mr-2" />
+                    <span className="hidden sm:inline">Completed ({counts.completed})</span>
+                </TabsTrigger>
             </TabsList>
         </Tabs>
       )}
