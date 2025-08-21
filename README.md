@@ -1,112 +1,150 @@
 # TaskMaestro
-dự án xây dụng bằng AI đầu tiên. quản lý task cẩu dự án
-# Blueprint ứng dụng: TaskMaestro
 
-Tài liệu này cung cấp một cái nhìn tổng quan về kiến trúc, chức năng và cấu trúc kỹ thuật của ứng dụng TaskMaestro.
+TaskMaestro is a **task and project management application** designed to help teams collaborate effectively. It supports project organization, task tracking, and team communication with AI-assisted features such as due date suggestions and discussion summarization.
 
-## 1. Tổng quan về ứng dụng
+---
 
-**TaskMaestro** là một ứng dụng quản lý công việc và dự án được thiết kế để giúp các nhóm cộng tác hiệu quả. Nó cho phép người dùng tạo, giao, và theo dõi các công việc trong các dự án khác nhau, với các vai trò người dùng được phân quyền rõ ràng (Quản trị viên, Quản lý, Thành viên). Ứng dụng cũng tích hợp các tính năng AI để hỗ trợ công việc, như gợi ý ngày hết hạn và tóm tắt thảo luận.
+## 🚀 Features
 
-### Chức năng chính
+### 👥 User Management
+- Add, edit, and delete users.
+- Assign roles:
+  - **Admin** (`admin`): Full permissions.
+  - **Manager** (`manager`): Manage assigned projects and members.
+  - **Member** (`member`): Contribute to assigned projects.
+  
+### 📂 Project Management
+- Create, edit, delete projects.
+- Assign managers.
+- Add/remove members to/from projects.
 
-- **Quản lý người dùng:**
-  - Thêm, sửa, xóa người dùng.
-  - Phân quyền theo vai trò: `admin`, `manager`, `member`.
-  - Quản trị viên (`admin`) có toàn quyền.
-  - Quản lý (`manager`) có thể quản lý các dự án và thành viên trong các dự án được giao.
-- **Quản lý dự án:**
-  - Tạo, sửa, xóa dự án.
-  - Thêm/xóa thành viên vào dự án.
-  - Chỉ định người quản lý cho dự án.
-- **Quản lý công việc:**
-  - Tạo, sửa, xóa công việc trong một dự án.
-  - Gán nhãn ưu tiên (Cao, Vừa, Thấp).
-  - Đặt ngày hết hạn và số giờ ước tính.
-  - Giao việc cho một hoặc nhiều thành viên.
-  - Cập nhật trạng thái công việc (Chờ, Đang làm, Hoàn thành).
-- **Tương tác và Cộng tác:**
-  - Thảo luận (bình luận) trong mỗi công việc.
-  - "Thích" các bình luận.
-  - Thành viên được giao việc phải "Tiếp nhận" công việc.
-  - Quản lý có thể "Chốt" công việc để khóa các chỉnh sửa từ thành viên.
-- **Tính năng AI (Tích hợp Genkit):**
-  - **Gợi ý ngày hết hạn:** AI đề xuất ngày hoàn thành dựa trên tên công việc.
-  - **Tóm tắt thảo luận:** AI tạo một báo cáo tóm tắt từ toàn bộ lịch sử thảo luận của một công việc.
-- **Bảng điều khiển (Dashboard):**
-  - Thống kê trực quan về phân bổ công việc và giờ làm việc của các thành viên.
-  - Lọc dữ liệu theo từng dự án hoặc xem tổng quan tất cả các dự án.
+### ✅ Task Management
+- Create, edit, delete tasks within projects.
+- Task attributes:
+  - Priority: **High, Medium, Low**.
+  - Due date & estimated hours.
+  - Assignment to one or multiple members.
+- Task workflow:
+  - Status: **Pending → In Progress → Completed**.
+  - Members **accept** tasks before starting.
+  - Managers **confirm** tasks (locks editing).
+- Visual Kanban board with drag & drop tasks.
 
-## 2. Công nghệ sử dụng
+### 💬 Collaboration
+- Comment on tasks.
+- "Like" comments.
+- AI-powered discussion summaries.
 
-- **Framework:** Next.js (với App Router)
-- **Ngôn ngữ:** TypeScript
-- **Giao diện người dùng (UI):** React
-- **Thư viện Component:** shadcn/ui
-- **Styling:** Tailwind CSS
-- **Quản lý trạng thái:** React Hooks (Context API)
-- **Cơ sở dữ liệu:** Firebase Firestore (NoSQL)
-- **Xác thực:** Firebase Authentication
-- **Chức năng AI:** Google Genkit
-- **Quản lý Form:** React Hook Form & Zod (để xác thực schema)
+### 🤖 AI Features (via Google Genkit)
+- **Due Date Suggestion**: AI suggests task deadlines based on task name.
+- **Discussion Summary**: AI generates summaries from task discussions.
 
-## 3. Cấu trúc thư mục
+### 📊 Dashboard
+- Visual insights:
+  - Task distribution.
+  - Member workloads.
+- Filter by project or view all projects.
+
+---
+## 3. Directory Structure
 
 ```
 /
-├── public/                 # Các tài sản tĩnh
+├── public/                 # Static assets
 ├── src/
-│   ├── app/                # Các trang và route của ứng dụng
-│   │   ├── admin/          # Trang quản lý cho admin/manager
-│   │   ├── dashboard/      # Trang bảng điều khiển thống kê
-│   │   ├── actions.ts      # Tất cả các Server Actions (giao tiếp với DB và AI)
-│   │   ├── globals.css     # CSS toàn cục và biến màu của shadcn
-│   │   ├── layout.tsx      # Layout chính của ứng dụng
-│   │   ├── login/page.tsx  # Trang đăng nhập
-│   │   └── page.tsx        # Trang chủ (danh sách công việc)
+│   ├── app/                # Application pages and routes
+│   │   ├── admin/          # Management pages for admin/manager
+│   │   ├── dashboard/      # Statistics dashboard page
+│   │   ├── actions.ts      # All Server Actions (communication with DB and AI)
+│   │   ├── globals.css     # Global CSS and shadcn color variables
+│   │   ├── layout.tsx      # Main application layout
+│   │   ├── login/page.tsx  # Login page
+│   ├── admin/data/page.tsx # Admin: Manage User Data
+│   │   └── page.tsx        # Homepage (task list)
 │   │
-│   ├── components/         # Các thành phần React tái sử dụng
-│   │   ├── ui/             # Các component cơ bản từ shadcn/ui
-│   │   ├── project-form.tsx # Form tạo/sửa dự án
-│   │   ├── task-*.tsx      # Các component liên quan đến công việc (list, item, form, v.v.)
-│   │   └── user-*.tsx      # Các component liên quan đến người dùng (form, bảng thống kê)
+│   ├── components/         # Reusable React components
+│   │   ├── ui/             # Basic components from shadcn/ui
+│   │   ├── project-form.tsx # Form for creating/editing projects
+│   │   ├── task-*.tsx      # Task-related components (list, item, form, etc.)
+│   │   └── user-*.tsx      # User-related components (form, stats table)
 │   │
-│   ├── hooks/              # Các custom React Hooks
-│   │   ├── use-auth.tsx    # Hook quản lý trạng thái xác thực
-│   │   ├── use-data.tsx    # Hook quản lý và cung cấp dữ liệu từ Firestore
-│   │   └── use-toast.ts    # Hook hiển thị thông báo (toast)
+│   ├── hooks/              # Custom React Hooks
+│   │   ├── use-auth.tsx    # Hook for managing authentication state
+│   │   ├── use-data.tsx    # Hook for managing and providing data from Firestore
+│   │   └── use-toast.ts    # Hook for displaying toast notifications
 │   │
-│   ├── lib/                # Các tiện ích, cấu hình, và định nghĩa
-│   │   ├── firebase.ts     # Cấu hình và khởi tạo Firebase phía client
-│   │   ├── types.ts        # Định nghĩa các kiểu dữ liệu (Task, User, Project, v.v.)
-│   │   └── utils.ts        # Hàm tiện ích (vd: cn để nối class)
+│   ├── lib/                # Utilities, configurations, and definitions
+│   │   ├── firebase.ts     # Client-side Firebase configuration and initialization
+│   │   ├── types.ts        # Data type definitions (Task, User, Project, etc.)
+│   │   └── utils.ts        # Utility functions (e.g., cn for class merging)
 │   │
-│   └── ai/                 # Cấu hình và các luồng xử lý của Genkit
-│       ├── flows/          # Định nghĩa các luồng AI
+│   └── ai/                 # Genkit configuration and flows
+│       ├── flows/          # AI flow definitions
 │       │   ├── generate-task-report.ts
 │       │   └── suggest-due-date.ts
-│       ├── dev.ts          # Tệp chạy Genkit ở môi trường dev
-│       └── genkit.ts       # Cấu hình Genkit trung tâm
+│       ├── dev.ts          # File to run Genkit in dev environment
+│       └── genkit.ts       # Central Genkit configuration
 │
-├── next.config.ts          # Tệp cấu hình Next.js
-├── tailwind.config.ts      # Tệp cấu hình Tailwind CSS
-└── tsconfig.json           # Tệp cấu hình TypeScript
+├── next.config.ts          # Next.js configuration file
+├── tailwind.config.ts      # Tailwind CSS configuration file
+└── tsconfig.json           # TypeScript configuration file
 ```
 
-## 4. Luồng dữ liệu và Quản lý trạng thái
+## 🛠️ Tech Stack
 
-- **`useAuth` Hook:** Quản lý trạng thái đăng nhập của người dùng thông qua `onAuthStateChanged` của Firebase. Nó cung cấp thông tin về `firebaseUser` và `authLoading`.
-- **`useData` Hook:** Là trái tim của việc quản lý dữ liệu.
-  - Lắng nghe các thay đổi thời gian thực từ các collection `users`, `projects`, và `tasks` trên Firestore bằng `onSnapshot`.
-  - Cung cấp dữ liệu (người dùng, dự án, công việc) cho toàn bộ ứng dụng.
-  - Bao bọc các Server Actions trong `src/app/actions.ts` để cung cấp các hàm (vd: `addTask`, `editUser`) cho các component sử dụng.
-- **Server Actions (`src/app/actions.ts`):**
-  - Là nơi duy nhất chứa logic giao tiếp với cơ sở dữ liệu (Firestore) và các dịch vụ phía máy chủ (Genkit).
-  - Khởi tạo Firebase Admin SDK một cách an toàn để thực hiện các thao tác yêu cầu quyền quản trị (vd: tạo người dùng, xóa dự án).
-  - Được gọi trực tiếp từ các component phía client, giúp loại bỏ nhu cầu tạo các API endpoint thủ công.
+- **Framework:** [Next.js](https://nextjs.org/) (App Router)
+- **Language:** TypeScript
+- **UI Library:** React + [shadcn/ui](https://ui.shadcn.com/)
+- **Styling:** [Tailwind CSS](https://tailwindcss.com/)
+- **State Management:** React Context API & Hooks
+- **Database:** [Firebase Firestore](https://firebase.google.com/docs/firestore)
+- **Authentication:** [Firebase Authentication](https://firebase.google.com/docs/auth)
+- **AI Services:** [Google Genkit](https://firebase.google.com/products/genkit)
+- **Forms & Validation:** React Hook Form + Zod
+- **Data Fetching:** React Server Components & Server Actions
 
-## 5. Styling và Giao diện
+---
 
-- **Shadcn/ui & Tailwind CSS:** Ứng dụng sử dụng một bộ sưu tập các component được xây dựng sẵn từ `shadcn/ui`, có thể tùy chỉnh dễ dàng bằng Tailwind CSS.
-- **Theme:** Màu sắc chính, phụ, nền, v.v., được định nghĩa bằng các biến CSS trong `src/app/globals.css`. Điều này cho phép thay đổi giao diện toàn bộ ứng dụng một cách nhất quán, bao gồm cả chế độ Sáng/Tối.
-- **Layout:** Giao diện được thiết kế theo phong cách thẻ (Card-based), tập trung vào sự rõ ràng và dễ sử dụng.
+
+## 🔄 Data Flow & State Management
+
+- **`useAuth` Hook**  
+  Handles authentication via Firebase.  
+  Provides `firebaseUser` and `authLoading`.
+
+- **`useData` Hook**  
+  Core data provider:
+  - Listens to Firestore (`users`, `projects`, `tasks`) with `onSnapshot`.
+  - Provides real-time data across the app.
+  - Wraps **Server Actions** for CRUD operations.
+
+- **Server Actions (`src/app/actions.ts`)**  
+  - Handles all Firestore + Genkit operations.
+  - Uses Firebase Admin SDK for privileged tasks (e.g., user creation, project deletion).
+  - Provides API-like functions for the frontend without extra endpoints.
+
+---
+
+## 🎨 UI & Styling
+
+- **Component System:** [shadcn/ui](https://ui.shadcn.com/)  
+- **Theme Management:** CSS variables in `globals.css` for easy Light/Dark mode.  
+- **Design Style:** Card-based, clean, and responsive with priority color indicators.  
+
+---
+
+## ⚙️ Installation & Setup
+
+### 1️⃣ Prerequisites
+- [Node.js](https://nodejs.org/) (v18+ recommended)
+- [Firebase Project](https://firebase.google.com/) with Firestore + Authentication enabled
+- [Google Genkit](https://firebase.google.com/products/genkit) account for AI features
+
+### 2️⃣ Clone Repository
+```bash
+git clone https://github.com/your-username/taskmaestro.git
+cd taskmaestro
+
+
+## 📂 Project Structure
+
