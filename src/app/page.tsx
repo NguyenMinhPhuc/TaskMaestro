@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { BarChart2, FolderKanban, LogOut, UserCog, PlusCircle, Pencil, Upload, Menu, KeyRound, Briefcase, ListTodo, CircleDashed, Loader, CheckCircle, LayoutGrid, List, ChevronDown } from 'lucide-react';
+import { BarChart2, FolderKanban, LogOut, UserCog, PlusCircle, Pencil, Upload, Menu, KeyRound, Briefcase, ListTodo, CircleDashed, Loader, CheckCircle, LayoutGrid, List, ChevronDown, Info } from 'lucide-react';
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { useAuth } from "@/hooks/use-auth";
 import { useData } from "@/hooks/use-data";
@@ -284,130 +284,138 @@ export default function Home() {
         <Card className="shadow-lg border-2 border-transparent hover:border-primary/20 transition-all duration-300">
           <CardHeader>
              {/* Top Header Row */}
-            <div className="flex items-center justify-between gap-4">
-                <div className="flex-1">
-                    <CardTitle className="text-3xl font-bold text-primary">TaskMaestro</CardTitle>
-                </div>
-               
-                <div className="flex items-center gap-2">
-                    {/* Mobile Menu */}
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="md:hidden">
-                                <Menu />
-                                <span className="sr-only">Open navigation menu</span>
-                            </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
+             <Collapsible open={isSummaryOpen} onOpenChange={setIsSummaryOpen}>
+                <div className="flex items-center justify-between gap-4">
+                    <div className="flex items-center gap-2 flex-1">
+                        <CardTitle className="text-3xl font-bold text-primary">TaskMaestro</CardTitle>
+                        {summaryStats && (
+                            <TooltipProvider>
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <CollapsibleTrigger asChild>
+                                            <Button variant="ghost" size="icon">
+                                                <Info className="h-5 w-5 text-muted-foreground" />
+                                            </Button>
+                                        </CollapsibleTrigger>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>Show/Hide Summary & Legend</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            </TooltipProvider>
+                        )}
+                    </div>
+                
+                    <div className="flex items-center gap-2">
+                        {/* Mobile Menu */}
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="icon" className="md:hidden">
+                                    <Menu />
+                                    <span className="sr-only">Open navigation menu</span>
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                                {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
+                                    <>
+                                        <DropdownMenuItem asChild>
+                                            <Link href="/dashboard">
+                                                <BarChart2 className="mr-2 h-4 w-4" />
+                                                <span>Dashboard</span>
+                                            </Link>
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem asChild>
+                                            <Link href="/admin/projects">
+                                                <FolderKanban className="mr-2 h-4 w-4" />
+                                                <span>Project Management</span>
+                                            </Link>
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem asChild>
+                                            <Link href="/admin/users">
+                                                <UserCog className="mr-2 h-4 w-4" />
+                                                <span>User Management</span>
+                                            </Link>
+                                        </DropdownMenuItem>
+                                    </>
+                                )}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+
+                        {/* Desktop Navigation */}
+                        <div className="hidden md:flex items-center gap-2">
                             {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
                                 <>
-                                    <DropdownMenuItem asChild>
+                                    <Button variant="outline" asChild>
                                         <Link href="/dashboard">
                                             <BarChart2 className="mr-2 h-4 w-4" />
                                             <span>Dashboard</span>
                                         </Link>
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem asChild>
+                                    </Button>
+                                    <Button variant="outline" asChild>
                                         <Link href="/admin/projects">
                                             <FolderKanban className="mr-2 h-4 w-4" />
-                                            <span>Project Management</span>
+                                            <span>Management</span>
                                         </Link>
-                                    </DropdownMenuItem>
-                                     <DropdownMenuItem asChild>
-                                        <Link href="/admin/users">
-                                            <UserCog className="mr-2 h-4 w-4" />
-                                            <span>User Management</span>
-                                        </Link>
-                                    </DropdownMenuItem>
+                                    </Button>
                                 </>
                             )}
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-
-                     {/* Desktop Navigation */}
-                     <div className="hidden md:flex items-center gap-2">
-                         {(loggedInUser.role === 'admin' || loggedInUser.role === 'manager') && (
-                            <>
-                                <Button variant="outline" asChild>
-                                    <Link href="/dashboard">
-                                        <BarChart2 className="mr-2 h-4 w-4" />
-                                        <span>Dashboard</span>
-                                    </Link>
-                                </Button>
-                                <Button variant="outline" asChild>
-                                    <Link href="/admin/projects">
-                                        <FolderKanban className="mr-2 h-4 w-4" />
-                                        <span>Management</span>
-                                    </Link>
-                                </Button>
-                            </>
-                         )}
-                     </div>
-                    
-                    {/* User Info & Popover */}
-                     <Popover open={isAvatarPopoverOpen} onOpenChange={setIsAvatarPopoverOpen}>
-                        <PopoverTrigger asChild>
-                            <div className="flex items-center gap-2 cursor-pointer" role="button">
-                                <div className="text-right hidden sm:block">
-                                    <p className="font-semibold text-sm">{loggedInUser.name}</p>
-                                    <p className="text-xs text-muted-foreground capitalize">{loggedInUser.role}</p>
+                        </div>
+                        
+                        {/* User Info & Popover */}
+                        <Popover open={isAvatarPopoverOpen} onOpenChange={setIsAvatarPopoverOpen}>
+                            <PopoverTrigger asChild>
+                                <div className="flex items-center gap-2 cursor-pointer" role="button">
+                                    <div className="text-right hidden sm:block">
+                                        <p className="font-semibold text-sm">{loggedInUser.name}</p>
+                                        <p className="text-xs text-muted-foreground capitalize">{loggedInUser.role}</p>
+                                    </div>
+                                    <Avatar className="h-10 w-10 border-2 border-transparent hover:border-primary transition-colors">
+                                        <AvatarImage src={loggedInUser.avatar} alt={loggedInUser.name} />
+                                        <AvatarFallback>{loggedInUser.name.charAt(0)}</AvatarFallback>
+                                    </Avatar>
                                 </div>
-                                <Avatar className="h-10 w-10 border-2 border-transparent hover:border-primary transition-colors">
-                                    <AvatarImage src={loggedInUser.avatar} alt={loggedInUser.name} />
-                                    <AvatarFallback>{loggedInUser.name.charAt(0)}</AvatarFallback>
-                                </Avatar>
-                            </div>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0" align="end">
-                            <div className="p-4 grid gap-4">
-                               <div className="space-y-2">
-                                <h4 className="font-medium leading-none">{loggedInUser.name}</h4>
-                                <p className="text-sm text-muted-foreground">
-                                  {loggedInUser.email}
-                                </p>
-                              </div>
-                               <div className="grid gap-2">
-                                  <Input
-                                      id="avatar-upload"
-                                      type="file"
-                                      accept="image/png, image/jpeg, image/gif"
-                                      className="hidden"
-                                      onChange={handleAvatarSelect}
-                                    />
-                                   <Button asChild variant="outline">
-                                      <label htmlFor="avatar-upload" className="cursor-pointer w-full justify-start">
-                                        <Upload className="mr-2" />
-                                        Change Avatar
-                                      </label>
-                                    </Button>
-                                   <Button variant="outline" onClick={() => { setIsPasswordFormOpen(true); setIsAvatarPopoverOpen(false); }} className="w-full justify-start">
-                                        <KeyRound className="mr-2" />
-                                        Change Password
-                                    </Button>
-                               </div>
-                               <DropdownMenuSeparator />
-                               <Button variant="destructive" onClick={handleLogout} className="w-full justify-start">
-                                    <LogOut className="mr-2" />
-                                    Logout
-                               </Button>
-                            </div>
-                        </PopoverContent>
-                    </Popover>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0" align="end">
+                                <div className="p-4 grid gap-4">
+                                <div className="space-y-2">
+                                    <h4 className="font-medium leading-none">{loggedInUser.name}</h4>
+                                    <p className="text-sm text-muted-foreground">
+                                    {loggedInUser.email}
+                                    </p>
+                                </div>
+                                <div className="grid gap-2">
+                                    <Input
+                                        id="avatar-upload"
+                                        type="file"
+                                        accept="image/png, image/jpeg, image/gif"
+                                        className="hidden"
+                                        onChange={handleAvatarSelect}
+                                        />
+                                    <Button asChild variant="outline">
+                                        <label htmlFor="avatar-upload" className="cursor-pointer w-full justify-start">
+                                            <Upload className="mr-2" />
+                                            Change Avatar
+                                        </label>
+                                        </Button>
+                                    <Button variant="outline" onClick={() => { setIsPasswordFormOpen(true); setIsAvatarPopoverOpen(false); }} className="w-full justify-start">
+                                            <KeyRound className="mr-2" />
+                                            Change Password
+                                        </Button>
+                                </div>
+                                <DropdownMenuSeparator />
+                                <Button variant="destructive" onClick={handleLogout} className="w-full justify-start">
+                                        <LogOut className="mr-2" />
+                                        Logout
+                                </Button>
+                                </div>
+                            </PopoverContent>
+                        </Popover>
+                    </div>
                 </div>
-            </div>
 
-            {/* Summary & Legend Row - Now Collapsible */}
-             <Collapsible open={isSummaryOpen} onOpenChange={setIsSummaryOpen} className="mt-4 pt-4 border-t">
-                {summaryStats && (
-                    <CollapsibleTrigger asChild>
-                         <Button variant="ghost" className="w-full justify-start px-0 text-muted-foreground hover:text-foreground">
-                            <ChevronDown className={cn("transition-transform duration-200 mr-2", isSummaryOpen && "rotate-180")} />
-                            {isSummaryOpen ? 'Hide' : 'Show'} Summary & Legend
-                         </Button>
-                    </CollapsibleTrigger>
-                )}
+                {/* Summary & Legend Content */}
                 <CollapsibleContent>
-                    <div className="hidden sm:block mt-2">
+                    <div className="hidden sm:block mt-4 pt-4 border-t">
                         {summaryStats && (
                             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                             <div className="flex items-center gap-1.5 font-semibold">
@@ -442,7 +450,7 @@ export default function Home() {
                         )}
                     </div>
                 </CollapsibleContent>
-             </Collapsible>
+            </Collapsible>
 
             {/* Project Selection & Main Controls Row */}
             {userProjects.length > 0 ? (
