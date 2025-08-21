@@ -89,6 +89,8 @@ export default function Home() {
       setViewMode(savedViewMode);
     } else if (window.innerWidth < 768) {
       setViewMode('kanban');
+    } else {
+      setViewMode('list');
     }
   }, []);
 
