@@ -3,7 +3,7 @@
 This document provides an overview of the architecture, functionality, and technical structure of the TaskMaestro application.
 
 ## 1. Application Overview
-
+ 
 **TaskMaestro** is a task and project management application designed to help teams collaborate effectively. It allows users to create, assign, and track tasks within various projects, with clearly defined user roles (Admin, Manager, Member). The application also integrates AI features to support work, such as suggesting due dates and summarizing discussions.
 
 ### Key Features
@@ -28,6 +28,8 @@ This document provides an overview of the architecture, functionality, and techn
   - "Like" comments.
   - Assigned members must "Accept" tasks.
   - Managers can "Confirm" tasks to lock them from member edits.
+  - Task priorities (High, Medium, Low) are visually represented on task items.
+  - Kanban board view for tasks (draggable between status columns).
 - **AI Features (Genkit Integration):**
   - **Due Date Suggestion:** AI suggests a completion date based on the task name.
   - **Discussion Summary:** AI generates a summary report from the entire discussion history of a task.
@@ -47,6 +49,7 @@ This document provides an overview of the architecture, functionality, and techn
 - **Authentication:** Firebase Authentication
 - **AI Functionality:** Google Genkit
 - **Form Management:** React Hook Form & Zod (for schema validation)
+- **Data Fetching:** React Server Components and Server Actions
 
 ## 3. Directory Structure
 
@@ -61,6 +64,7 @@ This document provides an overview of the architecture, functionality, and techn
 │   │   ├── globals.css     # Global CSS and shadcn color variables
 │   │   ├── layout.tsx      # Main application layout
 │   │   ├── login/page.tsx  # Login page
+│   ├── admin/data/page.tsx # Admin: Manage User Data
 │   │   └── page.tsx        # Homepage (task list)
 │   │
 │   ├── components/         # Reusable React components
